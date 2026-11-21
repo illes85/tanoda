@@ -1,5 +1,7 @@
 adat/
-.tts/
 .admin_token
-__pycache__/
 *.bak*
+hangmodellek
+__pycache__/
+.tts/
+venv

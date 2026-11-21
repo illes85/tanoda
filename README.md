@@ -9,4 +9,4 @@ Python (csak standard könyvtár) + egyetlen oldalas webes felület; az AI-t a `
 - `hangkeszito.py`, `hangcsomag.py` – felolvasás (piper) és nyelvi hangcsomagok
 - `visszajelzesek.py`, `jelzesek.py`, `felhasznalok.py` – admin-eszközök (visszajelzések, jelzések, profilok)
 
-A felhasználói adat (`adat/`) szándékosan NINCS a tárolóban. Teszteléshez: `TANODA_ADAT=/tmp/teszt TANODA_PORT=8099 python szerver.py`.
+A felhasználói adat (`adat/`) szándékosan NINCS a tárolóban (a laptopon `~/apps/tanoda-adat`, a `TANODA_ADAT` változóval). Útmutató a fejlesztéshez: `CLAUDE.md`. Teszteléshez: `TANODA_ADAT=/tmp/teszt TANODA_PORT=8099 python szerver.py`.
