@@ -45,6 +45,7 @@ MODELL_OLCSO = os.environ.get("TANODA_MODELL_OLCSO", "claude-haiku-5-5")
 FELH_MAPPA = ADAT / "felhasznalok"
 BIND = os.environ.get("TANODA_BIND", "0.0.0.0")   # a házi hálózaton is elérhető; a tailscale serve továbbra is a 127.0.0.1-re mutat
 ADMIN_FELH = "illes"                                # az admin/tulajdonos profilja (ennek nincs vendég-keret)
+CIMKE = os.environ.get("TANODA_CIMKE", "")          # pl. "tesztoldal": finom jelzés a lap sarkában (csak a teszt-példányon)
 VENDEG_CEL_MAX = int(os.environ.get("TANODA_VENDEG_CEL_MAX", "2"))
 VENDEG_NAPI = int(os.environ.get("TANODA_VENDEG_NAPI", "12"))   # vendég: napi AI-generálások (terv/lecke/anyag/bővítés)
 for m in (ADAT, FELH_MAPPA, TTS_MAPPA, MUNKA_MAPPA):
@@ -1675,7 +1676,12 @@ class Kezelo(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             if u.path == "/" or u.path == "/index.html":
-                return self.kuld((WEB / "index.html").read_bytes(), tipus="text/html; charset=utf-8")
+                lap = (WEB / "index.html").read_bytes()
+                if CIMKE:
+                    jel = ('<div style="position:fixed;top:6px;right:6px;z-index:99999;pointer-events:none;opacity:.7;background:#f59e0b;color:#fff;'
+                           'font:600 11px system-ui;padding:2px 8px;border-radius:99px">' + htmlmod.escape(CIMKE) + '</div>').encode()
+                    lap = lap.replace(b"</body>", jel + b"</body>", 1) if b"</body>" in lap else lap + jel
+                return self.kuld(lap, tipus="text/html; charset=utf-8")
             if u.path in ("/manifest.json", "/ikon.svg", "/sw.js", "/maskot3d.js"):
                 tipusok = {".json": "application/manifest+json", ".svg": "image/svg+xml", ".js": "text/javascript"}
                 f = WEB / u.path[1:]
