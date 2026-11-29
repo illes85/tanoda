@@ -9,7 +9,7 @@ A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó 
 
 ## Szabályok
 - **Titok és éles adat soha nem kerül a tárolóba:** `adat/`, `.tts/`, `.admin_token`, `.env`. (A `.gitignore` kizárja, ne módosítsd.)
-- Teszt csak külön adattal: `TANODA_ADAT=/tmp/teszt TANODA_PORT=8099 python szerver.py` – az éles adat Illés valódi haladása.
+- Teszt csak külön adattal: `TANODA_ADAT=/tmp/teszt TANODA_PORT=8099 python3 szerver.py` – az éles adat Illés valódi haladása.
 - Ami kóddal eldönthető (ismétlés, XP, sorozat, ellenőrzés), az ne AI-hívás legyen (tokenspórolás).
 - Csak standard könyvtár a szerverben (Python), egyetlen oldalas webes felület (`web/index.html`).
 - A 3D kabala forrása `maskot/`, build: `maskot/build.sh` (esbuild; a three.js nincs a tárolóban).
@@ -27,7 +27,7 @@ A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó 
 - A teszt-példány beállítását (mappa, szolgáltatás, port, tailnet) az admin végzi egyszer.
 
 ## Hibanapló
-- A szerver a hibákat az `adat/naplo.jsonl`-be írja (háttérmunka-hiba, szerverhiba, elfogyott keret, és amit a böngésző jelez `/api/kliens_hiba`-n). Megnézni: `python naplo.py` (vagy `python naplo.py reszletes`).
+- A szerver a hibákat az `adat/naplo.jsonl`-be írja (háttérmunka-hiba, szerverhiba, elfogyott keret, és amit a böngésző jelez `/api/kliens_hiba`-n). Megnézni: `python3 naplo.py` (vagy `python3 naplo.py reszletes`).
 
 ## Terv
 Illés ötlete: később támogatási / bevételsegítő rendszer – de csak ha látjuk, hogy használja valaki. Nyilvánosságra tétel: egyelőre nincs (a terv az admin `kozos/tanoda-nyilvanossag-terv.md` fájljában van, kérd el Illéstől).

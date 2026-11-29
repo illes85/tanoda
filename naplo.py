@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tanoda – hibanapló megnézése (admin és admin-Claude számára).
 Használat (a tanoda mappából):
-  python naplo.py            – az utolsó 30 esemény, tömören
-  python naplo.py 100        – az utolsó 100
-  python naplo.py reszletes  – az utolsó 10, a hibakövetéssel együtt
+  python3 naplo.py            – az utolsó 30 esemény, tömören
+  python3 naplo.py 100        – az utolsó 100
+  python3 naplo.py reszletes  – az utolsó 10, a hibakövetéssel együtt
 Az adat: adat/naplo.jsonl (TANODA_ADAT-tal külön adatmappa adható). Kérdezz rá: melyik felhasználónál, mikor, mi a hiba."""
 import json
 import os

@@ -47,5 +47,5 @@ Cím: `https://kisfonok.tail4d6ec9.ts.net:8444`. Ellenőrzés: a lap jobb felső
 ## 5. Mindennapi használat
 - Teszt frissítése: `~/apps/tanoda-teszt/teszt_frissit.sh` (a `teszt` ágat húzza le; más ághoz: `./teszt_frissit.sh <ágnév>`).
 - Ha Illés jóváhagyta: éles frissítés a megszokott `~/apps/tanoda/frissit.sh`.
-- Hibanapló: `python naplo.py` (éles: `TANODA_ADAT=~/apps/tanoda-adat python naplo.py`; teszt: `TANODA_ADAT=~/apps/tanoda-teszt-adat python naplo.py`).
+- Hibanapló: `python3 naplo.py` (éles: `TANODA_ADAT=~/apps/tanoda-adat python3 naplo.py`; teszt: `TANODA_ADAT=~/apps/tanoda-teszt-adat python3 naplo.py`).
 - A teszt-példány nem szólhat vissza az élesnek: ha az emlékeztetők (értesítések) a tesztben is elindulnának, ellenőrizd, hogy ne küldjön duplát.
