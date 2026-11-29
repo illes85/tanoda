@@ -20,5 +20,14 @@ A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó 
 - A `venv`, `hangmodellek` (és a `../whisper`) szimbolikus hivatkozás az `~/agentek`-re (felolvasás és beszédfelismerés) – a tárolóban nincsenek.
 - A `hangkeszito.py` másolat az agent-rendszerből; innentől ez a példány önálló.
 
+## Teszt és éles (2026-11-29, Illés kérése)
+- **Éles:** `~/apps/tanoda` (a `main` ág), 8090, valódi adat. Frissítés: `frissit.sh`.
+- **Teszt:** `~/apps/tanoda-teszt` (a `teszt` ág), 8091, **külön adat** (`~/apps/tanoda-teszt-adat`, az élesről másolt minta). Szolgáltatás: `tanoda-teszt`. Frissítés: `teszt_frissit.sh [ág]`.
+- Menete: az új munkát a `teszt` ágra (vagy a munkamenet saját ágára) tolom → Illés kipróbálja a teszt-példányon → ha jó, **Illés jóváhagyásával** kerül a `main`-re → `frissit.sh` az élesen. Jóváhagyás nélkül nem megyek a `main`-re.
+- A teszt-példány beállítását (mappa, szolgáltatás, port, tailnet) az admin végzi egyszer.
+
+## Hibanapló
+- A szerver a hibákat az `adat/naplo.jsonl`-be írja (háttérmunka-hiba, szerverhiba, elfogyott keret, és amit a böngésző jelez `/api/kliens_hiba`-n). Megnézni: `python naplo.py` (vagy `python naplo.py reszletes`).
+
 ## Terv
 Illés ötlete: később támogatási / bevételsegítő rendszer – de csak ha látjuk, hogy használja valaki. Nyilvánosságra tétel: egyelőre nincs (a terv az admin `kozos/tanoda-nyilvanossag-terv.md` fájljában van, kérd el Illéstől).

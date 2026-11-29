@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import uuid
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -122,6 +123,21 @@ def ir(nev: str, adat) -> None:
         tmp = f.with_suffix(f.suffix + ".tmp")
         tmp.write_text(json.dumps(adat, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(f)
+
+
+def naplo(esemeny: str, **adat) -> None:
+    """Hibanapló (adat/naplo.jsonl): soronként egy esemény. Sosem dob hibát; 1 MB felett a régit félreteszi (naplo.regi.jsonl)."""
+    try:
+        f = ADAT / "naplo.jsonl"
+        sor = {"ido": datetime.now().isoformat(timespec="seconds"), "esemeny": esemeny, "user": getattr(_T, "slug", None), **adat}
+        with IRAS_ZAR:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            if f.exists() and f.stat().st_size > 1_000_000:
+                f.replace(f.with_name("naplo.regi.jsonl"))
+            with f.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(sor, ensure_ascii=False) + "\n")
+    except Exception:  # noqa: BLE001 – a naplózás nem akaszthatja meg az appot
+        pass
 
 
 def olvas_g(nev: str, alap):
@@ -1404,8 +1420,10 @@ def munka_indit(tipus: str, cid: str, fn, *args, suly: int = 1) -> str:
             MUNKAK[jid]["allapot"] = "kesz"
         except subprocess.TimeoutExpired:
             MUNKAK[jid].update(allapot="hiba", hiba="Túl sokáig tartott (időtúllépés). Próbáld újra.")
+            naplo("munka_idotullepes", munka=tipus, cel=cid, args=list(args))
         except Exception as e:  # noqa: BLE001 – a hibát a felhasználó látja
             MUNKAK[jid].update(allapot="hiba", hiba=str(e)[:300])
+            naplo("munka_hiba", munka=tipus, cel=cid, args=list(args), hiba=str(e)[:500], nyom=traceback.format_exc()[-1500:])
         if tipus == "terv" and MUNKAK[jid]["allapot"] == "hiba":
             c = cel_olvas(cid)
             if c:
@@ -1829,6 +1847,9 @@ class Kezelo(BaseHTTPRequestHandler):
                             x["latta"] = True
                     ir_g("visszajelzesek.json", vl)
                 return self.kuld({"ok": True})
+            if u.path == "/api/kliens_hiba":   # a böngésző jelzi, ha valami elromlott (pl. nem lehet új leckére lépni)
+                naplo("kliens_hiba", hiba=str(adat.get("hiba", ""))[:300], hol=str(adat.get("hol", ""))[:200], nyom=str(adat.get("nyom", ""))[:800])
+                return self.kuld({"ok": True})
             if u.path == "/api/visszajelzes":
                 e = visszajelzes_felvesz(str(adat.get("kategoria", "")), str(adat.get("szoveg", "")), adat.get("kontextus"))
                 return self.kuld({"ok": True, "id": e["id"]})
@@ -1954,10 +1975,13 @@ class Kezelo(BaseHTTPRequestHandler):
                 if mit == "kesz":
                     return self.kuld(lecke_kesz(cid, int(adat.get("lecke", -1)), adat))
         except KeretHiba as e:
+            naplo("keret_elfogyott", utvonal=u.path, hiba=str(e)[:200])
             return self.kuld({"hiba": str(e)}, 429)
         except (ValueError, TypeError, KeyError) as e:
+            naplo("hibas_kerees", utvonal=u.path, hiba=f"{type(e).__name__}: {e}"[:300], nyom=traceback.format_exc()[-1200:])
             return self.kuld({"hiba": f"Hibás kérés: {e}"}, 400)
         except Exception as e:  # noqa: BLE001
+            naplo("szerverhiba", utvonal=u.path, hiba=f"{type(e).__name__}: {e}"[:300], nyom=traceback.format_exc()[-1500:])
             return self.kuld({"hiba": str(e)[:300]}, 500)
         self.kuld({"hiba": "nincs ilyen"}, 404)
 
