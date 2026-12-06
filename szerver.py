@@ -806,7 +806,7 @@ def jelzes_felvesz(cid: str, lecke: int, gi: int, valasz: str) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------- visszajelzések (ötlet / hiba) – admin és Claude átnézheti
-KATEGORIAK = {"hiba": "🐞 Hiba", "otlet": "💡 Ötlet", "ertheto": "😕 Nem érthető", "tetszik": "👍 Tetszik"}
+KATEGORIAK = {"hiba": "🐞 Hiba", "otlet": "💡 Ötlet", "ertheto": "😕 Nem érthető", "hang": "🔊 Hang", "tetszik": "👍 Tetszik"}
 VISSZA_ALLAPOTOK = ("uj", "folyamatban", "kesz", "elvetve")
 
 
@@ -2015,7 +2015,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 if mit == "hangertek":   # a hang minőségének értékelése (1 gyenge – 3 kiváló), csak a hang-kísérletben
                     idx = int(adat.get("lecke", -1))
                     hv = hangvaltozat(cid, idx)
-                    ert = {k: int(adat.get(k, 0)) for k in ("ertheto", "termeszetes", "elenk")}
+                    ert = {k: int(adat.get(k, 0)) for k in ("ertheto", "termeszetes", "elenk", "hangtipus")}
                     if not hv or any(not 1 <= x <= 3 for x in ert.values()):
                         return self.kuld({"hiba": "Hibás értékelés"}, 400)
                     with IRAS_ZAR:

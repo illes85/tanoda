@@ -11,6 +11,9 @@ from pathlib import Path
 ADAT = Path(os.environ["TANODA_ADAT"]) if os.environ.get("TANODA_ADAT") else Path(__file__).resolve().parent / "adat"
 
 
+K = ("ertheto", "termeszetes", "elenk", "hangtipus")   # a régebbi értékelésekben nincs hangtipus: ott a közepes (2) számít
+
+
 def main() -> None:
     nyelv = {"angol": "en", "magyar": "hu"}.get(sys.argv[1] if len(sys.argv) > 1 else "", "")
     try:
@@ -21,10 +24,10 @@ def main() -> None:
         csop: dict[str, list] = defaultdict(list)
         for x in sorok:
             csop[x[ny]].append(x)
-        print(f"== {'angol' if ny == 'en' else 'magyar'} hangok ==  (hang~hangulat: db | érthető / természetes / élénk | átlag)")
-        for hang, l in sorted(csop.items(), key=lambda kv: -sum(x["ertheto"] + x["termeszetes"] + x["elenk"] for x in kv[1]) / len(kv[1])):
-            a = [sum(x[k] for x in l) / len(l) for k in ("ertheto", "termeszetes", "elenk")]
-            print(f"  {hang:22} {len(l):3} db | {a[0]:.1f} / {a[1]:.1f} / {a[2]:.1f} | {sum(a) / 3:.2f}")
+        print(f"== {'angol' if ny == 'en' else 'magyar'} hangok ==  (hang~hangulat: db | érthető / természetes / élénk / hangtípus | átlag)")
+        for hang, l in sorted(csop.items(), key=lambda kv: -sum(sum(x.get(k, 2) for k in K) for x in kv[1]) / len(kv[1]) / len(K)):
+            a = [sum(x.get(k, 2) for x in l) / len(l) for k in K]
+            print(f"  {hang:22} {len(l):3} db | " + " / ".join(f"{v:.1f}" for v in a) + f" | {sum(a) / len(a):.2f}")
 
 
 if __name__ == "__main__":
