@@ -1146,9 +1146,20 @@ def elorenderel(cid: str, idx: int) -> None:
 _ELORE_KESZ: set = set()
 
 
+def osszes_lecke_keszit(cid: str) -> None:
+    """Admin: a tanfolyam összes még hiányzó leckéjét sorban legyártja (katalógushoz). Egyenként; hibánál megáll, az addig kész leckék megmaradnak."""
+    _T.tomeges = True   # közben ne induljon az „1 előre” és a mini-alkalmazás (nem szaladnak össze a fájlírások)
+    c = cel_olvas(cid)
+    for i in range(len(leckek_lista(c))):
+        if str(i) not in (cel_olvas(cid) or {}).get("leckek", {}):
+            lecke_keszit(cid, i)
+
+
 def elore_biztosit(cid: str) -> None:
     """Mindig 1 lecke előre: a sorban következő (még nem kész) lecke mellett a rákövetkező is megíródik – a hangjával együtt
     (lecke_keszit végén az elorenderel gyártja a hangot) –, hogy használatkor ne kelljen várni. Egyszerre egy lecke készül."""
+    if getattr(_T, "tomeges", False):
+        return
     try:
         c = cel_olvas(cid)
         if not c or not c.get("terv"):
@@ -1557,7 +1568,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
     ir(f"cel_{cid}.json", c)
     _szal_felh(elorenderel, aktualis(), cid, idx)
     elore_biztosit(cid)   # ha a következő lecke még nincs meg, az is megíródik (mindig 1 előre)
-    if miniapp and MINIAPP_MERETEK.index(miniapp["meret"]) <= MINIAPP_MERETEK.index(MINIAPP_AUTO):
+    if miniapp and not getattr(_T, "tomeges", False) and MINIAPP_MERETEK.index(miniapp["meret"]) <= MINIAPP_MERETEK.index(MINIAPP_AUTO):
         try:   # a kicsi mini-alkalmazás megerősítés nélkül, a háttérben elkészül; a nagyobbaknál a tanulót kérdezzük
             munka_indit("miniapp", cid, miniapp_keszit, idx)
         except KeretHiba:
@@ -2193,7 +2204,7 @@ class Kezelo(BaseHTTPRequestHandler):
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
                 return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
-            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba)", u.path):
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba|osszes_lecke)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
                 if not c:
@@ -2203,6 +2214,10 @@ class Kezelo(BaseHTTPRequestHandler):
                     c.pop("hiba", None)
                     ir(f"cel_{cid}.json", c)
                     return self.kuld({"munka": munka_indit("terv", cid, terv_keszit)})
+                if mit == "osszes_lecke":
+                    if aktualis() != ADMIN_FELH:
+                        return self.kuld({"hiba": "Ezt csak az admin profil teheti."}, 403)
+                    return self.kuld({"munka": munka_indit("osszes", cid, osszes_lecke_keszit)})
                 if mit == "katalogba":
                     if aktualis() != ADMIN_FELH:
                         return self.kuld({"hiba": "Ezt csak az admin profil teheti."}, 403)

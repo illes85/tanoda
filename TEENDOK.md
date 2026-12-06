@@ -41,4 +41,5 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## 8. Kész tanfolyamok katalógusa (2026-12-06)
 - Az admin profil egy kész tanfolyam oldalán az „🔧 Admin: 📚 Katalógusba” gombbal sablonként elmenti (adat/katalogus/*.json, a saját haladás nélkül). Minden profil a főoldalon a „Kész tanfolyamok” alatt egy gombbal felveheti: **AI-hívás nélkül** (a leckék megvannak, a hang-gyorsítótár közös). Beleszámít a tanfolyam-korlátba (max_cel).
 - Teendő Illésnek: a népszerű témákból (pl. angol alapok, Excel, sakk alapok) készíts egy-egy tanfolyamot, játszd/ellenőrizd át, aztán 📚.
+- Az admin „🔧 Admin: összes lecke legyártása” gombbal a tanfolyam hiányzó leckéit sorban legyártja (kb. $0,1 / lecke, a te keretedből), előtte érdemes a katalógusba tenni.
 - Kimarad: a katalógus törlése/szerkesztése felületről (egyelőre a fájl törlésével).
