@@ -1107,6 +1107,9 @@ def hang_kiserlet_be() -> bool:
     return bool(CIMKE) or os.environ.get("TANODA_HANGKISERLET") == "1"
 
 
+REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imre~rexi_a")   # a dínókabala választható hangjai (hang~hangulat); a hangminta a felületen hallgatható meg
+
+
 def hangvaltozat(cid: str, idx: int) -> dict | None:
     """A leckéhez tartozó kísérleti hangváltozat (leckénként állandó, a felhasználók között szórva); None, ha nincs kísérlet."""
     if not hang_kiserlet_be():
@@ -2167,6 +2170,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 for k, ok in (("huHang", HU_HANGOK), ("enHang", EN_HANGOK)):
                     if adat.get(k) in ok:
                         p["beallitasok"][k] = adat[k]
+                if adat.get("rexiHang") in REXI_HANGOK or adat.get("rexiHang") == "":
+                    p["beallitasok"]["rexiHang"] = adat["rexiHang"]
                 for k in ("bHu", "bEn"):
                     if isinstance(adat.get(k), str):
                         p["beallitasok"][k] = adat[k][:120]

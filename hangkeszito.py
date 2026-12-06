@@ -75,6 +75,12 @@ HANGULATOK = {
     "tagabb": (1.00, 1.00, 1.30, 1.00, ""),
     "tagabb_elenk": (0.92, 1.00, 1.30, 1.06, "treble=g=2:f=4000"),
     "nagyon_tagabb": (0.96, 1.10, 1.50, 1.04, "treble=g=2:f=4000"),
+    # Rexi, a dínókabala hangja (2026-12-06): a magyar Piper-hang magasra húzva (rajzfilm-kisállat hatás), vidám tempó, finom vibrato, csillogó magasak.
+    # Az elnevezések: a = lányos-vidám, b = kicsi, fiús, nagyon magas, c = kerekebb, bájos, d = mélyebb, gyengéd bocs-dínó
+    "rexi_a": (0.90, 0.90, 1.10, 1.30, "vibrato=f=5.5:d=0.04,treble=g=3:f=4200,acompressor=threshold=-22dB:ratio=3:attack=4:release=80:makeup=3"),
+    "rexi_b": (0.86, 0.95, 1.15, 1.42, "vibrato=f=6:d=0.05,treble=g=3:f=4500,acompressor=threshold=-22dB:ratio=3:attack=4:release=70:makeup=3"),
+    "rexi_c": (0.94, 0.85, 1.05, 1.22, "vibrato=f=4.5:d=0.03,treble=g=2:f=4000,bass=g=2:f=250,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3"),
+    "rexi_d": (0.92, 0.85, 1.10, 1.16, "vibrato=f=5:d=0.03,treble=g=2:f=3800,bass=g=3:f=180,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3"),
     # Klippa reklámhangja (2026-11-12): nagyon lelkes, élénk, kicsit gyorsabb, erős kompresszióval (a hangsúlyok kiemelkednek)
     "reklam": (0.80, 1.00, 1.18, 1.10, "treble=g=4:f=4000,acompressor=threshold=-24dB:ratio=4:attack=4:release=70:makeup=5"),
 }

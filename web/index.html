@@ -349,6 +349,14 @@ async function pinBeallit(){const f=A.felhasznalo;let regi="";if(f.pin){regi=pro
   let uj=prompt("Új PIN (4–8 számjegy; üresen hagyva törlöd a PIN-t):");if(uj===null)return;uj=szam0(uj.trim());
   const r=await api("/api/pin",{regi,uj});toast(r.ok?(uj?"PIN mentve":"PIN törölve"):(r.hiba||"Nem sikerült"));if(r.ok){A=await api("/api/allapot")}}
 const kch=(v,fel)=>`<button class="valaszt ${Be.kabala===v?"be":""}" onclick="Be.kabala='${v}';document.documentElement.dataset.kabala='${v}';mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be');csiraA('orul',1200)">${fel}</button>`;
+/* ---------- Rexi, a dínókabala saját hangja: néhány helyen megszólal (külön a leckék felolvasásától) ---------- */
+const REXI_HANGOK=[["imre~rexi_b","Kis Rexi (fiús, nagyon magas)"],["anna~rexi_a","Cuki Rexi (lányos, vidám)"],["berta~rexi_c","Dundi Rexi (kerekebb, bájos)"],["imre~rexi_d","Bocs Rexi (mélyebb, gyengéd)"],["imre~rexi_a","Pajkos Rexi (fiús, élénk)"]];
+const REXI_SOROK={szia:"Szia, én Rexi vagyok! Mit tanuljunk ma?",udvoz:"Jó újra látni! Tanuljunk valami jót!",tokeletes:"Hibátlan! Te vagy a legjobb!",jo:"Ügyes vagy, így tovább!",hiba:"Semmi baj, a hibákból tanulunk!",szint:"Szintet léptél, juhúúú!",kituzo:"Új kitűzőt kaptál, de menő!",minta:"Szia! Így szól Rexi, a te kis dínó tanulótársad."};
+const Rexi={el:null,
+  mond(kulcs,kozvetlen){if(Be.kabala!=="dino"||!Be.rexiHang&&!kozvetlen)return;const hang=kozvetlen||Be.rexiHang;if(Felolv.beszel)return;const t=REXI_SOROK[kulcs]||kulcs;
+    try{if(this.el){this.el.onended=null;this.el.pause()}const a=this.el=new Audio(`/api/tts?h=hu&v=${encodeURIComponent(hang)}&t=${encodeURIComponent(t)}`);a.volume=1;csiraA("beszel");
+      a.onended=()=>csiraA("idle");a.onerror=()=>csiraA("idle");a.play().catch(()=>csiraA("idle"))}catch(e){}},
+  elomelegit(hang){Object.values(REXI_SOROK).forEach(t=>fetch(`/api/tts?h=hu&v=${encodeURIComponent(hang)}&t=${encodeURIComponent(t)}`).catch(()=>{}))}};   // a gyorsítótárba tölti az összes sort, hogy később azonnal szóljon
 const MINTA={hu:"Szia! Így hangzom, amikor felolvasom a leckéidet.",en:"Hello! This is how I sound when I read your lessons."};
 const vch=(k,v,fel)=>`<button class="valaszt ${Be[k]===v?"be":""}" onclick="Be.${k}='${v}';mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be');Felolv.mond([{t:MINTA['${k==="huHang"?"hu":"en"}'],l:'${k==="huHang"?"hu":"en"}'}],'s')">${fel}</button>`;
 function eszkozHangok(){const hs=Felolv.hangok();if(!hs.length)return`<div class="halvany" style="margin-top:10px">Az eszköz hangjai ezen a böngészőn nem érhetők el.</div>`;
@@ -364,6 +372,8 @@ function beallitasok(){const d=document.createElement("div");d.className="lap";d
    <div class="halvany" style="margin:6px 0 4px">Másik eszközről (ugyanazon a Wi-Fin) ezen a címen érhető el: <b>${esc(A.lan||"")}</b></div>`:"";
   d.innerHTML=`<div><h3>⚙️ Beállítások</h3>${prof}
    <label>🦖 Kabala</label><div class="chipsor">${kch("dino","🦖 Rexi, a dínó")}${kch("lapi","📚 Lapi, a könyv")}</div>
+   <label>🦖 Rexi hangja <span class="halvany">(a dínó néha megszólal)</span></label><div class="chipsor"><button class="valaszt ${!Be.rexiHang?"be":""}" onclick="rexiValaszt('')">Néma</button>${REXI_HANGOK.map(([v,n])=>`<button class="valaszt ${Be.rexiHang===v?"be":""}" onclick="rexiValaszt('${v}')">${n}</button>`).join("")}</div>
+   <div class="halvany" style="margin-top:4px">Koppints egyre, és rögtön meghallod. Csak a dínó-kabalánál szól.</div>
    <label>🔊 Hanghatások</label><div class="chipsor">${ch("sfx",true,"Be")}${ch("sfx",false,"Ki")}</div>
    <label>🗣️ Lecke felolvasása magától</label><div class="chipsor">${ch("auto",true,"Be")}${ch("auto",false,"Ki (csak gombra)")}</div>
    <label>Felolvasó forrása</label><div class="chipsor">${ch("motor","auto","Automatikus")}${ch("motor","szerver","A Kuko hangjai")}${ch("motor","bongeszo","Az eszköz hangja")}</div>
@@ -422,7 +432,7 @@ async function fo(){SCR="fo";hReset();A=await api("/api/allapot");if(A._401)retu
    `<div class="tanfolyamok">${lista}</div>
    ${katalogusHtml()}
    <h3 style="margin-top:22px">🏅 Kitűzők</h3><div>${A.osszes_kituzo.map(k=>`<span class="kituzo ${k.megvan?"":"nincs"}" title="${esc(k.leiras)}"><b>${k.emoji}</b>${esc(k.nev)}</span>`).join("")}</div>`
-  if(!window._koszontve){window._koszontve=1;setTimeout(()=>kabala(A.sorozat>=3?"sorozat_nap":"koszon"),700)}}
+  if(!window._koszontve){window._koszontve=1;setTimeout(()=>{kabala(A.sorozat>=3?"sorozat_nap":"koszon");Rexi.mond(ures?"szia":"udvoz")},700)}}
 function maiKor(){Sor=A.celok.filter(c=>c.allapot==="kesz"&&c.mai!==null&&!c.mai_kesz).map(c=>c.id);const e=Sor.shift();if(e)inditLecke(e,"fo")}
 /* ---------- új tanulnivaló ---------- */
 const PELDAK=[["♟️","Sakk kezdőknek"],["🇬🇧","Angol társalgás"],["🇩🇪","Német alapok"],["🧮","Excel"],["🐍","Python programozás"],["🎸","Gitár"],["🧠","Soft skillek: tárgyalás"],["📈","Befektetés alapjai"]];
@@ -494,6 +504,8 @@ function katalogusHtml(){const adm=A.felhasznalo&&!A.felhasznalo.vendeg,k=(A.kat
   return `<h3 style="margin-top:22px">📚 Kész tanfolyamok</h3><div class="halvany" style="margin-bottom:6px">Már elkészült tanfolyamok – egy gombnyomással felveheted, nem kell rájuk várni.</div>
   <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div>${x.felveve?`<div class="halvany">✅ Ez már a tiéd (admin-nézet: így látják a vendégek)</div>`:`<button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button>`}${adm?`<div style="height:6px"></div><button class="chip" style="border:1px dashed #d97706;color:#b45309" onclick="katTorol('${x.kid}')">🔧 Admin: törlés a katalógusból</button>`:""}</div>`).join("")}</div>`}
 let _kf=false;
+function rexiValaszt(v){Be.rexiHang=v;mentBe();document.querySelectorAll("button.valaszt").forEach(x=>{if(/rexiValaszt/.test(x.getAttribute("onclick")||""))x.classList.toggle("be",x.getAttribute("onclick")===`rexiValaszt('${v}')`)});
+  if(v){Rexi.mond("minta",v);Rexi.elomelegit(v)}}
 async function katTorol(kid){if(!confirm("Kiveszed ezt a tanfolyamot a katalógusból? A vendégek már felvett másolatait nem érinti."))return;
   const r=await api("/api/katalogus/"+kid+"/torol",{});if(r.hiba){toast(r.hiba);return}toast("Kikerült a katalógusból");fo()}
 async function katFelvesz(kid){if(_kf)return;_kf=true;try{const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}finally{_kf=false}}
@@ -814,7 +826,7 @@ async function vege(){Felolv.stop();const d=$("#lj");d.innerHTML=`<div class="te
    ${r.uj_szint?`<div class="kartya" style="border-color:var(--arany)"><h3>🎊 Szintet léptél: ${r.uj_szint}.</h3></div>`:""}
    ${r.kituzok.map(k=>`<div class="kartya" style="border-color:var(--zold)"><div class="kituzo" style="margin:0"><b style="animation:forog .7s both">${k.emoji}</b></div><br><b>Új kitűző: ${esc(k.nev)}</b><div class="halvany">${esc(k.leiras)}</div></div>`).join("")}
    </div><div class="lab"><button class="gomb" id="vb">${Sor.length?"Következő tanfolyam ▶":"Folytatás"}</button><div style="height:8px"></div><button class="gomb masodlagos" onclick="Sor=[];playerZar();fo()">🏠 Főoldal</button></div>`;
-  kabala(r.uj_szint?"uj_szint":r.kituzok.length?"kituzo":pr===100?"kesz_tokeletes":pr>=50?"kesz_jo":"hibas2");gyozelem();if(r.uj_szint)setTimeout(sfx.szint,700);if(r.kituzok.length)setTimeout(sfx.kituzo,r.uj_szint?1700:700);
+  kabala(r.uj_szint?"uj_szint":r.kituzok.length?"kituzo":pr===100?"kesz_tokeletes":pr>=50?"kesz_jo":"hibas2");Rexi.mond(r.uj_szint?"szint":r.kituzok.length?"kituzo":pr===100?"tokeletes":pr>=50?"jo":"hiba");gyozelem();if(r.uj_szint)setTimeout(sfx.szint,700);if(r.kituzok.length)setTimeout(sfx.kituzo,r.uj_szint?1700:700);
   szamol($("#xpsz"),r.xp);if(pr>=70||r.kituzok.length||r.uj_szint){konfetti();szikra(innerWidth/2,200,18)}
   $("#nehz").onclick=async e=>{const g=e.target.closest("button[data-n]");if(!g)return;$("#nehz").innerHTML='<div class="halvany">Köszönjük! 👍</div>';await api("/api/cel/"+L.id+"/nehezseg",{lecke:L.idx,ertek:g.dataset.n})};
   hangertKezel();
