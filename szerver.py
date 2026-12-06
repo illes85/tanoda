@@ -20,6 +20,7 @@ import html as htmlmod
 import json
 import math
 import os
+import random
 import re
 import secrets
 import subprocess
@@ -1794,7 +1795,7 @@ def allapot() -> dict:
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0]}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in cel_lista()], "katalogus": katalogus_lista()}
+            "celok": [cel_osszegzes(c) for c in cel_lista()], "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -1818,6 +1819,120 @@ def gy_stat_frissit(cid: str, idx: int, er) -> None:
             ir_g("gy_stat.json", st)
     except (ValueError, TypeError, IndexError):
         pass
+
+
+# ---------------------------------------------------------------------------------------------------- napi küldetések és villámkör (csak kóddal, AI nélkül)
+# (azonosító, emoji, cím, számláló a napi adatban, cél, jutalom XP)
+KULDETESEK = [
+    ("lecke", "📘", "Végezz el 1 leckét", "leckek", 1, 15),
+    ("xp", "⭐", "Szerezz 80 XP-t", "xp", 80, 20),
+    ("hibatlan", "💯", "Egy hibátlan lecke", "hibatlan", 1, 30),
+    ("villam", "⚡", "Játssz egy villámkört", "villam", 1, 20),
+    ("kartya", "🃏", "Ismételj 10 kártyát", "kartya", 10, 20),
+    ("villam8", "🎯", "Villámkör: 8 helyes válasz", "villam_helyes", 8, 25),
+]
+NAPI_BONUSZ = 30
+
+
+def kuldetes_ma() -> list[tuple]:
+    """A mai 3 küldetés: az első mindig a lecke, a másik kettő napról napra (és felhasználónként) változik."""
+    n = int(hashlib.sha1(f"{ma().isoformat()}|{aktualis()}".encode()).hexdigest()[:8], 16)
+    tobbi = KULDETESEK[1:]
+    a = tobbi[n % len(tobbi)]
+    b = [x for x in tobbi if x is not a][(n // 7) % (len(tobbi) - 1)]
+    return [KULDETESEK[0], a, b]
+
+
+def kuldetesek_allapot(p: dict) -> dict:
+    mai = p["napi"].get(ma().isoformat(), {})
+    atvett = set(mai.get("kuld_atvett", []))
+    lista = [{"id": i, "emoji": e, "cim": c, "elert": min(int(mai.get(k, 0)), cel), "cel": cel, "xp": xp, "kesz": int(mai.get(k, 0)) >= cel, "atvett": i in atvett}
+             for i, e, c, k, cel, xp in kuldetes_ma()]
+    return {"lista": lista, "bonusz": NAPI_BONUSZ, "bonusz_atvett": "bonusz" in atvett, "mind_kesz": all(x["atvett"] for x in lista)}
+
+
+def xp_jovair(p: dict, xp: int) -> int | None:
+    """XP jóváírása (profil + mai napi adat); az új szintet adja vissza, ha lépett."""
+    regi = szint_adat(p["xp"])["szint"]
+    p["xp"] += xp
+    napi = p["napi"].setdefault(ma().isoformat(), {"xp": 0, "leckek": 0})
+    napi["xp"] += xp
+    uj = szint_adat(p["xp"])["szint"]
+    return uj if uj > regi else None
+
+
+def kuldetes_atvesz(kid: str) -> dict:
+    p = profil()
+    mai = p["napi"].setdefault(ma().isoformat(), {"xp": 0, "leckek": 0})
+    allap = kuldetesek_allapot(p)
+    if kid == "bonusz":
+        if not allap["mind_kesz"] or allap["bonusz_atvett"]:
+            raise ValueError("A napi bónusz most nem vehető át.")
+        nyer = NAPI_BONUSZ
+    else:
+        q = next((x for x in allap["lista"] if x["id"] == kid), None)
+        if not q or not q["kesz"] or q["atvett"]:
+            raise ValueError("Ezt a küldetést most nem lehet átvenni.")
+        nyer = q["xp"]
+    mai.setdefault("kuld_atvett", []).append(kid)
+    szint = xp_jovair(p, nyer)
+    ir("profil.json", p)
+    return {"xp": nyer, "uj_szint": szint, "allapot": allapot()}
+
+
+def villam_kerdesek(db: int = 12) -> dict:
+    """Villámkör: kártyákból gyors, 4 válaszos kérdések az összes tanfolyamból (esedékesek előre). Elég kártya kell hozzá."""
+    mai = ma().isoformat()
+    kartyak = [(c["id"], k, v) for c in cel_lista() for k, v in c.get("kartyak", {}).items() if v.get("elol") and v.get("hatul")]
+    if len(kartyak) < 4:
+        return {"hiba": "A villámkörhöz legalább 4 kártya kell: végezz el még pár leckét, és szerzel kártyákat."}
+    random.shuffle(kartyak)
+    kartyak.sort(key=lambda x: 0 if x[2].get("kovetkezo", "") <= mai else 1)   # az esedékesek előre (a sort stabil: a többi véletlen sorrendű)
+    kerdesek = []
+    for cid, k, v in kartyak[:db]:
+        rossz = [x[2]["hatul"] for x in kartyak if x[2]["hatul"].strip().lower() != v["hatul"].strip().lower() and x[0] == cid]
+        if len(rossz) < 3:
+            rossz += [x[2]["hatul"] for x in kartyak if x[2]["hatul"].strip().lower() != v["hatul"].strip().lower() and x[0] != cid]
+        rossz = list(dict.fromkeys(rossz))
+        random.shuffle(rossz)
+        if len(rossz) < 3:
+            continue
+        opciok = rossz[:3] + [v["hatul"]]
+        random.shuffle(opciok)
+        kerdesek.append({"id": f"{cid}|{k}", "elol": v["elol"], "opciok": opciok, "helyes": opciok.index(v["hatul"])})
+    if len(kerdesek) < 3:
+        return {"hiba": "A villámkörhöz még kevés a különböző kártya."}
+    return {"kerdesek": kerdesek, "mp": 60}
+
+
+def villam_kesz(kr: dict) -> dict:
+    """A villámkör eredménye: a kártyák dobozai frissülnek (mint a leckénél), XP + küldetés-számlálók."""
+    mai = ma()
+    p = profil()
+    helyes = osszes = 0
+    for azon, ok in list((kr or {}).items())[:30]:
+        cid, _, k = str(azon).partition("|")
+        c = cel_olvas(cid)
+        v = (c or {}).get("kartyak", {}).get(k)
+        if not v:
+            continue
+        osszes += 1
+        if ok:
+            helyes += 1
+            v["doboz"] = min(v.get("doboz", 1) + 1, len(DOBOZ_NAP) - 1)
+        else:
+            v["doboz"] = 1
+            v["hibak"] = v.get("hibak", 0) + 1
+        v["kovetkezo"] = (mai + timedelta(days=DOBOZ_NAP[v["doboz"]])).isoformat()
+        ir(f"cel_{cid}.json", c)
+    xp = helyes * 5 + (10 if osszes and helyes == osszes and osszes >= 8 else 0)
+    napi = p["napi"].setdefault(mai.isoformat(), {"xp": 0, "leckek": 0})
+    napi["villam"] = napi.get("villam", 0) + 1
+    napi["villam_helyes"] = napi.get("villam_helyes", 0) + helyes
+    napi["kartya"] = napi.get("kartya", 0) + osszes
+    szint = xp_jovair(p, xp)
+    ir("profil.json", p)
+    return {"xp": xp, "helyes": helyes, "osszes": osszes, "uj_szint": szint, "allapot": allapot()}
 
 
 def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
@@ -1869,6 +1984,9 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
     napi = p["napi"].setdefault(mai.isoformat(), {"xp": 0, "leckek": 0})
     napi["xp"] += xp
     napi["leckek"] += 1
+    napi["kartya"] = napi.get("kartya", 0) + len(adat.get("kartya_eredmeny") or {})
+    if elso and helyes == ossz:
+        napi["hibatlan"] = napi.get("hibatlan", 0) + 1
     p["napi"] = dict(sorted(p["napi"].items())[-60:])
     p["megtanult_kartya"] += uj_tanult
     uj = []
@@ -2032,6 +2150,8 @@ class Kezelo(BaseHTTPRequestHandler):
             _T.slug = slug
             if u.path == "/api/allapot":
                 return self.kuld(allapot())
+            if u.path == "/api/villam":
+                return self.kuld(villam_kerdesek())
             if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/miniapp/(\d+)", u.path):
                 c = cel_olvas(m.group(1))
                 mi = ((c or {}).get("leckek", {}).get(m.group(2)) or {}).get("miniapp")
@@ -2239,6 +2359,13 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": str(e)}, 403)
                 except ValueError as e:
                     return self.kuld({"hiba": str(e)}, 400)
+            if u.path == "/api/kuldetes":
+                try:
+                    return self.kuld(kuldetes_atvesz(str(adat.get("id", ""))))
+                except ValueError as e:
+                    return self.kuld({"hiba": str(e)}, 400)
+            if u.path == "/api/villam_kesz":
+                return self.kuld(villam_kesz(adat.get("kr") if isinstance(adat.get("kr"), dict) else {}))
             if u.path == "/api/cel":
                 if aktualis() != ADMIN_FELH and len(cel_lista()) >= felh_korlat()[0]:
                     return self.kuld({"hiba": f"Ezzel a profillal legfeljebb {felh_korlat()[0]} tanfolyamot vihetsz egyszerre. Törölhetsz egyet, hogy újat vegyél fel."}, 403)

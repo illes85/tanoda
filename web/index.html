@@ -435,7 +435,7 @@ async function fo(){SCR="fo";hReset();A=await api("/api/allapot");if(A._401)retu
   $("#app").classList.toggle("szeles",A.celok.length>0);
   const jd=(A.jelzes_dontesek||[]),jelzesKartya=jd.length?`<div class="kartya"><b>📬 Elbíráltuk a jelzéseidet</b>${jd.map(j=>`<div class="halvany" style="margin-top:6px">${j.allapot==="elfogadva"?"✅ Elfogadtuk":"❌ Nem fogadtuk el"}: „${esc(j.felhasznalo)}” – ${esc(j.kerdes)}${j.megjegyzes?"<br><i>"+esc(j.megjegyzes)+"</i>":""}</div>`).join("")}<div style="height:8px"></div><button class="gomb masodlagos" style="padding:9px 12px" onclick="api('/api/jelzes/latta',{}).then(fo)">Rendben</button></div>`:"";
   const vv=(A.vissza_valaszok||[]),visszaKartya=vv.length?`<div class="kartya"><b>📬 Válasz a visszajelzésedre</b>${vv.map(j=>`<div class="halvany" style="margin-top:6px">${j.allapot==="kesz"?"✅ Megoldottuk":j.allapot==="folyamatban"?"🛠 Dolgozunk rajta":"💛 Átgondoltuk, most nem vezetjük be"}: „${esc(j.szoveg)}”<br><i>${esc(j.megjegyzes||(j.allapot==="kesz"?"Köszönjük, hogy szóltál – ez sokat segít!":j.allapot==="folyamatban"?"Köszönjük a jelzést, már foglalkozunk vele.":"Köszönjük, hogy leírtad! Most nem tudjuk bevezetni, de megőrizzük az ötletet, és szólj bátran, ha legközelebb is eszedbe jut valami."))}</i></div>`).join("")}<div style="height:8px"></div><button class="gomb masodlagos" style="padding:9px 12px" onclick="api('/api/jelzes/latta',{}).then(fo)">Rendben</button></div>`:"";
-  $("#app").innerHTML=fejlec()+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+jelzesKartya+visszaKartya+sav+
+  $("#app").innerHTML=fejlec()+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+jelzesKartya+visszaKartya+sav+kuldHtml()+
    (ures?`<div class="kartya kozep"><div class="nagy">🌱</div><h3>Mit szeretnél megtanulni?</h3><p class="halvany">Írd be, a Kuko pedig terv, beosztás és anyagok szerint, játékosan tanít.</p></div>`:"")+
    `<div class="tanfolyamok">${lista}</div>
    ${katalogusHtml()}
@@ -839,6 +839,35 @@ async function vege(){Felolv.stop();const d=$("#lj");d.innerHTML=`<div class="te
   $("#nehz").onclick=async e=>{const g=e.target.closest("button[data-n]");if(!g)return;$("#nehz").innerHTML='<div class="halvany">Köszönjük! 👍</div>';await api("/api/cel/"+L.id+"/nehezseg",{lecke:L.idx,ertek:g.dataset.n})};
   hangertKezel();
   A=r.allapot;$("#vb").onclick=()=>{playerZar();if(Sor.length){inditLecke(Sor.shift(),"fo")}else window._honnan==="fo"?fo():cel(L.id)}}
+/* ---------- napi küldetések + villámkör ---------- */
+function kuldHtml(){const k=A&&A.kuldetesek;if(!k||!A.celok.length)return"";
+  const sor=q=>`<div class="sor" style="gap:10px;margin:8px 0;align-items:center"><span style="font-size:1.4rem">${q.emoji}</span><div class="rug"><div style="font-weight:600">${esc(q.cim)}</div>
+    <div class="idosav" style="height:8px;margin:4px 0"><i style="width:${Math.round(q.elert/q.cel*100)}%;background:${q.kesz?"var(--zold)":"var(--arany,#f5b301)"}"></i></div><div class="halvany" style="font-size:.8rem">${q.elert}/${q.cel}</div></div>
+    ${q.atvett?`<span class="chip" style="border:0">✅ +${q.xp} XP</span>`:q.kesz?`<button class="gomb" style="width:auto;padding:8px 14px" onclick="kuldAtvesz('${q.id}')">🎁 +${q.xp} XP</button>`:`<span class="halvany">+${q.xp} XP</span>`}</div>`;
+  return `<div class="kartya"><div class="sor" style="gap:8px"><b class="rug">🎯 Mai küldetések</b><button class="gomb masodlagos" style="width:auto;padding:8px 14px" onclick="villam()">⚡ Villámkör</button></div>
+   ${k.lista.map(sor).join("")}
+   ${k.mind_kesz?(k.bonusz_atvett?`<div class="halvany kozep">🏆 Mind kész, a napi bónuszt is átvetted!</div>`:`<button class="gomb" onclick="kuldAtvesz('bonusz')">🏆 Mind kész! Napi bónusz +${k.bonusz} XP</button>`):`<div class="halvany" style="font-size:.85rem">Ha mind a háromat átveszed, napi bónusz jár: +${k.bonusz} XP.</div>`}</div>`}
+async function kuldAtvesz(id){const r=await api("/api/kuldetes",{id});if(r.hiba){toast(r.hiba);return}toast("+"+r.xp+" XP! 🎁");sfx.kituzo();konfetti();if(r.uj_szint)toast("Szintet léptél: "+r.uj_szint+". ⭐");A=r.allapot;fo()}
+async function villam(){const r=await api("/api/villam");if(r.hiba){toast(r.hiba);return}
+  const kerdesek=r.kerdesek;let i=0,helyes=0,kombo=0,maxk=0,ido=r.mp,kr={},veg=false,zar=false;
+  const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:80;background:var(--hatter,#f3f8f4);display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow:auto";document.body.appendChild(d);
+  const kilep=()=>{clearInterval(t);d.remove();fo()};
+  const rajz=()=>{if(i>=kerdesek.length)return befejez();const q=kerdesek[i];
+    d.innerHTML=`<div style="width:100%;max-width:520px"><div class="sor" style="gap:8px;align-items:center"><button class="chip" style="border:0" id="vx">✕</button><div class="rug"><div class="idosav" style="margin:0"><i id="vsav" style="width:${ido/r.mp*100}%;background:var(--arany,#f5b301)"></i></div></div><b id="vido">${ido}</b></div>
+     <div class="sor" style="justify-content:center;gap:14px;margin:12px 0"><span class="chip">✅ ${helyes}</span><span class="chip">🔥 ${kombo}</span><span class="chip">${i+1}/${kerdesek.length}</span></div>
+     <div class="kartya kozep" style="margin:10px 0;font-size:1.5rem;font-weight:700">${esc(q.elol)}</div>
+     ${q.opciok.map((o,j)=>`<button class="opcio" data-j="${j}" style="margin:8px 0">${esc(o)}</button>`).join("")}</div>`;
+    d.querySelector("#vx").onclick=kilep;
+    d.querySelectorAll(".opcio").forEach(b=>b.onclick=()=>{if(zar||veg)return;zar=true;const j=+b.dataset.j,ok=j===q.helyes;kr[q.id]=ok;
+      b.style.borderColor=ok?"var(--zold)":"#e5383b";b.style.background=ok?"#d7f5e0":"#fbdcdc";if(!ok)d.querySelectorAll(".opcio")[q.helyes].style.borderColor="var(--zold)";
+      if(ok){helyes++;kombo++;maxk=Math.max(maxk,kombo);sfx.jo();szikraEl(b,6)}else{kombo=0;sfx.rossz()}
+      setTimeout(()=>{zar=false;i++;if(!veg)rajz()},ok?380:850)})};
+  const befejez=async()=>{if(veg)return;veg=true;clearInterval(t);const e=await api("/api/villam_kesz",{kr});if(e.allapot)A=e.allapot;
+    d.innerHTML=`<div class="kozep" style="max-width:520px;margin-top:40px"><div class="nagy">⚡</div><h2>Villámkör kész!</h2><div class="sor" style="justify-content:center;gap:10px;margin:14px 0"><span class="chip">✅ ${e.helyes??helyes}/${e.osszes??Object.keys(kr).length}</span><span class="chip">🔥 legjobb sorozat: ${maxk}</span><span class="chip">⭐ +${e.xp||0} XP</span></div>
+      ${e.uj_szint?`<div class="kartya" style="border-color:var(--arany)"><h3>🎊 Szintet léptél: ${e.uj_szint}.</h3></div>`:""}<button class="gomb" id="vok">Kész</button></div>`;
+    if((e.helyes||helyes)>=6){konfetti();sfx.kituzo()}d.querySelector("#vok").onclick=kilep};
+  const t=setInterval(()=>{ido--;const v=d.querySelector("#vido"),s=d.querySelector("#vsav");if(v)v.textContent=Math.max(0,ido);if(s)s.style.width=Math.max(0,ido/r.mp*100)+"%";if(ido<=0)befejez()},1000);
+  rajz()}
 /* ---------- hang-visszajelzés (kísérlet): lecke után, nyelvenként; összbenyomás + pozitív/negatív jelzők ---------- */
 const HANG_POZ=["Kellemes","Pörgős","Vidám","Barátságos","Természetes","Érthető","Kifejező","Nyugtató"],HANG_NEG=["Unalmas","Gépies","Egyhangú / lapos","Fárasztó","Érthetetlen","Idegesítő","Túl gyors","Túl lassú"];
 const HANG_OSSZ=[[5,"😍","Nagyon jó"],[4,"🙂","Jó"],[3,"😐","Elmegy"],[2,"🙁","Gyenge"],[1,"👎","Rossz"]];
