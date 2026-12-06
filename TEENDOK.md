@@ -21,3 +21,4 @@
 - A teszt-példányon (vagy `TANODA_HANGKISERLET=1`-gyel) minden lecke más hangot és „turbózást" (beszéd-hangulat) kap, a `HANG_KISERLET` listából (`szerver.py`); a hang neve után a `~hangulat` jelzi. A változat leckénként állandó.
 - Minden második lecke végén 3 szempont szerint lehet értékelni (érthető / természetes / élénk, 1–3). Mentés: `adat/hangertekek.jsonl`; összesítő: `python3 hangertek.py [angol|magyar]`.
 - Ha elég adat gyűlt (változatonként legalább ~10 értékelés): a nyertes változatok kerülnek alapértelmezettnek, a lista szűkül.
+- **Kiértékelés időzítése:** 2026-12-13 (egy hét múlva) – `python3 hangertek.py` a teszt-adaton; döntés a nyertes hangokról. Ha addig kevés az értékelés, hosszabbítani vagy a változatok számát csökkenteni.
