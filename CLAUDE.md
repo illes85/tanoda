@@ -25,6 +25,7 @@ A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó 
 - **Teszt:** `~/apps/tanoda-teszt` (a `teszt` ág), 8091, **külön adat** (`~/apps/tanoda-teszt-adat`, az élesről másolt minta). Szolgáltatás: `tanoda-teszt`. Frissítés: `teszt_frissit.sh [ág]`.
 - Menete: az új munkát a `teszt` ágra (vagy a munkamenet saját ágára) tolom → Illés kipróbálja a teszt-példányon → ha jó, **Illés jóváhagyásával** kerül a `main`-re → `frissit.sh` az élesen. Jóváhagyás nélkül nem megyek a `main`-re.
 - A teszt-példány beállítását (mappa, szolgáltatás, port, tailnet) az admin végzi egyszer.
+- **Automatikus frissítés (2026-12-06, Illés kérése: neki ne kelljen frissítéssel zsonglőrködnie):** a laptop 5 percenként maga lehúzza a változást (`auto_frissit.sh`, beállítás: `ADMIN_TESZT.md` 6. pont): a teszt a `teszt` ágat követi, az éles a `main`-t. Ezért: a kész munkát a `teszt` ágra tolom; a `main`-re csak Illés jóváhagyásával; utána nincs több teendő, a laptop magától frissül. A frissítést a `~/apps/auto_frissit.log` mutatja; ha nem indul el az új változat, visszaáll.
 
 ## Hibanapló
 - A szerver a hibákat az `adat/naplo.jsonl`-be írja (háttérmunka-hiba, szerverhiba, elfogyott keret, és amit a böngésző jelez `/api/kliens_hiba`-n). Megnézni: `python3 naplo.py` (vagy `python3 naplo.py reszletes`).

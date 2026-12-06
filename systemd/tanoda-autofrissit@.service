@@ -1,0 +1,6 @@
+[Unit]
+Description=Tanoda automatikus frissítés (%i)
+
+[Service]
+Type=oneshot
+ExecStart=%h/apps/tanoda-teszt/auto_frissit.sh %i

@@ -1714,6 +1714,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 if not f.is_file():
                     return self.kuld({"hiba": "nincs ilyen"}, 404)
                 return self.kuld(f.read_bytes(), tipus="text/html; charset=utf-8" if f.suffix == ".html" else "audio/mp4")
+            if u.path == "/healthz":   # az automatikus frissítő ellenőrzi: él-e a szerver, és fut-e háttérmunka (akkor nem indítja újra)
+                return self.kuld({"ok": True, "munka": sum(1 for m in MUNKAK.values() if m.get("allapot") == "fut")})
             if u.path in ("/manifest.json", "/ikon.svg", "/sw.js", "/maskot3d.js"):
                 tipusok = {".json": "application/manifest+json", ".svg": "image/svg+xml", ".js": "text/javascript"}
                 f = WEB / u.path[1:]

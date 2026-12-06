@@ -49,3 +49,21 @@ Cím: `https://kisfonok.tail4d6ec9.ts.net:8444`. Ellenőrzés: a lap jobb felső
 - Ha Illés jóváhagyta: éles frissítés a megszokott `~/apps/tanoda/frissit.sh`.
 - Hibanapló: `python3 naplo.py` (éles: `TANODA_ADAT=~/apps/tanoda-adat python3 naplo.py`; teszt: `TANODA_ADAT=~/apps/tanoda-teszt-adat python3 naplo.py`).
 - A teszt-példány nem szólhat vissza az élesnek: ha az emlékeztetők (értesítések) a tesztben is elindulnának, ellenőrizd, hogy ne küldjön duplát.
+
+## 6. Automatikus frissítés (egyszeri beállítás, utána senkinek nem kell kézzel frissítenie)
+A felhős Claude a GitHubra tölt fel; a laptop 5 percenként maga ellenőrzi, és ha új kód van, lehúzza és újraindítja a szolgáltatást.
+- **Teszt** a `teszt` ágat követi, az **éles** a `main` ágat. Az éles tehát csak akkor változik, ha Illés jóváhagyásával a `main`-re kerül valami.
+- Ha éppen fut háttérmunka (lecke-készítés), vár a következő körig; ha az új változat nem indul el, magától visszaáll az előzőre (és nem próbálkozik vele újra, amíg új kód nem jön). Napló: `~/apps/auto_frissit.log`.
+- Ha a mappában helyi, nem mentett változás van, a frissítést kihagyja (a naplóba írja).
+
+Beállítás (egyszer):
+```bash
+mkdir -p ~/.config/systemd/user
+cp ~/apps/tanoda-teszt/systemd/tanoda-autofrissit@.service ~/apps/tanoda-teszt/systemd/tanoda-autofrissit@.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now tanoda-autofrissit@teszt.timer tanoda-autofrissit@eles.timer
+loginctl enable-linger "$USER"      # a laptopon bejelentkezés nélkül is fusson
+systemctl --user list-timers | grep tanoda
+```
+Kipróbálás kézzel: `~/apps/tanoda-teszt/auto_frissit.sh teszt && tail -3 ~/apps/auto_frissit.log`
+(A szkript az éles mappát is kezeli: az `eles` mód a `~/apps/tanoda` mappát és a `main` ágat frissíti, de maga a szkript a teszt-mappából fut, így nem kell hozzá az élesre semmit előre feltenni.)

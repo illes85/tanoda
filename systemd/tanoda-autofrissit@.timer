@@ -1,0 +1,10 @@
+[Unit]
+Description=Tanoda automatikus frissítés (%i) – 5 percenként
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
