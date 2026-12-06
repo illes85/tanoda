@@ -486,9 +486,9 @@ async function bovit(id){const r=await api("/api/cel/"+id+"/bovit",{hetek:window
 async function ujraTerv(id){const m=await api("/api/cel/"+id+"/ujraterv",{});varakozas(m.munka,"Tervet készítek…",["Gondolkodom…"],()=>cel(id),`cel('${id}')`)}
 async function anyag(id){const m=await api("/api/cel/"+id+"/anyag",{});if(m.hiba){toast(m.hiba);return}
   varakozas(m.munka,"Anyagokat keresek a weben…",["Keresek…","Válogatok a találatok közül…","Ellenőrzöm, hogy jó-e a forrás…"],()=>cel(id,"anyag"),`cel('${id}','anyag')`)}
-function katalogusHtml(){const k=(A.katalogus||[]).filter(x=>!x.felveve);if(!k.length)return"";
+function katalogusHtml(){const adm=A.felhasznalo&&!A.felhasznalo.vendeg,k=(A.katalogus||[]).filter(x=>adm||!x.felveve);if(!k.length)return"";
   return `<h3 style="margin-top:22px">📚 Kész tanfolyamok</h3><div class="halvany" style="margin-bottom:6px">Már elkészült tanfolyamok – egy gombnyomással felveheted, nem kell rájuk várni.</div>
-  <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div><button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button></div>`).join("")}</div>`}
+  <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div>${x.felveve?`<div class="halvany">✅ Ez már a tiéd (admin-nézet: így látják a vendégek)</div>`:`<button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button>`}</div>`).join("")}</div>`}
 async function katFelvesz(kid){const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}
 async function osszesLecke(id){if(!confirm("Legyártom a tanfolyam összes hiányzó leckéjét? Leckénként kb. 1-2 perc és kb. $0,1 AI-költség, a háttérben megy, közben használhatod az appot."))return;
   const r=await api("/api/cel/"+id+"/osszes_lecke",{});if(r.hiba){toast(r.hiba);return}
