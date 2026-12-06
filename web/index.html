@@ -310,14 +310,14 @@ const Felolv={gen:0,aud:null,beszel:false,
   hangok(){try{return speechSynthesis.getVoices()||[]}catch(e){return[]}},
   bhang(l){const v=this.hangok().filter(x=>x.lang.toLowerCase().replace("_","-").startsWith(l)),v0=v.find(x=>x.name===(l==="en"?Be.bEn:l==="hu"?Be.bHu:"~"));if(v0)return v0;return v.find(x=>/natural|online|neural/i.test(x.name))||v.find(x=>/google|premium|enhanced/i.test(x.name))||v[0]||null},
   motor(){if(Be.motor==="szerver")return"s";const h=this.bhang("hu");if(Be.motor==="bongeszo")return h?"b":"s";return h&&/natural|online|neural|google|premium|enhanced/i.test(h.name)?"b":"s"},
-  stop(){this.gen++;if(this.aud){this.aud.pause();this.aud=null}try{speechSynthesis.cancel()}catch(e){}this.beszel=false;csiraA("idle")},
+  stop(){this.gen++;if(this.aud){this.aud.onended=this.aud.onerror=null;this.aud.pause();this.aud=null}try{speechSynthesis.cancel()}catch(e){}this.beszel=false;csiraA("idle")},
   async mond(szegs,motor){this.stop();const g=this.gen,m=motor||this.motor();this.beszel=true;csiraA("beszel");
     for(let i=0;i<szegs.length&&g===this.gen;i++){const sz=szegs[i];
       if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l)}&t=${encodeURIComponent(szegs[i+1].t)}`).catch(()=>{});
       const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false){const v=this.vege;this.stop();v&&v();toast("A böngésző nem engedte a hangot – koppints a 🔊 gombra.");return}}
     if(g===this.gen){this.beszel=false;csiraA("idle");Felolv.vege&&Felolv.vege()}},
   s(sz,g){return new Promise(res=>{let kesz=false,fb=false;const vege=r=>{if(!kesz){kesz=true;res(r)}};
-    const a=new Audio(`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`);a.playbackRate=Be.seb;this.aud=a;a.onended=()=>vege(true);
+    const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=Be.seb;this.aud=a;a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
     const tartalek=()=>{if(fb)return;fb=true;if(g!==this.gen)return vege(true);this.b(sz,g).then(vege)};   // a szerver nem tudta legyártani a hangot → az eszköz saját hangja olvassa tovább
     a.onerror=tartalek;
     a.play().catch(e=>{if(e&&e.name==="NotAllowedError")return vege(false);tartalek()})})},
