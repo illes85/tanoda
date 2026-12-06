@@ -223,6 +223,21 @@ const api=async(u,b)=>{const r=await fetch(u,b===undefined?{}:{method:"POST",hea
 let _kh=0;const khJelent=(hiba,hol,nyom)=>{if(_kh++>=5)return;try{fetch("/api/kliens_hiba",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hiba:String(hiba),hol:hol||"",nyom:nyom||""})}).catch(()=>{})}catch(e){}};
 addEventListener("error",e=>khJelent(e.message,(e.filename||"").split("/").pop()+":"+e.lineno,e.error&&e.error.stack));
 addEventListener("unhandledrejection",e=>khJelent(e.reason&&e.reason.message||e.reason,"ígéret",e.reason&&e.reason.stack));
+// képernyő-billentyűzet gépeléses feladatokhoz (ékezetes betűkkel); a ⌨️ gombbal ki/be kapcsolható, megjegyzi
+const EKEZ={hu:"áéíóöőúüű",de:"äöüß",fr:"éèêëàâçîïôùûœ",es:"áéíóúñü¿¡",it:"àèéìòù",pt:"áàâãçéêíóôõú",nl:"éëïö",pl:"ąćęłńóśźż",cs:"áčďéěíňóřšťúůýž",sk:"áäčďéíĺľňóôŕšťúýž",ro:"ăâîșț",sv:"åäö",no:"æøå",da:"æøå",fi:"äö",tr:"çğıöşü",ca:"àçéèíòóú·",ru:"ёйцукенгшщзхъфывапролджэячсмитьбю",uk:"ґєіїйцукенгшщзхфвапролджячсмитьбю"};
+(()=>{const st=document.createElement("style");st.textContent=".bill{margin-top:10px}.bill .bs{display:flex;gap:4px;justify-content:center;margin-top:4px;flex-wrap:wrap}.bill button{min-width:30px;height:38px;padding:0 6px;border:0;border-bottom:3px solid var(--vonal);border-radius:8px;background:var(--kartya2);color:var(--szoveg);font:700 1rem system-ui;cursor:pointer}.bill button.ek{background:var(--kartya);color:var(--arany)}.bill button.le,.bill button:active{background:var(--zold);color:var(--gomb-sz);transform:translateY(2px);border-bottom-width:1px}.bill .szel{flex:1;min-width:120px}.bill .kapcs{background:none;border-bottom:0;color:var(--halvany);font-size:.9rem}";document.head.appendChild(st)})();
+function billBe(be,nyelvek,ekezMinta){const ho=$("#lt"),ek=[...new Set(nyelvek.flatMap(n=>(EKEZ[n]||"").split("")).concat((ekezMinta||"").split("").filter(c=>/[^\x00-\x7f]/.test(c))))];
+  const dob=document.createElement("div");dob.className="bill";ho.appendChild(dob);let nagy=false;
+  const rajz=()=>{if(!Be.bill){dob.innerHTML='<button class="kapcs">⌨️ Billentyűzet mutatása</button>';dob.firstChild.onclick=()=>{Be.bill=true;mentBe();rajz()};return}
+    const sor=t=>'<div class="bs">'+t.split("").map(c=>`<button data-k="${c}" class="${/[^\x00-\x7f]/.test(c)?"ek":""}">${nagy?c.toUpperCase():c}</button>`).join("")+"</div>";
+    dob.innerHTML=(ek.length?sor(ek.join("")):"")+sor("qwertyuiop")+sor("asdfghjkl")+'<div class="bs"><button data-m="shift">⇧</button>'+sor("zxcvbnm").slice(16,-6)+'<button data-m="back">⌫</button></div><div class="bs"><button data-m="-">-</button><button class="szel" data-m="space">szóköz</button><button data-m="'+"'"+'">\'</button><button data-m="." >.</button><button data-m="?">?</button></div><div class="bs"><button class="kapcs" data-m="el">⌨️ Elrejtés</button></div>'}
+  dob.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b)return;e.preventDefault();if(b.dataset.m==="el"){Be.bill=false;mentBe();rajz();return}if(b.classList.contains("kapcs"))return;
+    const m=b.dataset.m;if(m==="shift"){nagy=!nagy;rajz();return}
+    if(m==="back"){const a=be.selectionStart,z=be.selectionEnd;if(a!==z)be.setRangeText("");else if(a>0)be.setRangeText("",a-1,a);be.dispatchEvent(new Event("input"));be.focus();return}
+    let c=m==="space"?" ":m||b.dataset.k;if(nagy&&!m){c=c.toUpperCase();nagy=false;rajz()}
+    if(!be.disabled){be.setRangeText(c,be.selectionStart,be.selectionEnd,"end");be.dispatchEvent(new Event("input"));be.focus()}});
+  be.addEventListener("keydown",e=>{const k=e.key.length===1?e.key.toLowerCase():"",b=k&&dob.querySelector(`[data-k="${CSS.escape(k)}"]`)||(e.key===" "?dob.querySelector('[data-m="space"]'):e.key==="Backspace"?dob.querySelector('[data-m="back"]'):null);if(b){b.classList.add("le");setTimeout(()=>b.classList.remove("le"),160)}});
+  rajz()}
 let A=null;
 const Be=Object.assign({kabala:"dino",sfx:true,auto:true,nemit:false,motor:"auto",seb:1,huHang:"anna",enHang:"lessac",bHu:"",bEn:"",emlekezteto:{be:false,ido:"18:00"}},JSON.parse(localStorage.tanoda_be||"{}"));
 document.documentElement.dataset.kabala=Be.kabala==="lapi"?"lapi":"dino";
@@ -702,7 +717,7 @@ function ezIs(it,v){if(it.gi===undefined)return"";const az="ez"+Date.now();
     else{b.disabled=false;toast(r.hiba||"Nem sikerült elküldeni")}};
   return `<div style="margin-top:10px"><button class="gomb masodlagos" style="padding:9px 12px;font-size:.92rem" onclick="${az}(this)">🚩 Szerintem ez is helyes – jelzem</button><div class="halvany" style="margin-top:4px">Nem számít helyesnek, amíg meg nem vizsgáljuk. Ha jó volt, legközelebb már elfogadjuk.</div></div>`}
 function ird(it){$("#lt").innerHTML=`<div class="kerdes">${esc(it.kerdes)}</div>${abraBe(it)}<input id="be" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Írd ide…">`;
-  $("#ll").innerHTML=`<button class="gomb" id="eb">Ellenőrzés</button>`;const be=$("#be");be.focus();
+  $("#ll").innerHTML=`<button class="gomb" id="eb">Ellenőrzés</button>`;const be=$("#be");be.focus();billBe(be,[L.nyelv,"hu"].filter(x=>x&&(x!=="hu"||/[áéíóöőúüű]/i.test(it.valasz))),it.valasz);
   const ell=()=>{const v=be.value;if(!v.trim())return;const hu=/[áéíóöőúüű]/i.test(it.valasz),mod=hu?false:(L.nyelv==="en"?true:(L.nyelv?"ms":false)),m=legjobbEgyez(v,[it.valasz,...(it.elfogad||[])],mod);
     be.disabled=true;const jo=!!m;pont(jo,$("#eb"));
     const uzi={jo:"",ekezet:"Majdnem – ügyelj az ékezetre: <b>"+esc(it.valasz)+"</b>",elfogad:"Ez is jó megoldás! 👍 A minta: <b>"+esc(it.valasz)+"</b>",elir:"Elírás – helyesen: <b>"+esc(m&&m.cel)+"</b>"};
@@ -741,7 +756,8 @@ function rendez(it){const bank=it.elemek.map((s,i)=>({s,i})).sort(()=>Math.rando
 function hangLejatszas(sz){Felolv.stop();csiraA("figyel",3500);const nk=(typeof L!=="undefined"&&L&&L.nyelv)||"en";const a=new Audio("/api/tts?h="+nk+"&v="+vhang(nk)+"&t="+encodeURIComponent(sz));Felolv.aud=a;a.onerror=()=>{if(Felolv.aud!==a)return;Felolv.aud=null;Felolv.mond([{t:sz,l:nk}],"b")};a.play().catch(()=>toast("Nem sikerült lejátszani a hangot."))}
 function hallgat(it){$("#lt").innerHTML=`<div class="kerdes">${esc(it.kerdes||"Írd le, amit hallasz")}</div><button class="hang" id="hb">🔊</button><input id="be" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type what you hear…">`;
   $("#ll").innerHTML=`<button class="gomb" id="eb">Ellenőrzés</button>`;$("#hb").onclick=()=>hangLejatszas(it.szoveg);if(Be.auto)setTimeout(()=>hangLejatszas(it.szoveg),250);
-  const be=$("#be"),ell=()=>{if(!be.value.trim())return;const m=egyez(be.value,it.szoveg,L.nyelv==="en"?true:"ms"),jo=!!m;be.disabled=true;pont(jo,$("#eb"));visszajelzes(jo,it,jo?(m==="jo"?"":"Majdnem – így hangzott: <b>"+esc(it.szoveg)+"</b>"):"Ezt mondta: <b>"+esc(it.szoveg)+"</b>"+ezIs(it,be.value))};
+  const be=$("#be");billBe(be,[L.nyelv],it.szoveg);
+  const ell=()=>{if(!be.value.trim())return;const m=egyez(be.value,it.szoveg,L.nyelv==="en"?true:"ms"),jo=!!m;be.disabled=true;pont(jo,$("#eb"));visszajelzes(jo,it,jo?(m==="jo"?"":"Majdnem – így hangzott: <b>"+esc(it.szoveg)+"</b>"):"Ezt mondta: <b>"+esc(it.szoveg)+"</b>"+ezIs(it,be.value))};
   $("#eb").onclick=ell;be.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ell()}}}
 function szamol(el,vege){if(!el)return;let n=0;const lep=Math.max(1,Math.round(vege/30));const t=setInterval(()=>{n=Math.min(vege,n+lep);el.textContent="+"+n+" XP";if(n>=vege){clearInterval(t);szikraEl(el,10)}else sfx.tap()},35)}
 function mondd(it){let rec=null,sz=[],ido=null,foglalt=false;
