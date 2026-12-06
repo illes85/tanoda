@@ -137,7 +137,9 @@ function ujPeldany(el) {
   el.querySelectorAll("svg").forEach((s) => (s.style.display = "none"));
   el.appendChild(vaszon);
   el.style.cursor = "pointer";
-  el.addEventListener("pointerdown", () => { el.dataset.a = "orul"; el.dataset.n = String(performance.now()); window.dispatchEvent(new CustomEvent("lapi-kattint")); setTimeout(() => { if (el.dataset.a === "orul") el.dataset.a = "idle"; }, 900); });
+  const GESZTUSOK = ["integet", "tancol", "forog", "bator", "edz", "csodalkozik", "szalutal", "tapsol", "orul"];   // koppintásra mindig más mozdulat (Lapinál LAPI_ALIAS)
+  let utolso = "", db = 0;
+  el.addEventListener("pointerdown", () => { let g; do { g = GESZTUSOK[Math.floor(Math.random() * GESZTUSOK.length)]; } while (g === utolso); utolso = g; db++; el.dataset.a = g; el.dataset.n = String(performance.now()); window.dispatchEvent(new CustomEvent("lapi-kattint", { detail: { szam: db, gesztus: g } })); setTimeout(() => { if (el.dataset.a === g) el.dataset.a = "idle"; }, 1900); });
   peldanyok.add(p);
   return p;
 }

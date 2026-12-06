@@ -2219,6 +2219,14 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/emlekezteto/proba":
                 hiba = ntfy_kuld(emlekezteto_szoveg(True))
                 return self.kuld({"ok": not hiba, "hiba": hiba or ""})
+            if m := re.fullmatch(r"/api/katalogus/([a-z0-9]+)/torol", u.path):
+                if aktualis() != ADMIN_FELH:
+                    return self.kuld({"hiba": "Ezt csak az admin profil teheti."}, 403)
+                f = KATALOGUS / f"{m.group(1)}.json"
+                if not katalogus_ok(m.group(1)) or not f.exists():
+                    return self.kuld({"hiba": "Nincs ilyen katalógus-tétel."}, 404)
+                f.rename(f.with_suffix(".torolt"))   # nem végleges: a .torolt fájl visszanevezhető; a már felvett másolatokat nem érinti
+                return self.kuld({"ok": True})
             if m := re.fullmatch(r"/api/katalogus/([a-z0-9]+)/felvesz", u.path):
                 try:
                     return self.kuld({"id": katalogus_felvesz(m.group(1))})

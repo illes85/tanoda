@@ -115,6 +115,7 @@ a{color:var(--kek)}
 .gomb:hover::after{transform:translateX(120%);transition:transform .6s}
 .csirasor{display:flex;align-items:center;gap:10px;padding:0 16px;max-width:760px;width:100%;margin:0 auto}
 .csira{width:108px;height:108px;flex:none;position:relative}
+.csirasor .csira{width:140px;height:140px}
 .csira.nagy2{width:210px;height:210px;margin:0 auto}
 .csira svg{width:100%;height:100%;overflow:visible;visibility:hidden}
 html.k3d-nincs .csira svg{visibility:visible}   /* a csíra csak akkor látszik, ha a 3D kabala nem indul – betöltéskor ne villanjon fel */
@@ -491,8 +492,10 @@ async function anyag(id){const m=await api("/api/cel/"+id+"/anyag",{});if(m.hiba
   varakozas(m.munka,"Anyagokat keresek a weben…",["Keresek…","Válogatok a találatok közül…","Ellenőrzöm, hogy jó-e a forrás…"],()=>cel(id,"anyag"),`cel('${id}','anyag')`)}
 function katalogusHtml(){const adm=A.felhasznalo&&!A.felhasznalo.vendeg,k=(A.katalogus||[]).filter(x=>adm||!x.felveve);if(!k.length)return"";
   return `<h3 style="margin-top:22px">📚 Kész tanfolyamok</h3><div class="halvany" style="margin-bottom:6px">Már elkészült tanfolyamok – egy gombnyomással felveheted, nem kell rájuk várni.</div>
-  <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div>${x.felveve?`<div class="halvany">✅ Ez már a tiéd (admin-nézet: így látják a vendégek)</div>`:`<button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button>`}</div>`).join("")}</div>`}
+  <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div>${x.felveve?`<div class="halvany">✅ Ez már a tiéd (admin-nézet: így látják a vendégek)</div>`:`<button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button>`}${adm?`<div style="height:6px"></div><button class="chip" style="border:1px dashed #d97706;color:#b45309" onclick="katTorol('${x.kid}')">🔧 Admin: törlés a katalógusból</button>`:""}</div>`).join("")}</div>`}
 let _kf=false;
+async function katTorol(kid){if(!confirm("Kiveszed ezt a tanfolyamot a katalógusból? A vendégek már felvett másolatait nem érinti."))return;
+  const r=await api("/api/katalogus/"+kid+"/torol",{});if(r.hiba){toast(r.hiba);return}toast("Kikerült a katalógusból");fo()}
 async function katFelvesz(kid){if(_kf)return;_kf=true;try{const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}finally{_kf=false}}
 async function osszesLecke(id){if(!confirm("Legyártom a tanfolyam összes hiányzó leckéjét? Leckénként kb. 1-2 perc és kb. $0,1 AI-költség, a háttérben megy, közben használhatod az appot."))return;
   const r=await api("/api/cel/"+id+"/osszes_lecke",{});if(r.hiba){toast(r.hiba);return}
@@ -874,6 +877,6 @@ document.addEventListener("keydown",e=>{
 </script>
 <script type="module" src="/maskot3d.js" onerror="document.documentElement.classList.add('k3d-nincs')"></script>
 <script>setTimeout(()=>{if(document.querySelector(".csira:not([data-m])"))document.documentElement.classList.add("k3d-nincs")},8000)</script>
-<script>window.addEventListener("lapi-kattint",()=>{sfx.jo();rez(20)})</script>
+<script>let _kk=0;window.addEventListener("lapi-kattint",e=>{sfx.jo();rez(20);_kk++;const d=e.detail||{};if(_kk%10===0){konfetti();toast(["Csiklandozol! 😄","Hé, tanulni is kéne! 📚","Még egyet, és elszédülök! 🌀","Te aztán kitartó vagy! 🏆"][(_kk/10-1)%4])}})</script>
 </body>
 </html>
