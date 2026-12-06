@@ -157,6 +157,15 @@ html.k3d-nincs .csira svg{visibility:visible}   /* a csíra csak akkor látszik,
 @keyframes kor{from{transform:rotate(0)}to{transform:rotate(var(--a))}}
 .abra{background:var(--kartya);border:1px solid var(--vonal);border-radius:16px;padding:10px;margin:12px 0;animation:pop2 .4s both}
 .abracim{font-weight:800;margin:0 2px 8px;font-size:.95rem}
+/* mobil: semmi se feszítse szélesebbre a lejátszót (hosszú szavak, AI-rajzok, táblázatok) */
+#lt,#lt *{min-width:0}
+#lt,.abra,.md,.kerdes,.vissza{overflow-wrap:anywhere;max-width:100%}
+.abra{overflow:hidden}
+.abra svg{max-width:100%!important;height:auto}
+.fl-lep span:last-child,.vs>div,.vs li,.iv-p,.legenda span{overflow-wrap:anywhere;min-width:0}
+.tbl{table-layout:fixed;word-break:break-word}.tbl th,.tbl td{overflow-wrap:anywhere}
+.legenda{flex-wrap:wrap;max-width:100%}
+html,body{overflow-x:clip}
 .abra svg{width:100%;height:auto;display:block;border-radius:12px}
 .abra .jel{animation:pop2 .5s both;animation-delay:calc(var(--i)*.13s);transform-box:fill-box;transform-origin:center;cursor:pointer}
 .abra .jel .em{animation:lebeg2 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*.45s);transform-box:fill-box;transform-origin:center}
