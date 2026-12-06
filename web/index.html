@@ -492,7 +492,8 @@ async function anyag(id){const m=await api("/api/cel/"+id+"/anyag",{});if(m.hiba
 function katalogusHtml(){const adm=A.felhasznalo&&!A.felhasznalo.vendeg,k=(A.katalogus||[]).filter(x=>adm||!x.felveve);if(!k.length)return"";
   return `<h3 style="margin-top:22px">📚 Kész tanfolyamok</h3><div class="halvany" style="margin-bottom:6px">Már elkészült tanfolyamok – egy gombnyomással felveheted, nem kell rájuk várni.</div>
   <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div>${x.felveve?`<div class="halvany">✅ Ez már a tiéd (admin-nézet: így látják a vendégek)</div>`:`<button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button>`}</div>`).join("")}</div>`}
-async function katFelvesz(kid){const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}
+let _kf=false;
+async function katFelvesz(kid){if(_kf)return;_kf=true;try{const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}finally{_kf=false}}
 async function osszesLecke(id){if(!confirm("Legyártom a tanfolyam összes hiányzó leckéjét? Leckénként kb. 1-2 perc és kb. $0,1 AI-költség, a háttérben megy, közben használhatod az appot."))return;
   const r=await api("/api/cel/"+id+"/osszes_lecke",{});if(r.hiba){toast(r.hiba);return}
   varakozas(r.munka,"Legyártom az összes leckét…",["Ez eltarthat egy ideig, nyugodtan hagyd futni…","Leckéről leckére haladok…","Közben mehetsz máshová, a háttérben megy tovább."],()=>{toast("Minden lecke kész ✅");cel(id)})}

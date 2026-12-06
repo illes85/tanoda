@@ -553,7 +553,15 @@ def katalogus_ment(cid: str, leiras: str = "") -> str:
     return kid
 
 
+KATALOGUS_ZAR = threading.Lock()
+
+
 def katalogus_felvesz(kid: str) -> str:
+    with KATALOGUS_ZAR:   # kettős kattintás / két egyszerre érkező kérés ne vehesse fel kétszer
+        return _katalogus_felvesz(kid)
+
+
+def _katalogus_felvesz(kid: str) -> str:
     """Egy előre elkészített tanfolyam felvétele a profilba – AI-hívás nélkül (a leckék és a hangok már megvannak / a hang-gyorsítótár közös)."""
     t = katalogus_olvas(kid)
     if not t:
