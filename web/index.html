@@ -541,7 +541,7 @@ function lejatszo0(id,r,hangulat){
   if(!PL){PL=true;hPush()}
   sfx.kezdes();lepes()}
 function beszedKapcs(){Be.auto=!Be.auto;mentBe();const b=$("#sk");if(b)b.textContent=Be.auto?"🗣️":"🤫";
-  if(!Be.auto){Felolv.stop();if(aud)aud.pause();const f=$("#fb");if(f)f.textContent="🔊 Meghallgatom"}
+  if(!Be.auto){Felolv.stop();const f=$("#fb");if(f)f.textContent="🔊 Meghallgatom"}
   toast(Be.auto?"Beszéd bekapcsolva – a felolvasás magától indul.":"Beszéd kikapcsolva – a 🔊 gombokra koppintva még meghallgathatod.")}
 function effektKapcs(){Be.sfx=!Be.sfx;mentBe();const b=$("#hk");if(b)b.textContent=Be.sfx?"🔔":"🔕";if(Be.sfx)sfx.jo();toast(Be.sfx?"Hanghatások bekapcsolva":"Hanghatások kikapcsolva")}
 function anyagMutat(){const it=L&&L.items&&L.items[0];if(!it)return;Felolv.stop();
