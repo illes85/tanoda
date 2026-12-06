@@ -39,6 +39,6 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Kell hozzá: Illés létrehoz egy Google "OAuth ügyfélazonosítót" (Google Cloud Console), és az azonosítót (nem titok) a laptopon `TANODA_GOOGLE_ID`-ként beállítja. Nyilvános címhez (Funnel/domain) kötött, ezért a hozzáférési útvonal eldöntése után.
 
 ## 8. Kész tanfolyamok katalógusa (2026-12-06)
-- Az admin profil egy kész tanfolyam oldalán a 📚 gombbal sablonként elmenti (adat/katalogus/*.json, a saját haladás nélkül). Minden profil a főoldalon a „Kész tanfolyamok” alatt egy gombbal felveheti: **AI-hívás nélkül** (a leckék megvannak, a hang-gyorsítótár közös). Beleszámít a tanfolyam-korlátba (max_cel).
+- Az admin profil egy kész tanfolyam oldalán az „🔧 Admin: 📚 Katalógusba” gombbal sablonként elmenti (adat/katalogus/*.json, a saját haladás nélkül). Minden profil a főoldalon a „Kész tanfolyamok” alatt egy gombbal felveheti: **AI-hívás nélkül** (a leckék megvannak, a hang-gyorsítótár közös). Beleszámít a tanfolyam-korlátba (max_cel).
 - Teendő Illésnek: a népszerű témákból (pl. angol alapok, Excel, sakk alapok) készíts egy-egy tanfolyamot, játszd/ellenőrizd át, aztán 📚.
 - Kimarad: a katalógus törlése/szerkesztése felületről (egyelőre a fájl törlésével).
