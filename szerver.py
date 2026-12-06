@@ -1682,6 +1682,11 @@ class Kezelo(BaseHTTPRequestHandler):
                            'font:600 11px system-ui;padding:2px 8px;border-radius:99px">' + htmlmod.escape(CIMKE) + '</div>').encode()
                     lap = lap.replace(b"</body>", jel + b"</body>", 1) if b"</body>" in lap else lap + jel
                 return self.kuld(lap, tipus="text/html; charset=utf-8")
+            if CIMKE and (m := re.fullmatch(r"/hangminta/(index\.html|[\w.-]{3,80}\.m4a)", u.path)):   # csak a teszt-példányon: a hangminta.py eredménye
+                f = ADAT / "hangminta" / m.group(1)
+                if not f.is_file():
+                    return self.kuld({"hiba": "nincs ilyen"}, 404)
+                return self.kuld(f.read_bytes(), tipus="text/html; charset=utf-8" if f.suffix == ".html" else "audio/mp4")
             if u.path in ("/manifest.json", "/ikon.svg", "/sw.js", "/maskot3d.js"):
                 tipusok = {".json": "application/manifest+json", ".svg": "image/svg+xml", ".js": "text/javascript"}
                 f = WEB / u.path[1:]
