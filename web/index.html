@@ -290,20 +290,20 @@ function csiraA(allapot,ms=0){document.querySelectorAll(".csira").forEach(e=>{e.
   if(ms)setTimeout(()=>document.querySelectorAll(".csira").forEach(e=>{if(e.dataset.a===allapot)e.dataset.a=Felolv.beszel?"beszel":"idle"}),ms)}
 /* A kabala gesztusai a tanulás mozzanataihoz: több változat közül sorsol, a szintre/sorozatra/nehézségre is figyel */
 const KAB_ESEMENY={
-  koszon:[["integet",2200],["integet",2200],["nyujtozik",2200]],
-  lecke_indul:[["integet",1800],["bator",1600]],
-  helyes:[["orul",900],["bolint",900],["tapsol",1100]],
-  sorozat3:[["tapsol",1300],["bator",1400],["orul",1000]],
-  sorozat5:[["tancol",1800],["edz",1600]],
-  sorozat8:[["forog",1700],["tancol",2000]],
-  hibas:[["szomoru",900],["razza",1100]],
-  hibas2:[["bator",1500],["tanit",1500]],
-  nehez:[["edz",1500],["csodalkozik",1200]],
+  koszon:[["integet",2200],["szeret",2400],["nyujtozik",2200],["billeg",2000]],
+  lecke_indul:[["integet",1800],["bator",1600],["izgul",1800]],
+  helyes:[["orul",900],["bolint",900],["tapsol",1100],["kacsint",1400],["billeg",1200]],
+  sorozat3:[["tapsol",1300],["buszke",1600],["kacsint",1400]],
+  sorozat5:[["tancol",1800],["oromtanc",1900],["edz",1600]],
+  sorozat8:[["forog",1700],["oromtanc",2400]],
+  hibas:[["szomoru",900],["razza",1100],["bocsi",1500]],
+  hibas2:[["bator",1500],["tanit",1500],["szeret",1800]],
+  nehez:[["edz",1500],["csodalkozik",1200],["izgul",1500]],
   gyors:[["fut",1400]],
-  kesz_jo:[["tancol",2600],["forog",1800]],
-  kesz_tokeletes:[["forog",1800],["tancol",3000]],
+  kesz_jo:[["tancol",2600],["buszke",2200],["uff",2000]],
+  kesz_tokeletes:[["forog",1800],["oromtanc",3000],["meghajol",2200]],
   uj_szint:[["forog",1900],["szalutal",2200]],
-  kituzo:[["csodalkozik",1500],["szalutal",2000]],
+  kituzo:[["csodalkozik",1500],["buszke",2000],["meghajol",2200]],
   sorozat_nap:[["szalutal",2200],["edz",1800]],
 };
 function kabala(esemeny){const l=KAB_ESEMENY[esemeny];if(!l)return;const [a,ms]=l[Math.random()*l.length|0];csiraA(a,ms)}
