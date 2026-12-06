@@ -416,6 +416,7 @@ async function fo(){SCR="fo";hReset();A=await api("/api/allapot");if(A._401)retu
   $("#app").innerHTML=fejlec()+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+jelzesKartya+visszaKartya+sav+
    (ures?`<div class="kartya kozep"><div class="nagy">🌱</div><h3>Mit szeretnél megtanulni?</h3><p class="halvany">Írd be, a Kuko pedig terv, beosztás és anyagok szerint, játékosan tanít.</p></div>`:"")+
    `<div class="tanfolyamok">${lista}</div>
+   ${katalogusHtml()}
    <h3 style="margin-top:22px">🏅 Kitűzők</h3><div>${A.osszes_kituzo.map(k=>`<span class="kituzo ${k.megvan?"":"nincs"}" title="${esc(k.leiras)}"><b>${k.emoji}</b>${esc(k.nev)}</span>`).join("")}</div>`
   if(!window._koszontve){window._koszontve=1;setTimeout(()=>kabala(A.sorozat>=3?"sorozat_nap":"koszon"),700)}}
 function maiKor(){Sor=A.celok.filter(c=>c.allapot==="kesz"&&c.mai!==null&&!c.mai_kesz).map(c=>c.id);const e=Sor.shift();if(e)inditLecke(e,"fo")}
@@ -465,7 +466,7 @@ async function cel(id,f){if(f)ful=f;if(SCR==="fo")hPush();SCR="cel";const r=awai
   const anyagHtml=c.anyagok&&c.anyagok.length?c.anyagok.map(a=>`<div class="kartya"><b><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.cim)}</a></b> <span class="chip" style="font-size:.75rem;padding:2px 8px">${esc(a.tipus)}</span><div class="halvany">${esc(a.miert)}${a.modul?" · "+esc(a.modul):""}</div></div>`).join("")+`<button class="gomb masodlagos" onclick="anyag('${id}')">🔄 Új gyűjtés</button>`:
     `<div class="kartya kozep"><p>Még nincs anyaggyűjtés. A Kuko a weben keres neked jó forrásokat (ingyenest, magyarul vagy angolul).</p><button class="gomb" onclick="anyag('${id}')">🔎 Anyagok gyűjtése</button></div>`;
   const inditText=s.allapot==="befejezve"?"🎓 Kurzus kész!":s.mai_kesz?"➕ Előre megyek: következő lecke":s.mai!==null?"▶ Mai lecke":"▶ Következő lecke előre";
-  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button><div class="rug"></div><button class="chip" style="border:0" onclick="torol('${id}')">🗑</button></div>
+  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button><div class="rug"></div>${A.felhasznalo&&!A.felhasznalo.vendeg?`<button class="chip" style="border:0" title="Kész tanfolyam a katalógusba" onclick="katalogba('${id}')">📚</button>`:""}<button class="chip" style="border:0" onclick="torol('${id}')">🗑</button></div>
    <h2>${esc(c.emoji)} ${esc(c.cim)}</h2><div class="halvany">${esc(c.terv.osszefoglalo)}</div>${c.hang_info&&c.hang_info.allapot?`<div class="halvany" style="margin:6px 0">${c.hang_info.allapot==="kesz"?"🔊 Hangcsomag: <b>"+esc(c.hang_info.nev)+"</b>":c.hang_info.allapot==="keszul"?"⏳ Hangcsomag letöltése: "+esc(c.hang_info.nev||"…"):"🔇 Ehhez a nyelvhez nem találtam természetes hangcsomagot – az eszközöd saját hangját használom."}</div>`:""}
    <div class="sor" style="margin:12px 0"><div class="rug"><div class="sav"><i style="width:${Math.round(s.lecke_kesz/s.lecke_ossz*100)}%"></i></div></div><span class="halvany">${s.lecke_kesz}/${s.lecke_ossz}</span></div>
    ${s.allapot==="befejezve"?"":`<button class="gomb" onclick="inditLecke('${id}')">${inditText}</button>`}
@@ -485,6 +486,12 @@ async function bovit(id){const r=await api("/api/cel/"+id+"/bovit",{hetek:window
 async function ujraTerv(id){const m=await api("/api/cel/"+id+"/ujraterv",{});varakozas(m.munka,"Tervet készítek…",["Gondolkodom…"],()=>cel(id),`cel('${id}')`)}
 async function anyag(id){const m=await api("/api/cel/"+id+"/anyag",{});if(m.hiba){toast(m.hiba);return}
   varakozas(m.munka,"Anyagokat keresek a weben…",["Keresek…","Válogatok a találatok közül…","Ellenőrzöm, hogy jó-e a forrás…"],()=>cel(id,"anyag"),`cel('${id}','anyag')`)}
+function katalogusHtml(){const k=(A.katalogus||[]).filter(x=>!x.felveve);if(!k.length)return"";
+  return `<h3 style="margin-top:22px">📚 Kész tanfolyamok</h3><div class="halvany" style="margin-bottom:6px">Már elkészült tanfolyamok – egy gombnyomással felveheted, nem kell rájuk várni.</div>
+  <div class="tanfolyamok">${k.map(x=>`<div class="kartya tk"><div class="nagy" style="font-size:2rem;animation:none">${esc(x.emoji)}</div><b>${esc(x.cim)}</b><div class="halvany">${esc(x.leiras)}</div><div class="halvany">${x.lecke_ossz} lecke · ${x.perc} perc/nap${x.szint?" · "+esc(x.szint):""}</div><div style="height:8px"></div><button class="gomb" onclick="katFelvesz('${x.kid}')">➕ Felveszem</button></div>`).join("")}</div>`}
+async function katFelvesz(kid){const r=await api("/api/katalogus/"+kid+"/felvesz",{});if(r.hiba){toast(r.hiba);return}toast("Felvéve! 🎉");cel(r.id)}
+async function katalogba(id){const l=prompt("Rövid leírás a katalógushoz (1-2 mondat, mit tanul meg, aki felveszi):","");if(l===null)return;
+  const r=await api("/api/cel/"+id+"/katalogba",{leiras:l});toast(r.hiba||"Bekerült a katalógusba 📚")}
 async function torol(id){if(confirm("Biztosan törlöd ezt a tanulnivalót és a haladásodat?")){await api("/api/cel/"+id+"/torol",{});fo()}}
 /* ---------- lecke-lejátszó ---------- */
 let L=null;

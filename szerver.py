@@ -478,6 +478,90 @@ def cel_olvas(cid: str) -> dict | None:
     return olvas(f"cel_{cid}.json", None)
 
 
+# ---------------------------------------------------------------------------------------------------- előre elkészített tanfolyamok (katalógus)
+KATALOGUS = ADAT / "katalogus"
+LECKE_SAJAT = ("kesz", "kesz_nap", "eredmeny", "folyamat", "nehezseg")   # a tanuló saját haladása: a sablonba nem kerül
+
+
+def katalogus_ok(kid: str) -> bool:
+    return bool(re.fullmatch(r"[a-z0-9]{6,12}", kid or ""))
+
+
+def katalogus_olvas(kid: str) -> dict | None:
+    if not katalogus_ok(kid):
+        return None
+    try:
+        return json.loads((KATALOGUS / f"{kid}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def katalogus_lista() -> list[dict]:
+    """Az előre elkészített tanfolyamok rövid listája; a „felveve” jelzi, ha a profilban már megvan."""
+    van = {c.get("katalogus_id") for c in cel_lista()}
+    ki = []
+    for f in sorted(KATALOGUS.glob("*.json")) if KATALOGUS.exists() else []:
+        t = katalogus_olvas(f.stem)
+        if t:
+            ki.append({"kid": t["kid"], "cim": t["cim"], "emoji": t.get("emoji", "📘"), "leiras": t.get("leiras", ""), "szint": t.get("szint", ""),
+                       "perc": t.get("perc", 10), "lecke_ossz": len(leckek_lista(t)), "felveve": t["kid"] in van})
+    return ki
+
+
+def katalogus_ment(cid: str, leiras: str) -> str:
+    """Az admin egy kész tanfolyamát sablonként elmenti (a saját haladás nélkül). Vissza: a katalógus-azonosító."""
+    c = cel_olvas(cid)
+    if not c or not c.get("terv"):
+        raise ValueError("Ehhez a tanfolyamhoz még nincs terv.")
+    kid = c.get("katalogus_id") or hashlib.sha1((c["cim"] + c["id"]).encode()).hexdigest()[:8]
+    leckek = {}
+    for i, lk in c.get("leckek", {}).items():
+        lk = {k: v for k, v in lk.items() if k not in LECKE_SAJAT}
+        lk["kesz"] = False
+        mi = lk.get("miniapp")
+        f = miniapp_fajl(cid, int(i))
+        if mi and mi.get("allapot") == "kesz" and f.exists():
+            lk["_miniapp_html"] = f.read_text(encoding="utf-8")
+        else:
+            lk.pop("miniapp", None)
+        leckek[i] = lk
+    t = {k: c[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv", "szin") if k in c}
+    t.update({"kid": kid, "leiras": leiras.strip()[:300], "leckek": leckek, "mentve": ma().isoformat()})
+    KATALOGUS.mkdir(parents=True, exist_ok=True)
+    with IRAS_ZAR:
+        (KATALOGUS / f"{kid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+    c["katalogus_id"] = kid
+    ir(f"cel_{cid}.json", c)
+    return kid
+
+
+def katalogus_felvesz(kid: str) -> str:
+    """Egy előre elkészített tanfolyam felvétele a profilba – AI-hívás nélkül (a leckék és a hangok már megvannak / a hang-gyorsítótár közös)."""
+    t = katalogus_olvas(kid)
+    if not t:
+        raise ValueError("Nincs ilyen tanfolyam a katalógusban.")
+    if any(c.get("katalogus_id") == kid for c in cel_lista()):
+        raise ValueError("Ez a tanfolyam már a tiéd.")
+    if aktualis() != ADMIN_FELH and len(cel_lista()) >= felh_korlat()[0]:
+        raise KeretHiba(f"Ezzel a profillal legfeljebb {felh_korlat()[0]} tanfolyamot vihetsz egyszerre. Törölhetsz egyet, hogy újat vegyél fel.")
+    cid = uuid.uuid4().hex[:8]
+    leckek = {}
+    for i, lk in t.get("leckek", {}).items():
+        lk = dict(lk)
+        html = lk.pop("_miniapp_html", None)
+        if html and lk.get("miniapp"):
+            miniapp_fajl(cid, int(i)).write_text(html, encoding="utf-8")
+        leckek[i] = lk
+    c = {k: t[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv") if k in t}
+    c.update({"id": cid, "allapot": "kesz", "letrehozva": ma().isoformat(), "leckek": leckek, "kartyak": {}, "anyagok": [], "katalogus_id": kid,
+              "szin": SZINEK[len(cel_lista()) % len(SZINEK)]})
+    ir(f"cel_{cid}.json", c)
+    slug = aktualis()
+    for i in sorted(int(x) for x in leckek)[:2]:   # az első két lecke hangja a háttérben előre kész (a közös gyorsítótárból általában azonnal)
+        _szal_felh(elorenderel, slug, cid, i)
+    return cid
+
+
 # ---------------------------------------------------------------------------------------------------- Claude
 def claude_json(prompt: str, modell: str, effort: str = "low", eszkozok: str = "", timeout: int = 420) -> dict:
     """Claude-hívás (claude -p), a válaszból kiszedi a JSON-t. Hibánál RuntimeError."""
@@ -1660,7 +1744,7 @@ def allapot() -> dict:
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0]}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in cel_lista()]}
+            "celok": [cel_osszegzes(c) for c in cel_lista()], "katalogus": katalogus_lista()}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -2087,6 +2171,13 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/emlekezteto/proba":
                 hiba = ntfy_kuld(emlekezteto_szoveg(True))
                 return self.kuld({"ok": not hiba, "hiba": hiba or ""})
+            if m := re.fullmatch(r"/api/katalogus/([a-z0-9]+)/felvesz", u.path):
+                try:
+                    return self.kuld({"id": katalogus_felvesz(m.group(1))})
+                except KeretHiba as e:
+                    return self.kuld({"hiba": str(e)}, 403)
+                except ValueError as e:
+                    return self.kuld({"hiba": str(e)}, 400)
             if u.path == "/api/cel":
                 if aktualis() != ADMIN_FELH and len(cel_lista()) >= felh_korlat()[0]:
                     return self.kuld({"hiba": f"Ezzel a profillal legfeljebb {felh_korlat()[0]} tanfolyamot vihetsz egyszerre. Törölhetsz egyet, hogy újat vegyél fel."}, 403)
@@ -2102,7 +2193,7 @@ class Kezelo(BaseHTTPRequestHandler):
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
                 return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
-            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek)", u.path):
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
                 if not c:
@@ -2112,6 +2203,13 @@ class Kezelo(BaseHTTPRequestHandler):
                     c.pop("hiba", None)
                     ir(f"cel_{cid}.json", c)
                     return self.kuld({"munka": munka_indit("terv", cid, terv_keszit)})
+                if mit == "katalogba":
+                    if aktualis() != ADMIN_FELH:
+                        return self.kuld({"hiba": "Ezt csak az admin profil teheti."}, 403)
+                    try:
+                        return self.kuld({"ok": True, "kid": katalogus_ment(cid, str(adat.get("leiras", "")))})
+                    except ValueError as e:
+                        return self.kuld({"hiba": str(e)}, 400)
                 if mit == "torol":
                     f = felh_dir() / f"cel_{cid}.json"
                     f.rename(f.with_suffix(".torolt"))
