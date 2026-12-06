@@ -1711,6 +1711,10 @@ class Kezelo(BaseHTTPRequestHandler):
                     return v.split(",")[0].strip()[:45]
         return ip
 
+    def kulso(self) -> bool:
+        """Az internet felől (alagúton: Cloudflare / Tailscale Funnel) érkezett a kérés? Az admin-felület onnan nem érhető el."""
+        return any(self.headers.get(f) for f in ("CF-Connecting-IP", "CF-Ray", "Tailscale-Funnel-Request"))
+
     def hozzaferes(self) -> bool:
         """Meghívókód-kapu (csak ha a TANODA_MEGHIVO be van állítva): érvényes süti kell."""
         if not MEGHIVO:
@@ -1753,6 +1757,8 @@ class Kezelo(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         try:
+            if (u.path == "/admin" or u.path.startswith("/api/admin/")) and self.kulso():
+                return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
             if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/ikon.svg", "/admin"):
                 if u.path in ("/", "/index.html"):
                     return self.kuld(KAPU_OLDAL.encode(), tipus="text/html; charset=utf-8")
@@ -1846,6 +1852,8 @@ class Kezelo(BaseHTTPRequestHandler):
         if not self.origin_ok():
             return self.kuld({"hiba": "tiltott eredet"}, 403)
         u = urlparse(self.path)
+        if u.path.startswith("/api/admin/") and self.kulso():
+            return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
         if u.path == "/api/meghivo":
             ip = "m:" + self.kliens_ip()
             hibak = PIN_HIBAK.get(ip, [0, 0])
