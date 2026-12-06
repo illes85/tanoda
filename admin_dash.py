@@ -199,7 +199,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 8px
 details{margin:6px 0}summary{cursor:pointer;color:var(--t2);font-weight:600}pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 """
 
-FULEK = [("attekintes", "📊 Áttekintés"), ("tanulok", "👥 Tanulók"), ("minoseg", "🎯 Tartalom-minőség"), ("rendszer", "🖥️ Rendszer"), ("jelzes", "🚩 Jelzések"), ("vissza", "💬 Visszajelzések")]
+FULEK = [("attekintes", "📊 Áttekintés"), ("tanulok", "👥 Tanulók"), ("minoseg", "🎯 Tartalom-minőség"), ("rendszer", "🖥️ Rendszer"), ("jelzes", "🚩 Jelzések"), ("vissza", "💬 Visszajelzések"), ("jelentkezok", "🙋 Jelentkezők")]
 
 
 def keret(ful: str, tok: str, tartalom: str, frissit: bool = False) -> str:
