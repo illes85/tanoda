@@ -98,3 +98,18 @@ sudo cloudflared service install               # rendszerindításkor automatiku
 - A tunnel-azonosító fájlja titok: ne kerüljön a tárolóba.
 - A szolgáltatásban (`tanoda-teszt`) a `TANODA_KAPU=1` legyen beállítva (jelentkezés + jóváhagyás), hogy az oldal ne legyen szabadon nyitva.
 - Ellenőrzés mobilnetről: `https://kukoteszt.szilab.hu` a kapu-oldalt mutatja.
+
+## 9. Az éles példány az internetre (kuko.szilab.hu) – Illés jóváhagyta (2026-12-06)
+Cél: Illés bárhonnan, admin nélkül használja a saját profilját. A védelem: meghívókód-kapu + PIN a profilján.
+1. A `tanoda` (éles, 8090) szolgáltatásba: `TANODA_KAPU=1` és `TANODA_MEGHIVO=<Illéssel egyeztetett, könnyen megjegyezhető kód>` (csak a laptopon, a tárolóba ne kerüljön). Újraindítás.
+2. DNS-útvonal és bejegyzés a már meglévő alagúthoz (`~/.cloudflared/config.yml`), a `http_status:404` sor ELÉ:
+```bash
+cloudflared tunnel route dns kuko kuko.szilab.hu
+# config.yml ingress-be:
+#   - hostname: kuko.szilab.hu
+#     service: http://127.0.0.1:8090
+sudo systemctl restart cloudflared
+```
+3. Ellenőrzés mobilnetről: `https://kuko.szilab.hu` a kapu-oldalt mutatja; a kóddal megnyílik; a profilválasztóban Illés profilja látszik.
+4. Illés a saját profiljára tegyen PIN-t (a profilválasztóban / beállításokban), mert az éles adat az internetről is elérhető.
+5. Az admin oldal az internet felől továbbra sem érhető el (csak tailnet).

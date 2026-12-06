@@ -555,6 +555,52 @@ def katalogus_ment(cid: str, leiras: str = "") -> str:
     return kid
 
 
+def katalogus_modosit(kid: str, cim: str, leiras: str, emoji: str) -> None:
+    """Az admin a katalógus-tétel címét, leírását és jelét módosíthatja (a leckék tartalma nem változik, így a rend nem borul)."""
+    t = katalogus_olvas(kid)
+    if not t:
+        raise ValueError("Nincs ilyen katalógus-tétel.")
+    cim, leiras, emoji = " ".join(cim.split())[:80], leiras.strip()[:300], emoji.strip()[:4]
+    if len(cim) < 2:
+        raise ValueError("A cím legalább 2 betű legyen.")
+    t.update({"cim": cim, "leiras": leiras, "emoji": emoji or t.get("emoji", "📘")})
+    with IRAS_ZAR:
+        (KATALOGUS / f"{kid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def anyag_attekintes() -> dict:
+    """Admin: minden tanuló minden tanfolyama statisztikával, és a katalógus-tételek (hányan vették fel, hogyan teljesítenek)."""
+    sorok, felvettek = [], {}
+    for fh in felh_lista():
+        with felhasznalo(fh["az"]):
+            for c in cel_lista():
+                if not c.get("terv"):
+                    continue
+                ls = leckek_lista(c)
+                lk = c.get("leckek", {})
+                kesz = [v for v in lk.values() if v.get("kesz")]
+                er = [v["eredmeny"] for v in kesz if v.get("eredmeny")]
+                h, o = sum(x["helyes"] for x in er), sum(x["osszes"] for x in er)
+                sor = {"user": fh["az"], "nev": fh["nev"], "cid": c["id"], "cim": c["cim"], "emoji": c.get("emoji", "📘"), "szint": c.get("szint", ""),
+                       "ossz": len(ls), "gen": len(lk), "kesz": len(kesz), "pont": round(100 * h / o) if o else None, "kid": c.get("katalogus_id") or "",
+                       "datum": str(c.get("letrehozva", ""))[:10]}
+                sorok.append(sor)
+    for x in sorok:
+        if x["kid"]:
+            felvettek.setdefault(x["kid"], []).append(x)
+    kat = []
+    for f in sorted(KATALOGUS.glob("*.json")) if KATALOGUS.exists() else []:
+        t = katalogus_olvas(f.stem)
+        if not t:
+            continue
+        mas = [x for x in felvettek.get(t["kid"], []) if x["gen"] <= x["ossz"]]
+        pontok = [x["pont"] for x in mas if x["pont"] is not None]
+        kat.append({"kid": t["kid"], "cim": t["cim"], "emoji": t.get("emoji", "📘"), "leiras": t.get("leiras", ""), "ossz": len(leckek_lista(t)),
+                    "felvette": len(mas), "atlag_kesz": round(sum(x["kesz"] for x in mas) / len(mas), 1) if mas else 0,
+                    "atlag_pont": round(sum(pontok) / len(pontok)) if pontok else None, "mentve": str(t.get("mentve", ""))[:10]})
+    return {"sorok": sorok, "katalogus": kat}
+
+
 def katalogus_hangok(cid: str) -> None:
     c = cel_olvas(cid)
     for i in sorted(int(x) for x in (c or {}).get("leckek", {})):
@@ -2129,7 +2175,9 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld(b"tiltott", 403, "text/plain; charset=utf-8")
                 mind = parse_qs(u.query).get("mind", [""])[0] == "1"
                 of = parse_qs(u.query).get("oldal", ["attekintes"])[0]
-                if of == "jelentkezok":
+                if of == "anyagok":
+                    oldal = admin_anyag_oldal()
+                elif of == "jelentkezok":
                     oldal = admin_jelentkezok_oldal(mind)
                 elif of == "vissza":
                     oldal = admin_vissza_oldal(mind)
@@ -2222,7 +2270,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": str(e)}, 400)
         if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
             return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
-        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes"):
+        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag"):
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2331,6 +2379,31 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": "tiltott"}, 403)
                 j = jelentkezes_dontes(str(adat.get("id", "")), str(adat.get("dontes", "")))
                 return self.kuld({"ok": True, "allapot": j["allapot"], "kod": j["kod"]})
+            if u.path == "/api/admin/anyag":
+                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
+                    return self.kuld({"hiba": "tiltott"}, 403)
+                mit = str(adat.get("mit", ""))
+                try:
+                    if mit == "bevesz":
+                        az = str(adat.get("user", ""))
+                        if not felh_meta(az):
+                            return self.kuld({"hiba": "Nincs ilyen tanuló."}, 404)
+                        with felhasznalo(az):
+                            kid = katalogus_ment(str(adat.get("cid", "")), str(adat.get("leiras", "")))
+                        return self.kuld({"ok": True, "kid": kid})
+                    if mit == "modosit":
+                        katalogus_modosit(str(adat.get("kid", "")), str(adat.get("cim", "")), str(adat.get("leiras", "")), str(adat.get("emoji", "")))
+                        return self.kuld({"ok": True})
+                    if mit == "kivesz":
+                        kid = str(adat.get("kid", ""))
+                        f = KATALOGUS / f"{kid}.json"
+                        if not katalogus_ok(kid) or not f.exists():
+                            return self.kuld({"hiba": "Nincs ilyen katalógus-tétel."}, 404)
+                        f.rename(f.with_suffix(".torolt"))
+                        return self.kuld({"ok": True})
+                except ValueError as ex:
+                    return self.kuld({"hiba": str(ex)}, 400)
+                return self.kuld({"hiba": "ismeretlen művelet"}, 400)
             if u.path == "/api/admin/visszajelzes":
                 if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
                     return self.kuld({"hiba": "tiltott"}, 403)
@@ -2717,6 +2790,49 @@ def admin_vissza_oldal(mind: bool) -> str:
 button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#22b85c}}button.r{{background:#e0443e}}button.f{{background:#d99a00}}input{{width:100%;padding:8px;margin-top:6px;box-sizing:border-box}}</style>
 <h2>💬 Kuko – visszajelzések</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <b>💬 Visszajelzések</b> · <a href="?k={tok}&oldal=vissza">Aktív</a> · <a href="?k={tok}&oldal=vissza&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
 <script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/visszajelzes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,allapot:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
+
+
+def admin_anyag_oldal() -> str:
+    """Admin: az összes tanuló összes tananyaga szűrhetően, statisztikával; innen kerül be (vagy ki) a közös katalógusba, és módosítható a leírása."""
+    e = htmlmod.escape
+    tok = e(admin_token())
+    D = anyag_attekintes()
+    nav = " · ".join(f'<b>{n}</b>' if k == "anyagok" else f'<a href="?k={tok}&oldal={k}">{n}</a>' for k, n in admin_dash.FULEK)
+    kat_kid = {k["kid"] for k in D["katalogus"]}
+    kat = []
+    for k in D["katalogus"]:
+        pont = f'{k["atlag_pont"]}%' if k["atlag_pont"] is not None else "–"
+        kat.append(f'''<div class="k" data-kid="{e(k["kid"])}"><input class="ci" value="{e(k["cim"])}" maxlength="80"> <input class="em" value="{e(k["emoji"])}" maxlength="4" style="width:60px">
+<textarea class="le" rows="2">{e(k["leiras"])}</textarea><div class="kicsi">{k["ossz"]} lecke · mentve: {e(k["mentve"])} · felvette: <b>{k["felvette"]}</b> tanuló · átlag {k["atlag_kesz"]} kész lecke · átlagos találati arány: <b>{pont}</b></div>
+<button class="g" onclick="mod('{e(k["kid"])}',this)">💾 Mentés</button> <button class="r" onclick="kiv('{e(k["kid"])}')">🗑 Kivétel a katalógusból</button></div>''')
+    sorok = []
+    for x in sorted(D["sorok"], key=lambda x: (x["kid"] in kat_kid, -x["kesz"])):
+        bent = x["kid"] in kat_kid
+        pont = f'{x["pont"]}%' if x["pont"] is not None else "–"
+        gomb = '<span class="cimke">✅ katalógusban</span>' if bent else f'<button class="g" onclick="bev(\'{e(x["user"])}\',\'{e(x["cid"])}\',this)">➕ Katalógusba</button>'
+        sorok.append(f'''<tr data-sz="{e((x["user"] + " " + x["cim"] + " " + x["szint"]).lower())}" data-u="{e(x["user"])}" data-b="{1 if bent else 0}" data-k="{x["kesz"]}" data-p="{x["pont"] if x["pont"] is not None else -1}">
+<td>{e(x["emoji"])} <b>{e(x["cim"])}</b><div class="kicsi">{e(x["szint"])} · {e(x["datum"])}</div></td><td>{e(x["nev"])}</td><td class="n">{x["gen"]}/{x["ossz"]}</td><td class="n">{x["kesz"]}</td><td class="n">{pont}</td><td>{gomb}</td></tr>''')
+    tanulok = "".join(f'<option value="{e(f["az"])}">{e(f["nev"])}</option>' for f in felh_lista())
+    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – tananyagok</title>
+<style>body{{font:15px system-ui;max-width:980px;margin:0 auto;padding:12px;background:#f2f8f4;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
+table{{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}}td,th{{padding:7px 9px;border-bottom:1px solid #e1ece5;text-align:left;vertical-align:top}}.n{{text-align:right}}.kicsi{{font-size:12px;color:#5b7566}}
+.cimke{{background:#e6f1ea;border-radius:8px;padding:1px 8px;font-size:12px}}button{{padding:7px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;background:#888;cursor:pointer}}button.g{{background:#22b85c}}button.r{{background:#e0443e}}
+input,textarea,select{{padding:7px;box-sizing:border-box;font:inherit}}textarea{{width:100%;margin:6px 0}}.ci{{width:calc(100% - 80px)}}nav a{{margin-right:4px}}.sz{{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}}</style>
+<h2>📚 Kuko – tananyagok</h2><p>{nav}</p>
+<h3>Közös katalógus ({len(D["katalogus"])} tétel)</h3><p class="kicsi">Ezt látják a vendégek. A cím, jel és leírás itt módosítható; a leckék tartalma nem. A kivett tétel nem törlődik véglegesen (a <code>.torolt</code> fájl visszanevezhető), a már felvett másolatokat nem érinti.</p>{"".join(kat) or "<p>Még üres.</p>"}
+<h3>Minden tanuló tananyaga ({len(D["sorok"])})</h3>
+<div class="sz"><input id="q" placeholder="🔎 keresés (cím, tanuló, szint)" oninput="sz()" style="flex:1;min-width:200px"><select id="u" onchange="sz()"><option value="">minden tanuló</option>{tanulok}</select>
+<select id="b" onchange="sz()"><option value="">mind</option><option value="0">még nincs a katalógusban</option><option value="1">katalógusban van</option></select>
+<select id="r" onchange="rend()"><option value="">alap sorrend</option><option value="k">legtöbb kész lecke elöl</option><option value="p">legjobb találati arány elöl</option></select></div>
+<table id="t"><tr><th>Tananyag</th><th>Tanuló</th><th class="n">Elkészült lecke</th><th class="n">Kész</th><th class="n">Találati arány</th><th></th></tr>{"".join(sorok)}</table>
+<p class="kicsi">Találati arány: a befejezett leckék helyes válaszainak aránya. Jó jelölt: sok kész lecke, 60–90% közötti arány (az túl könnyű, ez túl nehéz). A katalógusba vételkor a leírást a rendszer általánosítva átírja (ez egy olcsó AI-hívás, tarthat egy percig).</p>
+<script>const K=new URLSearchParams(location.search).get("k");
+async function P(x){{const r=await fetch("/api/admin/anyag",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify(x)}});return r.json().catch(()=>({{hiba:"Hiba"}}))}}
+async function bev(user,cid,b){{const l=prompt("Rövid leírás a katalógusba (hagyd üresen, és az AI általánosítva megírja):","");if(l===null)return;b.disabled=true;b.textContent="⏳ Készül…";const r=await P({{mit:"bevesz",user,cid,leiras:l}});if(r.ok)location.reload();else{{alert(r.hiba||"Hiba");b.disabled=false;b.textContent="➕ Katalógusba"}}}}
+async function mod(kid,b){{const k=b.closest(".k");const r=await P({{mit:"modosit",kid,cim:k.querySelector(".ci").value,emoji:k.querySelector(".em").value,leiras:k.querySelector(".le").value}});if(r.ok){{b.textContent="✅ Mentve"}}else alert(r.hiba||"Hiba")}}
+async function kiv(kid){{if(!confirm("Kiveszed a katalógusból? (A már felvett másolatok megmaradnak.)"))return;const r=await P({{mit:"kivesz",kid}});if(r.ok)location.reload();else alert(r.hiba||"Hiba")}}
+function sz(){{const q=document.getElementById("q").value.toLowerCase(),u=document.getElementById("u").value,b=document.getElementById("b").value;document.querySelectorAll("#t tr[data-sz]").forEach(t=>{{t.style.display=(!q||t.dataset.sz.includes(q))&&(!u||t.dataset.u===u)&&(!b||t.dataset.b===b)?"":"none"}})}}
+function rend(){{const m=document.getElementById("r").value;if(!m)return;const t=document.getElementById("t");[...t.querySelectorAll("tr[data-sz]")].sort((a,b)=>b.dataset[m]-a.dataset[m]).forEach(r=>t.appendChild(r))}}</script>'''
 
 
 def admin_jelentkezok_oldal(mind: bool) -> str:
