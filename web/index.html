@@ -200,6 +200,14 @@ html.k3d-nincs .csira svg{visibility:visible}   /* a csíra csak akkor látszik,
 :root{--r:16px;--r-s:12px;--sh:0 1px 2px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.08);--sh-s:0 1px 2px rgba(0,0,0,.08)}
 .ik{display:inline-flex;width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}.ik svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ik[data-i=play] svg,.ik[data-i=star] svg,.ik[data-i=bolt] svg,.ik[data-i=flame] svg,.ik[data-i=heart] svg{fill:currentColor;fill-opacity:.18}
+/* egérrel föléjük húzva a kattintható kártyák „félig kijelölődnek”: színes keret, enyhe emelkedés, halvány színezés */
+@media(hover:hover){
+.kartya[onclick],.profil{transition:transform .15s,box-shadow .15s,border-color .15s,background .15s;cursor:pointer}
+.kartya.tk[onclick]:hover{transform:translateY(-3px);border-color:var(--ac,var(--zold));background:color-mix(in srgb,var(--ac,var(--zold)) 7%,var(--kartya));box-shadow:0 0 0 2px color-mix(in srgb,var(--ac,var(--zold)) 35%,transparent),0 10px 22px rgba(0,0,0,.12)}
+.kartya.ujkartya:hover{border-color:var(--zold);background:color-mix(in srgb,var(--zold) 8%,var(--kartya))}
+.kartya[onclick]:not(.tk):hover,.profil:hover{transform:translateY(-2px);border-color:var(--zold);background:color-mix(in srgb,var(--zold) 6%,var(--kartya))}
+.opcio:hover,.par:hover,.szo:hover,.valaszt:hover{border-color:var(--zold);background:color-mix(in srgb,var(--zold) 9%,var(--kartya))}
+}
 .kartya{box-shadow:var(--sh)}.chip{box-shadow:var(--sh-s)}.gomb{box-shadow:0 2px 0 rgba(0,0,0,.12),var(--sh-s);transition:transform .08s,filter .15s}.gomb:hover{filter:brightness(1.05)}
 .valaszt,.ful,.opcio,.lecke{transition:border-color .15s,background .15s,transform .08s}.opcio:active,.valaszt:active,.ful:active{transform:scale(.985)}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--kek) 55%,transparent);outline-offset:2px}

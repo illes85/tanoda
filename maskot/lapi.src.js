@@ -203,7 +203,7 @@ function masol(p, rect) {
 }
 
 // a kabala fajtája az oldal beállításából jön: <html data-kabala="dino|lapi"> (alap: dínó)
-const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.1, 8.7], [0, 1.72, 0]] };
+const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.45, 9.9], [0, 2.05, 0]] };
 function kepkocka(p, ido, dt) {
   const tipus = document.documentElement.dataset.kabala === "lapi" ? "lapi" : "dino";
   lapi.visible = tipus === "lapi"; dino.g.visible = tipus === "dino";

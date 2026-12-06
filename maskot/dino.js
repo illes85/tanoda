@@ -118,6 +118,27 @@ export function epitDino(anyag) {
     const bor_ = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.72, 0.05, 3, 0.025), new THREE.MeshStandardMaterial({ map: lapTex, roughness: 0.5 })); bor_.position.set(s * 0.26, 0, 0.0); h.add(bor_);
   }
 
+  // kellékek (állapottól függően tűnnek fel): ünnepi diplomasapka, ötlet-villanykörte, fül mögötti ceruza, könyvjelző szalag
+  const kalap = new THREE.Group(); kalap.position.set(0, 0.98, 0.05); fej.add(kalap); D.kalap = kalap;
+  const sapkaSzin = anyag("#16233a", { roughness: 0.4 }), arany = anyag("#ffc93d", { roughness: 0.25, metalness: 0.4 });
+  const sapkaAlj = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.26, 28), sapkaSzin); sapkaAlj.position.y = 0.06; kalap.add(sapkaAlj);
+  const tabla = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.07, 1.5, 2, 0.02), sapkaSzin); tabla.position.y = 0.23; tabla.rotation.y = 0.5; kalap.add(tabla);
+  const gomb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), arany); gomb.position.y = 0.28; kalap.add(gomb);
+  const zsinor = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.55, 6), arany); zsinor.position.set(0.55, 0.0, 0.2); kalap.add(zsinor);
+  const bojt = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), arany); bojt.scale.set(1, 1.5, 1); bojt.position.set(0.55, -0.32, 0.2); kalap.add(bojt);
+  kalap.visible = false;
+  const villany = new THREE.Group(); villany.position.set(0.05, 1.4, 0.3); fej.add(villany); D.villany = villany;
+  D.villanyUveg = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 18), new THREE.MeshStandardMaterial({ color: "#fff3b0", emissive: "#ffd84a", emissiveIntensity: 1.0, roughness: 0.15 })); villany.add(D.villanyUveg);
+  const talp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 12), keret); talp.position.y = -0.27; villany.add(talp);
+  for (let i = 0; i < 7; i++) { const w = (i / 6) * Math.PI - Math.PI, r = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.1, 2, 6), new THREE.MeshBasicMaterial({ color: "#ffe066" })); r.position.set(Math.cos(w) * 0.42, -Math.sin(w) * 0.42 + 0.02, 0); r.rotation.z = w + Math.PI / 2; villany.add(r); }
+  villany.visible = false;
+  const ceruza = new THREE.Group(); ceruza.position.set(1.0, 0.62, 0.0); ceruza.rotation.set(0.1, 0, -0.55); fej.add(ceruza); D.ceruza = ceruza;
+  const cTest = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.56, 6), anyag("#ffcf33", { roughness: 0.4 })); ceruza.add(cTest);
+  const cHegy = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), anyag("#f0c79a", { roughness: 0.6 })); cHegy.position.y = -0.35; cHegy.rotation.x = Math.PI; ceruza.add(cHegy);
+  const cPont = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), tinta); cPont.position.y = -0.44; cPont.rotation.x = Math.PI; ceruza.add(cPont);
+  const radir = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.1, 8), anyag("#ff8fa8", { roughness: 0.6 })); radir.position.y = 0.33; ceruza.add(radir);
+  const szalag = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.34, 0.01, 2, 0.004), anyag("#e5383b", { roughness: 0.6 })); szalag.position.set(0.02, -0.42, 0.05); D.konyv.add(szalag); D.szalag = szalag;
+
   // puha árnyék
   const cv = document.createElement("canvas"); cv.width = cv.height = 128;
   const ctx = cv.getContext("2d"), gr = ctx.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, "rgba(0,0,0,.42)"); gr.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
@@ -203,5 +224,12 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   D.farok.rotation.y = Math.sin(ossz * (2.5 + Q.farok * 2.2)) * 0.16 * Q.farok; D.farok.rotation.z = Math.sin(ossz * 1.7) * 0.03;
   D.pottyok.forEach((m, i) => { m.visible = a === "gondol"; if (m.visible) m.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
   D.konnyek.visible = a === "szomoru"; if (D.konnyek.visible) { const f = (t * 0.9) % 1; D.konnyek.position.set(-0.55, 0.05 - f * 0.5, 0.78); D.konnyek.scale.setScalar(0.8 * (1 - f * 0.4)); }
+  // kellékek: sapka ünnepléskor, villanykörte gondolkodáskor, ceruza mindig (olvasáskor kicsit „ír”), könyvjelző lenge
+  const unnep = ["orul", "tancol", "forog", "tapsol", "integet", "edz", "bator", "szalutal", "fut"].includes(a) ? 1 : 0, otlet = ["gondol", "figyel", "csodalkozik"].includes(a) ? 1 : 0;
+  p.dKalap = sima(p.dKalap || 0, unnep, k * 0.7); p.dVil = sima(p.dVil || 0, otlet, k * 0.9);
+  D.kalap.visible = p.dKalap > 0.03; D.kalap.scale.setScalar(Math.max(0.01, p.dKalap)); D.kalap.position.y = 0.98 + (1 - p.dKalap) * 0.6; D.kalap.rotation.z = Math.sin(ossz * 6) * 0.05 * unnep;
+  D.villany.visible = p.dVil > 0.03; D.villany.scale.setScalar(Math.max(0.01, p.dVil) * (1 + 0.06 * Math.sin(ossz * 6))); D.villanyUveg.material.emissiveIntensity = 0.7 + 0.5 * Math.sin(ossz * 5) * otlet;
+  D.ceruza.rotation.z = -0.55 + Math.sin(ossz * (a === "olvas" ? 9 : 1.3)) * (a === "olvas" ? 0.07 : 0.03);
+  D.szalag.rotation.z = Math.sin(ossz * 2.1) * 0.08; D.szalag.scale.y = 1 + 0.08 * Math.sin(ossz * 3);
   D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45;
 }
