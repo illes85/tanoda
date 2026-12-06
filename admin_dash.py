@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-APP_NEV = "Tanoda"          # ide jön majd a végleges név
+APP_NEV = "Kuko"          # ide jön majd a végleges név
 MINTA_MP = 60               # a laptop-terhelés mintavétele (másodperc)
 MEGTART_SOR = 11000         # kb. 7 nap
 e = html.escape

@@ -246,11 +246,11 @@ def jelentkezes_dontes(jid: str, dontes: str) -> dict:
     return j
 
 
-KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tanoda</title>
+KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko</title>
 <style>body{font-family:system-ui,sans-serif;background:#0e1a14;color:#eaf5ee;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}
 main{max-width:360px;width:100%}h1{margin:0 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{color:#93b0a0;margin:4px 0}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font:inherit;margin-top:10px}
 button{background:#2fd16b;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}.h{min-height:1.2em;color:#ff8d8d}.o{color:#2fd16b}</style>
-<main><h1>🦉 Tanoda</h1><p>Zárt kísérleti oldal: meghívóval lehet használni. Kipróbálnád? Jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>
+<main><h1>🦉 Kuko</h1><p>Zárt kísérleti oldal: meghívóval lehet használni. Kipróbálnád? Jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>
 <h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off><button>Belépek</button><div class=h id=h></div></form>
 <h2>Jelentkezem</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
 <textarea id=uz rows=3 maxlength=300 placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button class=m>Jelentkezem</button><div class=h id=jh></div></form>
@@ -2333,7 +2333,7 @@ def ntfy_kuld(szoveg: str) -> str | None:
             f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} | {szoveg}\n")
         return None
     import ntfy
-    return ntfy.kuld(szoveg, cim="Tanoda", prioritas=3, cimkek=("seedling",), kattintas=APP_URL)
+    return ntfy.kuld(szoveg, cim="Kuko", prioritas=3, cimkek=("seedling",), kattintas=APP_URL)
 
 
 def emlekezteto_szoveg(proba: bool = False) -> str | None:
@@ -2344,7 +2344,7 @@ def emlekezteto_szoveg(proba: bool = False) -> str | None:
     kartya = sum(c["esedekes_kartya"] for c in aktiv)
     kesz_ma = a["mai"]["leckek"] > 0
     if proba:
-        return "Ez egy próba-értesítés. Így fog szólni a napi emlékeztető – rákoppintva megnyílik a Tanoda. 🌱"
+        return "Ez egy próba-értesítés. Így fog szólni a napi emlékeztető – rákoppintva megnyílik a Kuko. 🌱"
     if not maiak and not (kartya and not kesz_ma):
         return None
     if maiak:
@@ -2393,11 +2393,11 @@ def admin_oldal(mind: bool) -> str:
 <p><b>Kérdés:</b> {e(j["kerdes"])}</p><p><b>Várt válasz:</b> {e(str(j["helyes"]))}</p><p><b>Elfogadott eddig:</b> {e(", ".join(j["elfogad"]) or "–")}</p>
 <p><b>A tanuló válasza:</b> <mark>{e(j["felhasznalo"])}</mark></p><p><small>Magyarázat: {e(j.get("magyarazat", ""))}</small></p>
 {('<p><small>Megjegyzés: ' + e(j["megjegyzes"]) + '</small></p>') if j.get("megjegyzes") else ""}{gomb}</div>''')
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tanoda – jelzések</title>
+    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – jelzések</title>
 <style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f2f8f4;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
 .k.elfogadva{{border-color:#22b85c}}.k.elutasitva{{border-color:#e0443e}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}mark{{background:#fff3b0}}p{{margin:.35em 0}}
 button{{padding:8px 14px;border-radius:9px;border:0;background:#22b85c;color:#fff;font-weight:700;margin:4px 6px 0 0}}button+button{{background:#e0443e}}input{{width:100%;padding:8px;margin-top:6px;box-sizing:border-box}}</style>
-<h2>🚩 Tanoda – kivizsgálandó jelzések</h2><p><a href="?k={e(admin_token())}">📊 Dashboard</a> · <b>🚩 Jelzések</b> · <a href="?k={e(admin_token())}&oldal=vissza">💬 Visszajelzések ({sum(1 for x in visszajelzesek() if x["allapot"] == "uj")} új)</a> · <a href="?k={e(admin_token())}&oldal=jelzes">Csak az újak</a> · <a href="?k={e(admin_token())}&oldal=jelzes&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
+<h2>🚩 Kuko – kivizsgálandó jelzések</h2><p><a href="?k={e(admin_token())}">📊 Dashboard</a> · <b>🚩 Jelzések</b> · <a href="?k={e(admin_token())}&oldal=vissza">💬 Visszajelzések ({sum(1 for x in visszajelzesek() if x["allapot"] == "uj")} új)</a> · <a href="?k={e(admin_token())}&oldal=jelzes">Csak az újak</a> · <a href="?k={e(admin_token())}&oldal=jelzes&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
 <script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/dontes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,dontes:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
 
 
@@ -2414,11 +2414,11 @@ def admin_vissza_oldal(mind: bool) -> str:
         kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(KATEGORIAK.get(x["kategoria"], x["kategoria"]))}</b> · <b>{e(x["user"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}</span>
 <p style="white-space:pre-wrap">{e(x["szoveg"])}</p><p><small>{kont}</small></p>{gomb}</div>''')
     tok = e(admin_token())
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tanoda – visszajelzések</title>
+    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – visszajelzések</title>
 <style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f2f8f4;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
 .k.kesz{{border-color:#22b85c}}.k.elvetve{{border-color:#999;opacity:.75}}.k.folyamatban{{border-color:#f5b400}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}p{{margin:.35em 0}}
 button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#22b85c}}button.r{{background:#e0443e}}button.f{{background:#d99a00}}input{{width:100%;padding:8px;margin-top:6px;box-sizing:border-box}}</style>
-<h2>💬 Tanoda – visszajelzések</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <b>💬 Visszajelzések</b> · <a href="?k={tok}&oldal=vissza">Aktív</a> · <a href="?k={tok}&oldal=vissza&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
+<h2>💬 Kuko – visszajelzések</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <b>💬 Visszajelzések</b> · <a href="?k={tok}&oldal=vissza">Aktív</a> · <a href="?k={tok}&oldal=vissza&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
 <script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/visszajelzes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,allapot:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
 
 
@@ -2437,11 +2437,11 @@ def admin_jelentkezok_oldal(mind: bool) -> str:
             gomb = ""
         kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}</span>
 <p>Elérhetőség: {e(x.get("elerhetoseg") or "—")}</p><p style="white-space:pre-wrap">{e(x.get("uzenet") or "")}</p>{gomb}</div>''')
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tanoda – jelentkezők</title>
+    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – jelentkezők</title>
 <style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f2f8f4;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
 .k.jovahagyva{{border-color:#22b85c}}.k.elutasitva,.k.visszavonva{{border-color:#999;opacity:.7}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}p{{margin:.35em 0}}
 button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#22b85c}}button.r{{background:#e0443e}}</style>
-<h2>🙋 Tanoda – jelentkezők</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <a href="?k={tok}&oldal=vissza">💬 Visszajelzések</a> · <b>🙋 Jelentkezők</b> · <a href="?k={tok}&oldal=jelentkezok">Aktív</a> · <a href="?k={tok}&oldal=jelentkezok&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs jelentkező.</p>"}
+<h2>🙋 Kuko – jelentkezők</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <a href="?k={tok}&oldal=vissza">💬 Visszajelzések</a> · <b>🙋 Jelentkezők</b> · <a href="?k={tok}&oldal=jelentkezok">Aktív</a> · <a href="?k={tok}&oldal=jelentkezok&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs jelentkező.</p>"}
 <script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/jelentkezes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,dontes:x}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
 
 

@@ -1,4 +1,4 @@
-# Tanoda – útmutató a felhős Claude-nak
+# Kuko (régi nevén Tanoda; a tároló, mappák és szolgáltatások neve marad Tanoda) – útmutató a felhős Claude-nak
 
 A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó nélkül beszélj vele, és lépésenként terelgesd.
 
