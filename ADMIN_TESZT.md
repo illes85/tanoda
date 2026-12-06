@@ -75,3 +75,26 @@ A szerver a laptopon marad, a hang és a leckék ott készülnek; kívülről al
 - Az alagút mögött a szerver a kérő valódi IP-jét a proxy fejlécéből (`CF-Connecting-IP` / `X-Forwarded-For`) veszi; ez a hibás PIN/kód-korlátozáshoz kell.
 - Ellenőrzés kívülről (mobilnetről, Tailscale nélkül): a cím a kapu-oldalt mutatja; rossz kódra hibát ad; jó kód után megnyílik az app.
 - **A laptopnak be kell lennie kapcsolva és nem altatódhat**, különben az oldal nem érhető el (és az automatikus frissítés sem fut).
+
+## 8. Saját aldomain Cloudflare Tunnellel (kukoteszt.szilab.hu → teszt, később kuko… → éles)
+Előfeltétel (Illés végzi): a `szilab.hu` Cloudflare-fiókban van, a névszerverek átállítva (aktív), az aldomain neve eldöntve.
+A laptopon (admin):
+```bash
+# cloudflared telepítése (Debian/Ubuntu): https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+cloudflared tunnel login                       # böngészőben engedélyezés, Illés Cloudflare-fiókjával
+cloudflared tunnel create kuko
+cloudflared tunnel route dns kuko kukoteszt.szilab.hu
+cat > ~/.cloudflared/config.yml <<'YML'
+tunnel: kuko
+credentials-file: /home/<FELHASZNÁLÓ>/.cloudflared/<TUNNEL-ID>.json
+ingress:
+  - hostname: kukoteszt.szilab.hu
+    service: http://127.0.0.1:8091
+  - service: http_status:404
+YML
+sudo cloudflared service install               # rendszerindításkor automatikusan induljon
+```
+- Az éles aldomain később: `cloudflared tunnel route dns kuko <éles-név>` + egy újabb `ingress` sor `http://127.0.0.1:8090`-re (ezt csak Illés jóváhagyásával).
+- A tunnel-azonosító fájlja titok: ne kerüljön a tárolóba.
+- A szolgáltatásban (`tanoda-teszt`) a `TANODA_KAPU=1` legyen beállítva (jelentkezés + jóváhagyás), hogy az oldal ne legyen szabadon nyitva.
+- Ellenőrzés mobilnetről: `https://kukoteszt.szilab.hu` a kapu-oldalt mutatja.
