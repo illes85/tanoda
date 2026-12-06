@@ -30,7 +30,8 @@ VALT=$(git diff --name-only "$REGI" "$UJ")
 git checkout -q -B "$AG" "origin/$AG" || { naplo "az átváltás nem sikerült"; exit 1; }
 echo "$VALT" | grep -qE '^(hangkeszito|kokoro_hang)\.py$' && rm -f "$MAPPA"/.tts/* 2>/dev/null   # a hangfájlok újrakészülnek az új beállítással
 $SYSTEMCTL restart "$SZOLG"
-ok=0; for i in 1 2 3 4 5 6 7 8; do sleep 2; curl -fs -m 4 "http://127.0.0.1:$PORT/healthz" >/dev/null && { ok=1; break; }; done
+# „él” = bármilyen HTTP-válasz jön (a régi kód a /healthz-ra „belépés szükséges”-t felel, az is élő szervert jelent)
+ok=0; for i in 1 2 3 4 5 6 7 8; do sleep 2; K=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz"); [ "$K" != "000" ] && { ok=1; break; }; done
 if [ "$ok" = 1 ]; then naplo "frissítve: ${REGI:0:7} → ${UJ:0:7}"; else
   naplo "HIBA: az új változat (${UJ:0:7}) nem indult el, visszaállok erre: ${REGI:0:7}"
   echo "$UJ" > "$ROSSZ"; git checkout -q -B "$AG" "$REGI"; $SYSTEMCTL restart "$SZOLG"
