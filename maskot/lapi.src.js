@@ -137,14 +137,14 @@ function ujPeldany(el) {
   el.querySelectorAll("svg").forEach((s) => (s.style.display = "none"));
   el.appendChild(vaszon);
   el.style.cursor = "pointer";
-  const GESZTUSOK = ["integet", "tancol", "forog", "bator", "edz", "csodalkozik", "szalutal", "tapsol", "orul"];   // koppintásra mindig más mozdulat (Lapinál LAPI_ALIAS)
+  const GESZTUSOK = ["integet", "tancol", "forog", "bator", "edz", "csodalkozik", "szalutal", "tapsol", "orul", "billeg", "oromtanc", "figura", "kacsint", "szeret", "meghajol", "buszke", "kuncog", "izgul", "hegyez"];   // koppintásra mindig más mozdulat (Lapinál LAPI_ALIAS)
   let utolso = "", db = 0;
   el.addEventListener("pointerdown", () => { let g; do { g = GESZTUSOK[Math.floor(Math.random() * GESZTUSOK.length)]; } while (g === utolso); utolso = g; db++; el.dataset.a = g; el.dataset.n = String(performance.now()); window.dispatchEvent(new CustomEvent("lapi-kattint", { detail: { szam: db, gesztus: g } })); setTimeout(() => { if (el.dataset.a === g) el.dataset.a = "idle"; }, 1900); });
   peldanyok.add(p);
   return p;
 }
 
-const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru" };   // a dínó új állapotai Lapinál
+const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle" };   // a dínó új állapotai Lapinál
 function lapiKocka(p, ido, dt) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }
