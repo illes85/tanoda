@@ -1889,7 +1889,7 @@ class Kezelo(BaseHTTPRequestHandler):
 
     def hozzaferes(self) -> bool:
         """Meghívókód-kapu (csak ha be van kapcsolva): érvényes süti kell (közös kód vagy jóváhagyott jelentkező kódja)."""
-        if not KAPU:
+        if not KAPU or not self.kulso():   # a kapu csak az internet felől jövőkre vonatkozik; a tailnet / házi hálózat (Illés) kód nélkül belép
             return True
         try:
             v = SimpleCookie(self.headers.get("Cookie", "")).get("tanoda_h")
