@@ -2343,16 +2343,23 @@ class Kezelo(BaseHTTPRequestHandler):
                                       "sorrend": [str(x)[:24] for x in (adat.get("sorrend") or [])[:80]], "hangulat": str(adat.get("hangulat") or "")[:10]}
                     ir(f"cel_{cid}.json", c)
                     return self.kuld({"ok": True})
-                if mit == "hangertek":   # a hang minőségének értékelése (1 gyenge – 3 kiváló), csak a hang-kísérletben
+                if mit == "hangertek":   # a hang értékelése nyelvenként (összbenyomás 1–5 + jelzők), csak a hang-kísérletben
                     idx = int(adat.get("lecke", -1))
                     hv = hangvaltozat(cid, idx)
-                    ert = {k: int(adat.get(k, 0)) for k in ("ertheto", "termeszetes", "elenk", "hangtipus")}
-                    if not hv or any(not 1 <= x <= 3 for x in ert.values()):
+                    ny = adat.get("nyelvek")
+                    if not hv or not isinstance(ny, dict) or not ny:
                         return self.kuld({"hiba": "Hibás értékelés"}, 400)
+                    sorok = []
+                    for n, x in list(ny.items())[:2]:
+                        if n not in ("hu", "en") or not isinstance(x, dict) or not 1 <= int(x.get("altalanos", 0)) <= 5:
+                            return self.kuld({"hiba": "Hibás értékelés"}, 400)
+                        sorok.append({"ido": datetime.now().isoformat(timespec="seconds"), "user": aktualis(), "cel": cid, "lecke": idx, "nyelv": n,
+                                      "hang": hv[n], "valtozat": hv["id"], "altalanos": int(x["altalanos"]),
+                                      "cimkek": [str(t)[:30] for t in (x.get("cimkek") or [])[:12]]})
                     with IRAS_ZAR:
                         with (ADAT / "hangertekek.jsonl").open("a", encoding="utf-8") as fh:
-                            fh.write(json.dumps({"ido": datetime.now().isoformat(timespec="seconds"), "user": aktualis(), "cel": cid, "lecke": idx,
-                                                 "valtozat": hv["id"], "en": hv["en"], "hu": hv["hu"], **ert}, ensure_ascii=False) + "\n")
+                            for sor in sorok:
+                                fh.write(json.dumps(sor, ensure_ascii=False) + "\n")
                     return self.kuld({"ok": True})
                 if mit == "nehezseg":   # a tanuló egy gombnyomással jelzi, milyen volt a feladatsor nehézsége
                     idx, ertek = int(adat.get("lecke", -1)), str(adat.get("ertek", ""))
