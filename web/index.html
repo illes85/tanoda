@@ -239,7 +239,7 @@ function billBe(be,nyelvek,ekezMinta){const ho=$("#lt"),ek=[...new Set(nyelvek.f
   be.addEventListener("keydown",e=>{const k=e.key.length===1?e.key.toLowerCase():"",b=k&&dob.querySelector(`[data-k="${CSS.escape(k)}"]`)||(e.key===" "?dob.querySelector('[data-m="space"]'):e.key==="Backspace"?dob.querySelector('[data-m="back"]'):null);if(b){b.classList.add("le");setTimeout(()=>b.classList.remove("le"),160)}});
   rajz()}
 let A=null;
-const Be=Object.assign({kabala:"dino",sfx:true,auto:true,nemit:false,motor:"auto",seb:1,huHang:"anna",enHang:"lessac",bHu:"",bEn:"",emlekezteto:{be:false,ido:"18:00"}},JSON.parse(localStorage.tanoda_be||"{}"));
+const Be=Object.assign({kabala:"dino",sfx:true,auto:true,nemit:false,motor:"auto",seb:1,huHang:"anna",enHang:"heart",bHu:"",bEn:"",emlekezteto:{be:false,ido:"18:00"}},JSON.parse(localStorage.tanoda_be||"{}"));
 document.documentElement.dataset.kabala=Be.kabala==="lapi"?"lapi":"dino";
 const KNEV=()=>Be.kabala==="lapi"?"Lapi":"Rexi";
 const mentBe=()=>{localStorage.tanoda_be=JSON.stringify(Be);fetch("/api/beallitas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Be)}).catch(()=>{})};
@@ -365,7 +365,7 @@ function beallitasok(){const d=document.createElement("div");d.className="lap";d
    <label>Felolvasó forrása</label><div class="chipsor">${ch("motor","auto","Automatikus")}${ch("motor","szerver","A Tanoda hangjai")}${ch("motor","bongeszo","Az eszköz hangja")}</div>
    <div class="halvany" style="margin-top:4px">Automatikus: ha az eszközöd természetes magyar hangot ad, azt használja, különben a Tanoda hangjait.</div>
    <label>🇭🇺 Magyar hang <span class="halvany">(Tanoda)</span></label><div class="chipsor">${vch("huHang","anna","Anna (női)")}${vch("huHang","berta","Berta (női)")}${vch("huHang","imre","Imre (férfi)")}</div>
-   <label>🇬🇧 Angol hang <span class="halvany">(Tanoda)</span></label><div class="chipsor">${vch("enHang","lessac","Lessac (női, amerikai)")}${vch("enHang","amy","Amy (női, amerikai)")}${vch("enHang","ryan","Ryan (férfi, amerikai)")}${vch("enHang","alba","Alba (női, brit)")}</div>
+   <label>🇬🇧 Angol hang <span class="halvany">(Tanoda)</span></label><div class="chipsor">${vch("enHang","heart","Heart (női, amerikai)")}${vch("enHang","bella","Bella (női, amerikai)")}${vch("enHang","michael","Michael (férfi, amerikai)")}${vch("enHang","george","George (férfi, brit)")}${vch("enHang","lessac","Lessac (női, amerikai, régi)")}${vch("enHang","amy","Amy (női, amerikai)")}${vch("enHang","ryan","Ryan (férfi, amerikai)")}${vch("enHang","alba","Alba (női, brit)")}</div>
    ${eszkozHangok()}
    ${A.felhasznalo&&A.felhasznalo.vendeg?"":emlBlokk}
    <label>Sebesség</label><div class="chipsor">${ch("seb",.9,"Lassabb")}${ch("seb",1,"Normál")}${ch("seb",1.15,"Gyorsabb")}</div>

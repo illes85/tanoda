@@ -149,6 +149,20 @@ def _wav_masodperc(wav: Path) -> float:
 # angol hangok (Tanoda): név → Piper-modell
 ANGOL_HANGOK = {"angol": "en_US-lessac-medium", "lessac": "en_US-lessac-medium", "amy": "en_US-amy-medium",
                 "ryan": "en_US-ryan-medium", "alba": "en_GB-alba-medium"}
+# modern angol hangok (Kokoro, 2026-12-06 Illés kedvencei): név → Kokoro-hang. Ha a Kokoro nincs telepítve vagy hibázik, a Lessac (Piper) szól helyette.
+KOKORO_HANGOK = {"heart": "af_heart", "bella": "af_bella", "michael": "am_michael", "george": "bm_george"}
+KOKORO_PY = ITT / "venv" / "bin" / "python"
+KOKORO_MODELL = ITT / "hangmodellek" / "kokoro" / "kokoro-v1.0.int8.onnx"
+
+
+def kokoro_wav(szoveg: str, kokoro_hang: str, wav: Path) -> str | None:
+    """Kokoro-felolvasás WAV-ba (külön folyamatban). Hibánál a hibaszöveg."""
+    try:
+        p = subprocess.run([str(KOKORO_PY), str(ITT / "kokoro_hang.py"), kokoro_hang, str(wav), f"{_alap_tempo():.2f}"],
+                           input=szoveg.encode(), capture_output=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"kokoro: {e}"
+    return None if p.returncode == 0 and wav.exists() else "kokoro: " + p.stderr.decode(errors="ignore")[-200:]
 
 
 def szintetizal(szoveg: str, hang: str, ki: Path, formatum: str = "m4a", hangulat: str = "") -> str | None:
@@ -156,16 +170,23 @@ def szintetizal(szoveg: str, hang: str, ki: Path, formatum: str = "m4a", hangula
     ffmpeg = ffmpeg_exe()
     if not ffmpeg:
         return "nincs ffmpeg"
+    kokoro = KOKORO_HANGOK.get(hang) if KOKORO_MODELL.exists() and KOKORO_PY.exists() else None
+    if hang in KOKORO_HANGOK and not kokoro:
+        hang = "lessac"   # nincs telepítve a Kokoro: a Piper angol hangja a tartalék
     idegen_modell = hang[2:] if hang.startswith("m:") and re.fullmatch(r"[\w.-]{3,60}", hang[2:]) else None   # Tanoda: telepített nyelvi hangcsomag
-    angol = hang in ANGOL_HANGOK or bool(idegen_modell)  # idegen nyelv: Piper-hang, a magyar kiejtés-javító szótár nélkül
-    modell = ITT / "hangmodellek" / (idegen_modell + ".onnx" if idegen_modell else ANGOL_HANGOK[hang] + ".onnx" if angol else f"hu_HU-{'imre' if hang == 'robot' else hang}-medium.onnx")
+    angol = hang in ANGOL_HANGOK or hang in KOKORO_HANGOK or bool(idegen_modell)  # idegen nyelv: Piper-hang, a magyar kiejtés-javító szótár nélkül
+    modell = ITT / "hangmodellek" / (idegen_modell + ".onnx" if idegen_modell else ANGOL_HANGOK.get(hang, ANGOL_HANGOK["lessac"]) + ".onnx" if angol else f"hu_HU-{'imre' if hang == 'robot' else hang}-medium.onnx")
     if not modell.exists():
         modell = ITT / "hangmodellek" / "hu_HU-imre-medium.onnx"
     wav, nyers = ki.with_suffix(".tmp.wav"), ki.with_suffix(".nyers.wav")
     try:
         args = piper_args(hangulat)
         hossz_szorzo = float(args[args.index("--length_scale") + 1])
-        for _proba in range(3):  # a Piper néha véletlenül elnyújt egy hangot („húúú"): ilyenkor újrakészítjük
+        hiba_k = kokoro_wav(szoveg, kokoro, wav) if kokoro else "-"
+        if kokoro and hiba_k:   # a Kokoro elakadt: a Lessac (Piper) a tartalék
+            modell = ITT / "hangmodellek" / (ANGOL_HANGOK["lessac"] + ".onnx")
+            kokoro = None
+        for _proba in range(0 if kokoro else 3):  # a Piper néha véletlenül elnyújt egy hangot („húúú"): ilyenkor újrakészítjük
             p = subprocess.run([str(PIPER), "-m", str(modell), *args, "-f", str(wav)], input=(szoveg if angol else kiejtes(szoveg)).encode(),
                                capture_output=True, timeout=180)
             if p.returncode != 0:

@@ -753,7 +753,7 @@ def beszed_szegmensek(szoveg: str, kod: str) -> list[dict]:
 
 
 HU_HANGOK = ("anna", "berta", "imre")
-EN_HANGOK = ("lessac", "amy", "ryan", "alba")
+EN_HANGOK = ("heart", "bella", "michael", "george", "lessac", "amy", "ryan", "alba")   # az első négy Kokoro (modern), a többi Piper
 
 
 # ---------------------------------------------------------------------------------------------------- jelzések (kivizsgálásra)
@@ -875,7 +875,7 @@ def jelzes_dontes(jid: str, dontes: str, megjegyzes: str = "") -> dict:
 def hang_valasztas() -> tuple[str, str]:
     """Illés választott felolvasó hangjai (magyar, angol) – a profilból."""
     b = profil().get("beallitasok") or {}
-    return (b.get("huHang") if b.get("huHang") in HU_HANGOK else "anna", b.get("enHang") if b.get("enHang") in EN_HANGOK else "lessac")
+    return (b.get("huHang") if b.get("huHang") in HU_HANGOK else "anna", b.get("enHang") if b.get("enHang") in EN_HANGOK else "heart")
 
 
 def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
@@ -887,7 +887,7 @@ def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
             return "nincs hangcsomag ehhez a nyelvhez"
         v = "m:" + modell
     else:
-        v = v if v in (EN_HANGOK if h == "en" else HU_HANGOK) else ("lessac" if h == "en" else "anna")
+        v = v if v in (EN_HANGOK if h == "en" else HU_HANGOK) else ("heart" if h == "en" else "anna")
     f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
     if not f.exists():
         import hangkeszito
