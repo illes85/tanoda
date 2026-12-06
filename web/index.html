@@ -269,7 +269,17 @@ const sfx=(()=>{let ac=null;
     kezdes:()=>{ton(200,.35,{f2:900,v:.07});ton(N(12),.22,{tip:"triangle",t:.3})},
     szint:()=>[0,4,7,12,16,19,24].forEach((n,i)=>ton(N(n),.3,{tip:"triangle",t:i*.1,v:.12})),
     kituzo:()=>{ton(N(19),.6,{v:.12});ton(N(19)*2,.5,{v:.05});ton(N(24),.7,{t:.15,v:.1})},
-    vege:()=>[0,4,7,12].forEach((n,i)=>ton(N(n),.26,{tip:"triangle",t:i*.12,v:.14}))}})();
+    vege:()=>[0,4,7,12].forEach((n,i)=>ton(N(n),.26,{tip:"triangle",t:i*.12,v:.14})),
+    /* Rexi hangeffektjei – mind beépített szintetizátorhangok, fájl nélkül */
+    nevet:(m=6)=>{const b=520+Math.random()*80;for(let i=0;i<m;i++){const t=i*.105,f=b*(1+.1*Math.sin(i*1.7))*(i%2?1.06:1);ton(f,.085,{tip:"sawtooth",v:.07*(1-i/(m+2)),t,f2:f*.88,lp:1700});ton(f*2,.06,{tip:"triangle",v:.025*(1-i/(m+2)),t,lp:2600})}},
+    kuncog:()=>{for(let i=0;i<4;i++)ton(760+i*30,.05,{tip:"triangle",v:.06,t:i*.07,f2:900,lp:2400})},
+    boing:()=>{ton(240,.45,{tip:"sine",v:.13,f2:620});ton(620,.5,{tip:"triangle",v:.06,t:.05,f2:230})},
+    pop:()=>{ton(900,.08,{v:.12,f2:300});ton(1500,.05,{v:.04,tip:"triangle"})},
+    csiling:()=>[0,4,7,12,16].forEach((n,i)=>ton(N(n+12),.28,{v:.06,t:i*.055,tip:"sine"})),
+    jaj:()=>{ton(560,.34,{tip:"triangle",v:.09,f2:240});ton(300,.22,{tip:"sine",v:.05,t:.3,f2:210})},
+    hmm:()=>{ton(300,.18,{tip:"triangle",v:.07,f2:340});ton(380,.26,{tip:"triangle",v:.07,t:.2,f2:470})},
+    puszi:()=>{ton(1100,.07,{v:.08,f2:1700});ton(N(19),.25,{v:.05,t:.08,tip:"triangle"})},
+    yay:()=>{[0,7,12].forEach((n,i)=>ton(N(n+7),.14,{tip:"triangle",t:i*.09,v:.1}));setTimeout(()=>sfx.nevet(4),330)}}})();
 const joHang=()=>sfx.jo(),rosszHang=()=>sfx.rossz(),gyozelem=()=>sfx.vege();
 document.addEventListener("pointerdown",e=>{if(e.target.closest("button,.opcio,.par,.szo,.kartya[onclick]"))sfx.tap()});
 const rez=ms=>navigator.vibrate&&navigator.vibrate(ms);
@@ -306,7 +316,8 @@ const KAB_ESEMENY={
   kituzo:[["csodalkozik",1500],["buszke",2000],["meghajol",2200]],
   sorozat_nap:[["szalutal",2200],["edz",1800]],
 };
-function kabala(esemeny){const l=KAB_ESEMENY[esemeny];if(!l)return;const [a,ms]=l[Math.random()*l.length|0];csiraA(a,ms)}
+const GESZT_HANG={kacsint:"csiling",kuncog:"kuncog",oromtanc:"yay",billeg:"boing",bocsi:"jaj",szeret:"puszi",meghajol:"yay",izgul:"hmm",figura:"nevet",buszke:"csiling",orul:"pop",tapsol:"pop",forog:"boing",uff:"hmm",csodalkozik:"hmm"};
+function kabala(esemeny){const l=KAB_ESEMENY[esemeny];if(!l)return;const [a,ms]=l[Math.random()*l.length|0];csiraA(a,ms);const h=GESZT_HANG[a];if(h&&sfx[h]&&Math.random()<.75)setTimeout(()=>sfx[h](),120)}
 function buborek(t){const b=$("#bub");if(b){b.textContent=t;b.style.animation="none";void b.offsetWidth;b.style.animation=""}}
 const veletlen=l=>l[Math.random()*l.length|0];
 function szikra(x,y,n=10,jelek=["✨","⭐","💚","🌟"]){for(let i=0;i<n;i++){const e=document.createElement("span");e.className="szikra";e.textContent=veletlen(jelek);const a=Math.random()*6.28,r=40+Math.random()*70;
@@ -927,6 +938,6 @@ document.addEventListener("keydown",e=>{
 </script>
 <script type="module" src="/maskot3d.js" onerror="document.documentElement.classList.add('k3d-nincs')"></script>
 <script>setTimeout(()=>{if(document.querySelector(".csira:not([data-m])"))document.documentElement.classList.add("k3d-nincs")},8000)</script>
-<script>let _kk=0;window.addEventListener("lapi-kattint",e=>{sfx.jo();rez(20);_kk++;const d=e.detail||{};if(_kk%10===0){konfetti();toast(["Csiklandozol! 😄","Hé, tanulni is kéne! 📚","Még egyet, és elszédülök! 🌀","Te aztán kitartó vagy! 🏆"][(_kk/10-1)%4])}})</script>
+<script>let _kk=0;window.addEventListener("lapi-kattint",e=>{const gh=GESZT_HANG[(e.detail||{}).gesztus];if(gh&&sfx[gh])sfx[gh]();else sfx.jo();rez(20);_kk++;const d=e.detail||{};if(_kk%10===0){konfetti();toast(["Csiklandozol! 😄","Hé, tanulni is kéne! 📚","Még egyet, és elszédülök! 🌀","Te aztán kitartó vagy! 🏆"][(_kk/10-1)%4])}})</script>
 </body>
 </html>
