@@ -22,3 +22,8 @@
 - Minden második lecke végén 3 szempont szerint lehet értékelni (érthető / természetes / élénk, 1–3). Mentés: `adat/hangertekek.jsonl`; összesítő: `python3 hangertek.py [angol|magyar]`.
 - Ha elég adat gyűlt (változatonként legalább ~10 értékelés): a nyertes változatok kerülnek alapértelmezettnek, a lista szűkül.
 - **Kiértékelés időzítése:** 2026-12-13 (egy hét múlva) – `python3 hangertek.py` a teszt-adaton; döntés a nyertes hangokról. Ha addig kevés az értékelés, hosszabbítani vagy a változatok számát csökkenteni.
+
+## 5. Mindig 1 lecke előre (2026-12-06) – KÉSZ a teszt ágon
+- `elore_biztosit(cid)` (szerver.py): a sorban következő, még nem kész lecke mellett a rákövetkező is megíródik, a hangjával együtt (a hangot a `lecke_keszit` végén az `elorenderel` gyártja a gyorsítótárba). Egyszerre egy lecke készül, és mindig csak 1-gyel előrébb.
+- Hívódik: lecke elkészülte után, lecke befejezése után, a leckelista megnyitásakor. Vendégnél a keret erejéig.
+- **Webre tétel – nyitott döntés:** az AI-t (`claude -p`) és a hanggyártást (Piper/Kokoro) a laptop végzi. Ha a weben futó szerver nem a laptopon van (a Nethely FTP-s tárhely statikus oldalra jó, Pythont nem futtat), akkor az elkészült leckéket és a hangfájlokat is át kellene vinni a webes szerverre. Egyszerűbb: a szerver marad a laptopon, és biztonságos alagúton (pl. Tailscale Funnel / Cloudflare Tunnel) érhető el kívülről; így a hangok már ott vannak, ahol kiszolgálják őket. Döntés kell, mielőtt ezt megépítjük.

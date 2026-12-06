@@ -960,6 +960,24 @@ def elorenderel(cid: str, idx: int) -> None:
 _ELORE_KESZ: set = set()
 
 
+def elore_biztosit(cid: str) -> None:
+    """Mindig 1 lecke előre: a sorban következő (még nem kész) lecke mellett a rákövetkező is megíródik – a hangjával együtt
+    (lecke_keszit végén az elorenderel gyártja a hangot) –, hogy használatkor ne kelljen várni. Egyszerre egy lecke készül."""
+    try:
+        c = cel_olvas(cid)
+        if not c or not c.get("terv"):
+            return
+        kesz = {int(k) for k, v in c.get("leckek", {}).items() if v.get("kesz")}
+        for i in [i for i in range(len(leckek_lista(c))) if i not in kesz][:2]:
+            if str(i) not in c.get("leckek", {}):
+                munka_indit("lecke", cid, lecke_keszit, i)
+                return   # ha ez elkészül, a lecke_keszit végén újra ide jutunk
+    except KeretHiba:
+        pass   # vendégnél a keret erejéig készül előre
+    except Exception:  # noqa: BLE001 – csak gyorsítás
+        pass
+
+
 def kovetkezo_elore(slug: str, c: dict, b: dict) -> None:
     """A leckelista megnyitásakor a sorban következő (már megírt) lecke hangját a háttérben előre legyártja."""
     i = b.get("kovetkezo")
@@ -970,6 +988,7 @@ def kovetkezo_elore(slug: str, c: dict, b: dict) -> None:
         return
     _ELORE_KESZ.add(kulcs)
     _szal_felh(elorenderel, slug, c.get("id"), i)
+    _szal_felh(elore_biztosit, slug, c.get("id"))
 
 
 _ROV = {"i'm": "i am", "you're": "you are", "he's": "he is", "she's": "she is", "it's": "it is", "we're": "we are", "they're": "they are",
@@ -1351,6 +1370,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
                                              "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds")}
     ir(f"cel_{cid}.json", c)
     _szal_felh(elorenderel, aktualis(), cid, idx)
+    elore_biztosit(cid)   # ha a következő lecke még nincs meg, az is megíródik (mindig 1 előre)
     if miniapp and MINIAPP_MERETEK.index(miniapp["meret"]) <= MINIAPP_MERETEK.index(MINIAPP_AUTO):
         try:   # a kicsi mini-alkalmazás megerősítés nélkül, a háttérben elkészül; a nagyobbaknál a tanulót kérdezzük
             munka_indit("miniapp", cid, miniapp_keszit, idx)
@@ -1640,13 +1660,9 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
         c["allapot"] = "befejezve"
     ir(f"cel_{cid}.json", c)
     ir("profil.json", p)
-    # a következő leckét a háttérben előkészítjük, hogy holnap azonnal induljon
+    # a következő leckét (és hangját) a háttérben előkészítjük, hogy holnap azonnal induljon; mindig 1 lecke előre
     b = beosztas(c)
-    if b["kovetkezo"] is not None and str(b["kovetkezo"]) not in c["leckek"]:
-        try:
-            munka_indit("lecke", cid, lecke_keszit, b["kovetkezo"])
-        except KeretHiba:
-            pass   # vendégnél a következő lecke csak a keret erejéig készül előre
+    elore_biztosit(cid)
     return {"xp": xp, "arany": round(arany, 2), "uj_szint": uj_szint if uj_szint > regi_szint else None, "kituzok": uj,
             "sorozat": p["sorozat"], "allapot": allapot()}
 
