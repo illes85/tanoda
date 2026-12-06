@@ -198,7 +198,7 @@ def meghivo_jel(azon: str, kod: str) -> str:
 def kod_azonosit(kod: str) -> tuple[str, str] | None:
     """A beírt kódhoz tartozó (azonosító, kód): a közös kód vagy egy jóváhagyott jelentkező személyes kódja."""
     kod = kod.strip()
-    if MEGHIVO and hmac.compare_digest(kod.encode(), MEGHIVO.encode()):
+    if MEGHIVO and hmac.compare_digest(kod.casefold().encode(), MEGHIVO.strip().casefold().encode()):   # kis/nagybetűre nem érzékeny (a telefon gyakran nagybetűvel kezdi)
         return "0", MEGHIVO
     for j in jelentkezesek():
         if j.get("allapot") == "jovahagyva" and j.get("kod") and hmac.compare_digest(kod.upper().encode(), j["kod"].encode()):
@@ -252,7 +252,7 @@ KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="
 main{max-width:360px;width:100%}h1{margin:0 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{color:#93b0a0;margin:4px 0}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font:inherit;margin-top:10px}
 button{background:#2fd16b;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}.h{min-height:1.2em;color:#ff8d8d}.o{color:#2fd16b}</style>
 <main><h1>🦉 Kuko</h1><p>Zárt kísérleti oldal: meghívóval lehet használni. Kipróbálnád? Jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>
-<h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off><button>Belépek</button><div class=h id=h></div></form>
+<h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h></div></form>
 <h2>Jelentkezem</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
 <textarea id=uz rows=3 maxlength=300 placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button class=m>Jelentkezem</button><div class=h id=jh></div></form>
 <p>A megadott adatot csak a jóváhagyáshoz használom.</p></main>
