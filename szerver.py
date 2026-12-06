@@ -46,6 +46,7 @@ FELH_MAPPA = ADAT / "felhasznalok"
 BIND = os.environ.get("TANODA_BIND", "0.0.0.0")   # a házi hálózaton is elérhető; a tailscale serve továbbra is a 127.0.0.1-re mutat
 ADMIN_FELH = "illes"                                # az admin/tulajdonos profilja (ennek nincs vendég-keret)
 CIMKE = os.environ.get("TANODA_CIMKE", "")          # pl. "tesztoldal": finom jelzés a lap sarkában (csak a teszt-példányon)
+MEGHIVO = os.environ.get("TANODA_MEGHIVO", "")      # nyilvános elérésnél: az oldal csak meghívókóddal nyílik meg (üres = nincs kapu, házi hálózat / tailnet)
 VENDEG_CEL_MAX = int(os.environ.get("TANODA_VENDEG_CEL_MAX", "2"))
 VENDEG_NAPI = int(os.environ.get("TANODA_VENDEG_NAPI", "12"))   # vendég: napi AI-generálások (terv/lecke/anyag/bővítés)
 for m in (ADAT, FELH_MAPPA, TTS_MAPPA, MUNKA_MAPPA):
@@ -175,6 +176,21 @@ def titok() -> bytes:
     f.write_text(v)
     os.chmod(f, 0o600)
     return v.encode()
+
+
+def meghivo_jel() -> str:
+    """A meghívókód-kapu sütijének értéke (a kód megváltoztatása érvényteleníti a régieket)."""
+    return hmac.new(titok(), b"meghivo|" + MEGHIVO.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tanoda</title>
+<style>body{font-family:system-ui,sans-serif;background:#0e1a14;color:#eaf5ee;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}
+form{max-width:340px;width:100%}h1{margin:0 0 8px}p{color:#93b0a0}input,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font-size:1rem;margin-top:10px}
+button{background:#2fd16b;color:#06210f;font-weight:800}#h{color:#ff8d8d;min-height:1.2em}</style>
+<form onsubmit="k(event)"><h1>🦉 Tanoda</h1><p>Ez egy zárt kísérleti oldal. Írd be a meghívókódot, amit kaptál.</p>
+<input id=kod placeholder="Meghívókód" autocomplete=off autofocus><button>Belépek</button><div id=h></div></form>
+<script>async function k(e){e.preventDefault();const r=await fetch("/api/meghivo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kod:document.getElementById("kod").value})}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba"}));
+if(r.ok)location.reload();else document.getElementById("h").textContent=r.hiba||"Hibás kód."}</script>"""
 
 
 def suti_alair(slug: str) -> str:
@@ -1686,6 +1702,25 @@ class Kezelo(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(torzs)
 
+    def kliens_ip(self) -> str:
+        """A kérő IP-címe. Alagút / proxy mögött (a kapcsolat a gépről magáról jön) a proxy fejlécéből vesszük."""
+        ip = self.client_address[0]
+        if ip in ("127.0.0.1", "::1"):
+            for fej in ("CF-Connecting-IP", "X-Forwarded-For"):
+                if (v := self.headers.get(fej)):
+                    return v.split(",")[0].strip()[:45]
+        return ip
+
+    def hozzaferes(self) -> bool:
+        """Meghívókód-kapu (csak ha a TANODA_MEGHIVO be van állítva): érvényes süti kell."""
+        if not MEGHIVO:
+            return True
+        try:
+            v = SimpleCookie(self.headers.get("Cookie", "")).get("tanoda_h")
+        except Exception:  # noqa: BLE001
+            return False
+        return bool(v) and hmac.compare_digest(v.value, meghivo_jel())
+
     def azonosit(self) -> str | None:
         """A kérés felhasználója az aláírt sütiből (csak létező profil)."""
         try:
@@ -1718,6 +1753,10 @@ class Kezelo(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         try:
+            if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/ikon.svg", "/admin"):
+                if u.path in ("/", "/index.html"):
+                    return self.kuld(KAPU_OLDAL.encode(), tipus="text/html; charset=utf-8")
+                return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
             if u.path == "/" or u.path == "/index.html":
                 lap = (WEB / "index.html").read_bytes()
                 if CIMKE:
@@ -1807,6 +1846,20 @@ class Kezelo(BaseHTTPRequestHandler):
         if not self.origin_ok():
             return self.kuld({"hiba": "tiltott eredet"}, 403)
         u = urlparse(self.path)
+        if u.path == "/api/meghivo":
+            ip = "m:" + self.kliens_ip()
+            hibak = PIN_HIBAK.get(ip, [0, 0])
+            if hibak[0] >= 5 and time.time() - hibak[1] < 600:
+                return self.kuld({"hiba": "Túl sok hibás kód, próbáld 10 perc múlva."}, 429)
+            kod = str(self.torzs().get("kod", "")).strip()
+            if not MEGHIVO or not hmac.compare_digest(kod.encode(), MEGHIVO.encode()):
+                PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
+                return self.kuld({"hiba": "Hibás meghívókód."}, 403)
+            PIN_HIBAK.pop(ip, None)
+            self._fej = [("Set-Cookie", f"tanoda_h={meghivo_jel()}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""))]
+            return self.kuld({"ok": True})
+        if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
+            return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
         if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes"):
             slug = self.azonosit()
             if not slug:
@@ -1828,7 +1881,7 @@ class Kezelo(BaseHTTPRequestHandler):
         adat = self.torzs()
         try:
             if u.path == "/api/belep":
-                ip = self.client_address[0]
+                ip = self.kliens_ip()
                 hibak = PIN_HIBAK.get(ip, [0, 0])
                 if hibak[0] >= 5 and time.time() - hibak[1] < 600:
                     return self.kuld({"hiba": "Túl sok hibás PIN, próbáld 10 perc múlva."}, 429)

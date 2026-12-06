@@ -218,7 +218,7 @@ const md=t=>{let h=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`
   for(const s of sorok){if(/^\s*[-•*]\s+/.test(s)){if(!lista){o+="<ul>";lista=true}o+="<li>"+s.replace(/^\s*[-•*]\s+/,"")+"</li>"}else{if(lista){o+="</ul>";lista=false}if(s.trim())o+="<p>"+s+"</p>"}}
   return o+(lista?"</ul>":"")};
 const api=async(u,b)=>{const r=await fetch(u,b===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
-  const j=await r.json().catch(()=>({hiba:"Hálózati hiba"}));if(r.status===401){j._401=true;belepes()}else if(!r.ok&&!j.hiba)j.hiba="Hiba ("+r.status+")";return j};
+  const j=await r.json().catch(()=>({hiba:"Hálózati hiba"}));if(j.kapu){location.reload();return j}if(r.status===401){j._401=true;belepes()}else if(!r.ok&&!j.hiba)j.hiba="Hiba ("+r.status+")";return j};
 // hibajelentés a szervernek (naplo.jsonl), hogy lássuk, ha valami elromlik – legfeljebb 5 db oldalbetöltésenként
 let _kh=0;const khJelent=(hiba,hol,nyom)=>{if(_kh++>=5)return;try{fetch("/api/kliens_hiba",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hiba:String(hiba),hol:hol||"",nyom:nyom||""})}).catch(()=>{})}catch(e){}};
 addEventListener("error",e=>khJelent(e.message,(e.filename||"").split("/").pop()+":"+e.lineno,e.error&&e.error.stack));
