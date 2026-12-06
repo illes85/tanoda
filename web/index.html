@@ -316,8 +316,11 @@ const Felolv={gen:0,aud:null,beszel:false,
       if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l)}&t=${encodeURIComponent(szegs[i+1].t)}`).catch(()=>{});
       const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false){const v=this.vege;this.stop();v&&v();toast("A böngésző nem engedte a hangot – koppints a 🔊 gombra.");return}}
     if(g===this.gen){this.beszel=false;csiraA("idle");Felolv.vege&&Felolv.vege()}},
-  s(sz,g){return new Promise(res=>{const a=new Audio(`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`);a.playbackRate=Be.seb;this.aud=a;a.onended=()=>res(true);a.onerror=()=>{if(g!==this.gen)return res(true);this.b(sz,g).then(res)};
-    a.play().catch(()=>res(false))})},
+  s(sz,g){return new Promise(res=>{let kesz=false,fb=false;const vege=r=>{if(!kesz){kesz=true;res(r)}};
+    const a=new Audio(`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`);a.playbackRate=Be.seb;this.aud=a;a.onended=()=>vege(true);
+    const tartalek=()=>{if(fb)return;fb=true;if(g!==this.gen)return vege(true);this.b(sz,g).then(vege)};   // a szerver nem tudta legyártani a hangot → az eszköz saját hangja olvassa tovább
+    a.onerror=tartalek;
+    a.play().catch(e=>{if(e&&e.name==="NotAllowedError")return vege(false);tartalek()})})},
   b(sz,g){return new Promise(res=>{const u=new SpeechSynthesisUtterance(sz.t),h=this.bhang(sz.l);u.lang=sz.l==="hu"?"hu-HU":(NYELV_BCP[sz.l]||sz.l);if(h)u.voice=h;u.rate=Be.seb;u.pitch=1.05;
     u.onend=()=>res(true);u.onerror=()=>res(true);speechSynthesis.speak(u)})}};
 try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}

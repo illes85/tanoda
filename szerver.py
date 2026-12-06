@@ -2050,6 +2050,7 @@ class Kezelo(BaseHTTPRequestHandler):
             return self.kuld({"hiba": "üres"}, 400)
         f = tts_fajl(szoveg, h, v)
         if isinstance(f, str):
+            naplo("tts_hiba", hang=h, valtozat=v, szoveg=szoveg[:120], hiba=f[:300])   # így kiderül, melyik mondatot nem tudta felolvasni
             return self.kuld({"hiba": f}, 500)
         self.kuld(f.read_bytes(), tipus="audio/mp4", gyorsitotar=True)
 
