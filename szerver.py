@@ -550,7 +550,14 @@ def katalogus_ment(cid: str, leiras: str = "") -> str:
         (KATALOGUS / f"{kid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
     c["katalogus_id"] = kid
     ir(f"cel_{cid}.json", c)
+    _szal_felh(katalogus_hangok, aktualis(), cid)   # a vendégek ne várjanak: az összes lecke hangja előre legyártva a közös gyorsítótárba
     return kid
+
+
+def katalogus_hangok(cid: str) -> None:
+    c = cel_olvas(cid)
+    for i in sorted(int(x) for x in (c or {}).get("leckek", {})):
+        elorenderel(cid, i)
 
 
 KATALOGUS_ZAR = threading.Lock()
@@ -1104,7 +1111,10 @@ def hangvaltozat(cid: str, idx: int) -> dict | None:
     """A leckéhez tartozó kísérleti hangváltozat (leckénként állandó, a felhasználók között szórva); None, ha nincs kísérlet."""
     if not hang_kiserlet_be():
         return None
-    n = int(hashlib.sha1(f"{aktualis()}|{cid}|{idx}".encode()).hexdigest()[:8], 16)
+    c = cel_olvas(cid)
+    # katalógus-tanfolyamnál a változat a katalógus-azonosítótól függ (nem a felhasználótól): így mindenkinek ugyanaz a hang, és a közös hang-gyorsítótár találatot ad
+    kulcs = f"k|{c['katalogus_id']}|{idx}" if c and c.get("katalogus_id") else f"{aktualis()}|{cid}|{idx}"
+    n = int(hashlib.sha1(kulcs.encode()).hexdigest()[:8], 16)
     en, hu = HANG_KISERLET["en"][n % len(HANG_KISERLET["en"])], HANG_KISERLET["hu"][(n // 7) % len(HANG_KISERLET["hu"])]
     return {"en": en, "hu": hu, "id": f"en={en}|hu={hu}"}
 
