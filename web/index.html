@@ -493,8 +493,8 @@ async function katFelvesz(kid){const r=await api("/api/katalogus/"+kid+"/felvesz
 async function osszesLecke(id){if(!confirm("Legyártom a tanfolyam összes hiányzó leckéjét? Leckénként kb. 1-2 perc és kb. $0,1 AI-költség, a háttérben megy, közben használhatod az appot."))return;
   const r=await api("/api/cel/"+id+"/osszes_lecke",{});if(r.hiba){toast(r.hiba);return}
   varakozas(r.munka,"Legyártom az összes leckét…",["Ez eltarthat egy ideig, nyugodtan hagyd futni…","Leckéről leckére haladok…","Közben mehetsz máshová, a háttérben megy tovább."],()=>{toast("Minden lecke kész ✅");cel(id)})}
-async function katalogba(id){const l=prompt("[ADMIN] Rövid leírás a katalógushoz (1-2 mondat, mit tanul meg, aki felveszi):","");if(l===null)return;
-  const r=await api("/api/cel/"+id+"/katalogba",{leiras:l});toast(r.hiba||"Bekerült a katalógusba 📚")}
+async function katalogba(id){if(!confirm("A tanfolyam bekerül a Kész tanfolyamok közé (a leírást magától megírom, a haladásod nélkül). Mehet?"))return;
+  toast("Leírást írok, egy pillanat…");const r=await api("/api/cel/"+id+"/katalogba",{});toast(r.hiba||"Bekerült a katalógusba 📚")}
 async function torol(id){if(confirm("Biztosan törlöd ezt a tanulnivalót és a haladásodat?")){await api("/api/cel/"+id+"/torol",{});fo()}}
 /* ---------- lecke-lejátszó ---------- */
 let L=null;

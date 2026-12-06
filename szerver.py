@@ -508,11 +508,29 @@ def katalogus_lista() -> list[dict]:
     return ki
 
 
-def katalogus_ment(cid: str, leiras: str) -> str:
+def katalogus_leiras(c: dict) -> str:
+    """Katalógus-leírás a tanfolyamból: egy olcsó AI-hívás általánosítva átírja a terv összefoglalóját; ha az nem megy, a kód vágja le az összefoglalót."""
+    osszef = str((c.get("terv") or {}).get("osszefoglalo", "")).strip()
+    modulok = "; ".join(m.get("cim", "") for m in (c.get("terv") or {}).get("modulok", [])[:8])
+    try:
+        adat = claude_json("Katalógus-leírást írsz egy tanulóapp kész tanfolyamához. Írj 1-2 rövid, barátságos magyar mondatot arról, mit tanul meg, aki felveszi. "
+                           "Általánosítsd: ne szerepeljen benne név, személyes cél vagy megjegyzés, csak a téma és a haszon. Válasz KIZÁRÓLAG JSON: {\"leiras\": \"…\"}.\n"
+                           f"Tanfolyam: {c.get('cim', '')}\nSzint: {c.get('szint', '')}\nÖsszefoglaló: {osszef}\nModulok: {modulok}", MODELL_OLCSO, "low", timeout=120)
+        sz = str(adat.get("leiras", "")).strip()
+        if sz:
+            return sz[:300]
+    except Exception:  # noqa: BLE001 – a leírás nem akaszthatja meg a mentést
+        pass
+    mondatok = re.split(r"(?<=[.!?])\s+", osszef)
+    return (" ".join(mondatok[:2]) or str(c.get("cim", "")))[:300]
+
+
+def katalogus_ment(cid: str, leiras: str = "") -> str:
     """Az admin egy kész tanfolyamát sablonként elmenti (a saját haladás nélkül). Vissza: a katalógus-azonosító."""
     c = cel_olvas(cid)
     if not c or not c.get("terv"):
         raise ValueError("Ehhez a tanfolyamhoz még nincs terv.")
+    leiras = leiras.strip() or katalogus_leiras(c)
     kid = c.get("katalogus_id") or hashlib.sha1((c["cim"] + c["id"]).encode()).hexdigest()[:8]
     leckek = {}
     for i, lk in c.get("leckek", {}).items():
