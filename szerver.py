@@ -1157,16 +1157,78 @@ def hang_kiserlet_be() -> bool:
 REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imre~rexi_a")   # a dínókabala választható hangjai (hang~hangulat); a hangminta a felületen hallgatható meg
 
 
+HANG_ALAP = {"en": "heart", "hu": "anna~vidam"}   # amíg egy hangra kevés az értékelés, ez marad az alap
+HANG_MIN_ERT = int(os.environ.get("TANODA_HANG_MIN", "5"))              # ennyi értékelés kell, hogy egy hang alap lehessen
+HANG_PROBA = float(os.environ.get("TANODA_HANG_PROBA", "0.2"))          # a leckék ekkora része próbahangos (és kérdéses)
+HANG_ALAP_KERDES = float(os.environ.get("TANODA_HANG_ALAP_ERT", "0.1"))  # az alaphangos leckék ekkora részénél is kérdez
+HANG_ABLAK = 30                                                          # hangonként a legutóbbi ennyi értékelés számít (ha romlik, más lehet az alap)
+HV_FAJL, HV_ZAR = ADAT / "hangvaltozatok.json", threading.Lock()
+
+
+def hang_ertekelesek() -> dict:
+    """Nyelv → hang → értékelések (1–5, időrendben) a hangertekek.jsonl-ból; a régi 1–3-as értékelést 1–5-re átszámolja."""
+    ki: dict = {"en": {}, "hu": {}}
+    try:
+        sorok = [json.loads(x) for x in (ADAT / "hangertekek.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return ki
+    for x in sorok:
+        try:
+            if "altalanos" in x:
+                ny, hang, ert = x.get("nyelv"), x.get("hang"), float(x["altalanos"])
+            else:
+                for ny in ("en", "hu"):
+                    if x.get(ny):
+                        m = sum(float(x.get(k, 2)) for k in ("ertheto", "termeszetes", "elenk")) / 3
+                        ki[ny].setdefault(x[ny], []).append(1 + (m - 1) * 2)
+                continue
+        except (TypeError, ValueError):
+            continue
+        if ny in ki and hang:
+            ki[ny].setdefault(hang, []).append(ert)
+    return ki
+
+
+def hang_alap(ert: dict | None = None) -> dict:
+    """Nyelvenként az alaphang: a legjobb átlagú, legalább HANG_MIN_ERT értékelésű hang; ha nincs ilyen, a mostani alap."""
+    ert = ert or hang_ertekelesek()
+    ki = {}
+    for ny in ("en", "hu"):
+        jo = [(sum(v[-HANG_ABLAK:]) / len(v[-HANG_ABLAK:]), h) for h, v in ert[ny].items() if len(v) >= HANG_MIN_ERT and h in HANG_KISERLET[ny]]
+        ki[ny] = max(jo)[1] if jo else HANG_ALAP[ny]
+    return ki
+
+
 def hangvaltozat(cid: str, idx: int) -> dict | None:
-    """A leckéhez tartozó kísérleti hangváltozat (leckénként állandó, a felhasználók között szórva); None, ha nincs kísérlet."""
+    """A leckéhez tartozó hangváltozat; leckénként állandó (az első kiosztáskor eltárolja, hogy az előre legyártott hang egyezzen). None, ha nincs kísérlet.
+    mod: alap (a jelenlegi legjobb hang, kérdés nélkül) / alap_ert (az alaphang, néha értékeltetve) / proba (másik hang, mindig értékeltetve). kerdes: kell-e értékelő kártya."""
     if not hang_kiserlet_be():
         return None
     c = cel_olvas(cid)
     # katalógus-tanfolyamnál a változat a katalógus-azonosítótól függ (nem a felhasználótól): így mindenkinek ugyanaz a hang, és a közös hang-gyorsítótár találatot ad
     kulcs = f"k|{c['katalogus_id']}|{idx}" if c and c.get("katalogus_id") else f"{aktualis()}|{cid}|{idx}"
-    n = int(hashlib.sha1(kulcs.encode()).hexdigest()[:8], 16)
-    en, hu = HANG_KISERLET["en"][n % len(HANG_KISERLET["en"])], HANG_KISERLET["hu"][(n // 7) % len(HANG_KISERLET["hu"])]
-    return {"en": en, "hu": hu, "id": f"en={en}|hu={hu}"}
+    with HV_ZAR:
+        try:
+            tar = json.loads(HV_FAJL.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            tar = {}
+        if kulcs in tar:
+            return tar[kulcs]
+        h = int(hashlib.sha1(kulcs.encode()).hexdigest()[:12], 16)
+        u = (h % 10000) / 10000
+        ert = hang_ertekelesek()
+        alap = hang_alap(ert)
+        mod = "proba" if u < HANG_PROBA else "alap_ert" if (u - HANG_PROBA) / max(1e-9, 1 - HANG_PROBA) < HANG_ALAP_KERDES else "alap"
+        hv = dict(alap)
+        if mod == "proba":
+            for ny in ("en", "hu"):
+                jel = [x for x in HANG_KISERLET[ny] if x != alap[ny]]
+                hv[ny] = min(jel, key=lambda x: (len(ert[ny].get(x, [])), int(hashlib.sha1(f"{kulcs}|{ny}|{x}".encode()).hexdigest()[:6], 16)))   # a legkevesebbet értékelt hangot próbáljuk
+        hv.update({"id": f"en={hv['en']}|hu={hv['hu']}", "mod": mod, "kerdes": mod != "alap"})
+        tar[kulcs] = hv
+        with IRAS_ZAR:
+            HV_FAJL.write_text(json.dumps(tar, ensure_ascii=False), encoding="utf-8")
+        return hv
 
 
 def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
@@ -2567,7 +2629,7 @@ class Kezelo(BaseHTTPRequestHandler):
                         if n not in ("hu", "en") or not isinstance(x, dict) or not 1 <= int(x.get("altalanos", 0)) <= 5:
                             return self.kuld({"hiba": "Hibás értékelés"}, 400)
                         sorok.append({"ido": datetime.now().isoformat(timespec="seconds"), "user": aktualis(), "cel": cid, "lecke": idx, "nyelv": n,
-                                      "hang": hv[n], "valtozat": hv["id"], "altalanos": int(x["altalanos"]),
+                                      "hang": hv[n], "valtozat": hv["id"], "mod": hv.get("mod", ""), "altalanos": int(x["altalanos"]),
                                       "cimkek": [str(t)[:30] for t in (x.get("cimkek") or [])[:12]]})
                     with IRAS_ZAR:
                         with (ADAT / "hangertekek.jsonl").open("a", encoding="utf-8") as fh:

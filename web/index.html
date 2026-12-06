@@ -884,7 +884,7 @@ async function villam(){const r=await api("/api/villam");if(r.hiba){toast(r.hiba
 const HANG_POZ=["Kellemes","Pörgős","Vidám","Barátságos","Természetes","Érthető","Kifejező","Nyugtató"],HANG_NEG=["Unalmas","Gépies","Egyhangú / lapos","Fárasztó","Érthetetlen","Idegesítő","Túl gyors","Túl lassú"];
 const HANG_OSSZ=[[5,"😍","Nagyon jó"],[4,"🙂","Jó"],[3,"😐","Elmegy"],[2,"🙁","Gyenge"],[1,"👎","Rossz"]];
 function hangNyelvek(){if(!L||!L.hv)return[];return["hu",...(L.nyelv==="en"?["en"]:[])].filter(n=>L.hv[n])}
-function hangertHtml(){const ny=hangNyelvek();if(!ny.length)return"";
+function hangertHtml(){const ny=hangNyelvek();if(!ny.length||!L.hv.kerdes)return"";
   return `<div class="kartya" id="hangert"><b>🔊 Milyen volt a felolvasott hang?</b> <span class="halvany">(kísérlet, nem kötelező)</span>
   ${ny.map(n=>`<div class="hbl" data-n="${n}" style="margin-top:12px"><div style="font-weight:600">${n==="hu"?"🇭🇺 Magyar hang":"🇬🇧 Angol hang"}</div>
    <div class="sor" style="gap:6px;flex-wrap:wrap;margin:6px 0">${HANG_OSSZ.map(([v,e,t])=>`<button class="chip" style="border:0" data-o="${v}">${e} ${t}</button>`).join("")}</div>

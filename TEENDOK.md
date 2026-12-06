@@ -17,11 +17,12 @@
 - **Kokoro kiegészítés:** csak akkor építsük be a Tanoda felolvasásába, ha a minták alapján tényleg jobb. Külön folyamatként hívjuk (mint a Piper-t), a szerver marad standard könyvtáras.
 - **Kipróbálás hangszínváltozatra:** a `noise` / `noise_w` értékek adják a Piper hangmagasság- és ritmus-változatosságát; a `KISERLETI` szótár a `hangminta.py`-ban.
 
-## 4. Hang-kísérlet a teszt-példányon (2026-12-06)
-- A teszt-példányon (vagy `TANODA_HANGKISERLET=1`-gyel) minden lecke más hangot és „turbózást" (beszéd-hangulat) kap, a `HANG_KISERLET` listából (`szerver.py`); a hang neve után a `~hangulat` jelzi. A változat leckénként állandó.
-- Minden második lecke végén 3 szempont szerint lehet értékelni (érthető / természetes / élénk, 1–3). Mentés: `adat/hangertekek.jsonl`; összesítő: `python3 hangertek.py [angol|magyar]`.
-- Ha elég adat gyűlt (változatonként legalább ~10 értékelés): a nyertes változatok kerülnek alapértelmezettnek, a lista szűkül.
-- **Kiértékelés időzítése:** 2026-12-13 (egy hét múlva) – `python3 hangertek.py` a teszt-adaton; döntés a nyertes hangokról. Ha addig kevés az értékelés, hosszabbítani vagy a változatok számát csökkenteni.
+## 4. Hang-kísérlet a teszt-példányon (2026-12-06, átalakítva 2026-12-07 Illés kérésére)
+- A teszt-példányon (vagy `TANODA_HANGKISERLET=1`-gyel) nyelvenként (magyar és angol külön) van egy **alaphang**: a legjobb átlagú hang, amelyre legalább `TANODA_HANG_MIN` (alap: 5) értékelés van (a legutóbbi 30 számít, így ha romlik, másik hang lehet az alap). Amíg nincs ilyen hang, a mostani alap marad (angol: Heart, magyar: Anna vidám). A meglévő `hangertekek.jsonl` adatai is beleszámítanak (a régi 1–3-as értékelés 1–5-re átszámolva).
+- Leckénként (állandóan, az első kiosztáskor eltárolva: `adat/hangvaltozatok.json`, hogy az előre legyártott hang egyezzen) három fajta van: **próbahangos** (kb. a leckék 20%-a, `TANODA_HANG_PROBA`): másik hang, mindig értékelő kártyával; a legkevesebbet értékelt hangot próbálja; **alaphangos, kérdéssel** (az alaphangos leckék kb. 10%-a, `TANODA_HANG_ALAP_ERT`): hogy az alaphang minősítése megalapozott maradjon; **alaphangos kérdés nélkül** (a többi). Más leckék után nem jelenik meg az értékelő kártya.
+- Az értékelő kártya: összbenyomás (1–5) + jó és zavaró tulajdonságok, nyelvenként. Mentés: `adat/hangertekek.jsonl` (a `mod` mező: alap_ert / proba); összesítő: `python3 hangertek.py [angol|magyar]`.
+- Az aránykat és a minimumot a szolgáltatás környezeti változóival lehet állítani (a fenti nevek).
+- **Kiértékelés:** 2026-12-13 – `python3 hangertek.py` a teszt-adaton; az alaphangot a rendszer magától frissíti az adatok alapján, de a hangok listáját (`HANG_KISERLET`) szűkíthetjük.
 
 ## 5. Mindig 1 lecke előre (2026-12-06) – KÉSZ a teszt ágon
 - `elore_biztosit(cid)` (szerver.py): a sorban következő, még nem kész lecke mellett a rákövetkező is megíródik, a hangjával együtt (a hangot a `lecke_keszit` végén az `elorenderel` gyártja a gyorsítótárba). Egyszerre egy lecke készül, és mindig csak 1-gyel előrébb.
