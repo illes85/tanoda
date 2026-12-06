@@ -1887,7 +1887,7 @@ class Kezelo(BaseHTTPRequestHandler):
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
                 return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
-            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra)", u.path):
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
                 if not c:
@@ -1977,6 +1977,15 @@ class Kezelo(BaseHTTPRequestHandler):
                                       "kr": kr, "esedekes": es, "mikor": datetime.now().isoformat(timespec="seconds"),
                                       "sorrend": [str(x)[:24] for x in (adat.get("sorrend") or [])[:80]], "hangulat": str(adat.get("hangulat") or "")[:10]}
                     ir(f"cel_{cid}.json", c)
+                    return self.kuld({"ok": True})
+                if mit == "nehezseg":   # a tanuló egy gombnyomással jelzi, milyen volt a feladatsor nehézsége
+                    idx, ertek = int(adat.get("lecke", -1)), str(adat.get("ertek", ""))
+                    lk = c.get("leckek", {}).get(str(idx))
+                    if not lk or ertek not in ("konnyu", "jo", "nehez"):
+                        return self.kuld({"hiba": "Hibás jelzés"}, 400)
+                    lk["nehezseg"] = ertek
+                    ir(f"cel_{cid}.json", c)
+                    naplo("nehezseg", cel=cid, lecke=idx, ertek=ertek)
                     return self.kuld({"ok": True})
                 if mit == "kesz":
                     return self.kuld(lecke_kesz(cid, int(adat.get("lecke", -1)), adat))
