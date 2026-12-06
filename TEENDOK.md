@@ -16,3 +16,8 @@
 - **Magyar:** a keresés alapján nincs új ingyenes magyar hang (a Kokoro és a Chatterbox nem tud magyarul) → a magyarnál marad a Piper (Anna / Berta / Imre), a „tagabb hangsáv" beállítással finomítva, ha tetszik a minta.
 - **Kokoro kiegészítés:** csak akkor építsük be a Tanoda felolvasásába, ha a minták alapján tényleg jobb. Külön folyamatként hívjuk (mint a Piper-t), a szerver marad standard könyvtáras.
 - **Kipróbálás hangszínváltozatra:** a `noise` / `noise_w` értékek adják a Piper hangmagasság- és ritmus-változatosságát; a `KISERLETI` szótár a `hangminta.py`-ban.
+
+## 4. Hang-kísérlet a teszt-példányon (2026-12-06)
+- A teszt-példányon (vagy `TANODA_HANGKISERLET=1`-gyel) minden lecke más hangot és „turbózást" (beszéd-hangulat) kap, a `HANG_KISERLET` listából (`szerver.py`); a hang neve után a `~hangulat` jelzi. A változat leckénként állandó.
+- Minden második lecke végén 3 szempont szerint lehet értékelni (érthető / természetes / élénk, 1–3). Mentés: `adat/hangertekek.jsonl`; összesítő: `python3 hangertek.py [angol|magyar]`.
+- Ha elég adat gyűlt (változatonként legalább ~10 értékelés): a nyertes változatok kerülnek alapértelmezettnek, a lista szűkül.

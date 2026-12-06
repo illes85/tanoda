@@ -878,6 +878,25 @@ def hang_valasztas() -> tuple[str, str]:
     return (b.get("huHang") if b.get("huHang") in HU_HANGOK else "anna", b.get("enHang") if b.get("enHang") in EN_HANGOK else "heart")
 
 
+# Hang-kísérlet (csak a teszt-példányon, vagy TANODA_HANGKISERLET=1): leckénként más hang + „turbózás" (hangulat), a lecke végén minőség-visszajelzés.
+# A hang neve után „~hangulat" jelzi a beszéd-hangulatot (lásd hangkeszito.HANGULATOK).
+HANG_KISERLET = {"en": ["heart", "heart~lelkes", "bella", "bella~tagabb_elenk", "michael", "george", "lessac"],
+                 "hu": ["anna~vidam", "anna~tagabb", "anna~tagabb_elenk", "anna~nagyon_tagabb", "berta~vidam", "berta~tagabb_elenk"]}
+
+
+def hang_kiserlet_be() -> bool:
+    return bool(CIMKE) or os.environ.get("TANODA_HANGKISERLET") == "1"
+
+
+def hangvaltozat(cid: str, idx: int) -> dict | None:
+    """A leckéhez tartozó kísérleti hangváltozat (leckénként állandó, a felhasználók között szórva); None, ha nincs kísérlet."""
+    if not hang_kiserlet_be():
+        return None
+    n = int(hashlib.sha1(f"{aktualis()}|{cid}|{idx}".encode()).hexdigest()[:8], 16)
+    en, hu = HANG_KISERLET["en"][n % len(HANG_KISERLET["en"])], HANG_KISERLET["hu"][(n // 7) % len(HANG_KISERLET["hu"])]
+    return {"en": en, "hu": hu, "id": f"en={en}|hu={hu}"}
+
+
 def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
     """Felolvasott hangfájl (gyorsítótárból vagy újonnan). h: en = angol hang, hu = magyar (Anna, vidám). Hibánál szöveg."""
     szoveg = szoveg.strip()[:300]
@@ -887,12 +906,18 @@ def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
             return "nincs hangcsomag ehhez a nyelvhez"
         v = "m:" + modell
     else:
+        import hangkeszito
+        v, _, hangulat = v.partition("~")
         v = v if v in (EN_HANGOK if h == "en" else HU_HANGOK) else ("heart" if h == "en" else "anna")
+        hangulat = hangulat if hangulat in hangkeszito.HANGULATOK else ""
+        if hangulat:
+            v += "~" + hangulat
     f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
     if not f.exists():
         import hangkeszito
         with TTS_ZAR:
-            hiba = hangkeszito.szintetizal(szoveg, v, f, "m4a", "" if h != "hu" or v == "imre" else "vidam")
+            alap, _, hangulat = v.partition("~")
+            hiba = hangkeszito.szintetizal(szoveg, alap, f, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
         if hiba:
             return hiba
     return f
@@ -924,6 +949,8 @@ def elorenderel(cid: str, idx: int) -> None:
     try:
         c = cel_olvas(cid)
         hu, en = hang_valasztas()
+        if (hv := hangvaltozat(cid, idx)):
+            hu, en = hv["hu"], hv["en"]
         for t, l in lecke_hangjai(c, c["leckek"][str(idx)]):
             tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "")
     except Exception:  # noqa: BLE001 – csak gyorsítás
@@ -1892,7 +1919,7 @@ class Kezelo(BaseHTTPRequestHandler):
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
                 return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
-            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg)", u.path):
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
                 if not c:
@@ -1967,7 +1994,7 @@ class Kezelo(BaseHTTPRequestHandler):
                         return self.kuld({"kesz": True, "lecke": idx, "tartalom": {**lk, "gyakorlatok": [abra_szur(g) for g in lk.get("gyakorlatok", [])]}, "cim": leckek_lista(c)[idx]["cim"],
                                           "esedekes": esedekes_kartyak(c) if not lk.get("kesz") else [], "nyelv": c["terv"].get("nyelv", ""),
                                           "szegmensek": beszed_szegmensek(lk.get("bevezeto", ""), c["terv"].get("nyelv", "")),
-                                          "folyamat": None if lk.get("kesz") else lk.get("folyamat")})
+                                          "folyamat": None if lk.get("kesz") else lk.get("folyamat"), "hangvaltozat": hangvaltozat(cid, idx)})
                     return self.kuld({"kesz": False, "lecke": idx, "munka": munka_indit("lecke", cid, lecke_keszit, idx)})
                 if mit == "folyamat":
                     idx = int(adat.get("lecke", -1))
@@ -1982,6 +2009,17 @@ class Kezelo(BaseHTTPRequestHandler):
                                       "kr": kr, "esedekes": es, "mikor": datetime.now().isoformat(timespec="seconds"),
                                       "sorrend": [str(x)[:24] for x in (adat.get("sorrend") or [])[:80]], "hangulat": str(adat.get("hangulat") or "")[:10]}
                     ir(f"cel_{cid}.json", c)
+                    return self.kuld({"ok": True})
+                if mit == "hangertek":   # a hang minőségének értékelése (1 gyenge – 3 kiváló), csak a hang-kísérletben
+                    idx = int(adat.get("lecke", -1))
+                    hv = hangvaltozat(cid, idx)
+                    ert = {k: int(adat.get(k, 0)) for k in ("ertheto", "termeszetes", "elenk")}
+                    if not hv or any(not 1 <= x <= 3 for x in ert.values()):
+                        return self.kuld({"hiba": "Hibás értékelés"}, 400)
+                    with IRAS_ZAR:
+                        with (ADAT / "hangertekek.jsonl").open("a", encoding="utf-8") as fh:
+                            fh.write(json.dumps({"ido": datetime.now().isoformat(timespec="seconds"), "user": aktualis(), "cel": cid, "lecke": idx,
+                                                 "valtozat": hv["id"], "en": hv["en"], "hu": hv["hu"], **ert}, ensure_ascii=False) + "\n")
                     return self.kuld({"ok": True})
                 if mit == "nehezseg":   # a tanuló egy gombnyomással jelzi, milyen volt a feladatsor nehézsége
                     idx, ertek = int(adat.get("lecke", -1)), str(adat.get("ertek", ""))

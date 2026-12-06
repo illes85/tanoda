@@ -71,6 +71,10 @@ HANGULATOK = {
     "lendulet": (0.80, 1.00, 1.12, 1.08, "treble=g=3:f=3800,acompressor=threshold=-26dB:ratio=5:attack=3:release=70:makeup=5"),
     "fiatal": (0.88, 0.90, 1.10, 1.08, "treble=g=2:f=4000"),
     "nyugodt": (1.08, 0.55, 0.70, 0.97, ""),
+    # kísérleti „tagabb hangsáv" változatok (2026-12-06): nagyobb noise = változatosabb hangmagasság és ritmus
+    "tagabb": (1.00, 1.00, 1.30, 1.00, ""),
+    "tagabb_elenk": (0.92, 1.00, 1.30, 1.06, "treble=g=2:f=4000"),
+    "nagyon_tagabb": (0.96, 1.10, 1.50, 1.04, "treble=g=2:f=4000"),
     # Klippa reklámhangja (2026-11-12): nagyon lelkes, élénk, kicsit gyorsabb, erős kompresszióval (a hangsúlyok kiemelkednek)
     "reklam": (0.80, 1.00, 1.18, 1.10, "treble=g=4:f=4000,acompressor=threshold=-24dB:ratio=4:attack=4:release=70:makeup=5"),
 }
