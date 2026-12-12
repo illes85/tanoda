@@ -1231,7 +1231,10 @@ def hangvaltozat(cid: str, idx: int) -> dict | None:
         return hv
 
 
-def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
+_TTS_SURGOS = 0   # hány, éppen tanulás közben kért hang vár a gyártásra: a háttér-előgyártás addig szünetel
+
+
+def tts_fajl(szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> Path | str:
     """Felolvasott hangfájl (gyorsítótárból vagy újonnan). h: en = angol hang, hu = magyar (Anna, vidám). Hibánál szöveg."""
     szoveg = szoveg.strip()[:300]
     if h not in ("en", "hu"):   # tanult idegen nyelv: a telepített legjobb hangcsomag
@@ -1249,9 +1252,23 @@ def tts_fajl(szoveg: str, h: str = "en", v: str = "") -> Path | str:
     f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
     if not f.exists():
         import hangkeszito
-        with TTS_ZAR:
-            alap, _, hangulat = v.partition("~")
-            hiba = hangkeszito.szintetizal(szoveg, alap, f, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
+        global _TTS_SURGOS
+        if hatter:   # a háttér-előgyártás utat enged a most hallgatott lecke hangjának (legfeljebb 40 mp-ig vár)
+            vege = time.time() + 40
+            while _TTS_SURGOS > 0 and time.time() < vege:
+                time.sleep(0.3)
+        else:
+            _TTS_SURGOS += 1
+        try:
+            with TTS_ZAR:
+                if not f.exists():
+                    alap, _, hangulat = v.partition("~")
+                    hiba = hangkeszito.szintetizal(szoveg, alap, f, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
+                else:
+                    hiba = ""
+        finally:
+            if not hatter:
+                _TTS_SURGOS -= 1
         if hiba:
             return hiba
     return f
@@ -1278,15 +1295,15 @@ def lecke_hangjai(c: dict, lk: dict) -> list[tuple[str, str]]:
     return ut
 
 
-def elorenderel(cid: str, idx: int) -> None:
-    """A lecke ÖSSZES hangját a háttérben előre legyártja (gyorsítótárba), hogy induláskor és közben azonnal szóljon."""
+def elorenderel(cid: str, idx: int, lk: dict | None = None) -> None:
+    """A lecke ÖSSZES hangját előre legyártja (gyorsítótárba), hogy induláskor és közben azonnal szóljon. lk: a lecke, ha még nincs elmentve."""
     try:
         c = cel_olvas(cid)
         hu, en = hang_valasztas()
         if (hv := hangvaltozat(cid, idx)):
             hu, en = hv["hu"], hv["en"]
-        for t, l in lecke_hangjai(c, c["leckek"][str(idx)]):
-            tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "")
+        for t, l in lecke_hangjai(c, lk or c["leckek"][str(idx)]):
+            tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "", hatter=True)
     except Exception:  # noqa: BLE001 – csak gyorsítás
         pass
 
@@ -1707,14 +1724,17 @@ def lecke_keszit(cid: str, idx: int) -> None:
                if isinstance(mi, dict) and mi.get("cim") and mi.get("meret") in MINIAPP_MERETEK else None)
     if len(gy) < 3:
         raise RuntimeError("A lecke gyakorlatai használhatatlanok lettek, próbáld újra.")
+    uj_lk = {"bevezeto": adat.get("bevezeto", ""), "abrak": abrak, "gyakorlatok": gy,
+             "kartyak": [k for k in adat.get("kartyak", []) if k.get("elol") and k.get("hatul")][:8], "miniapp": miniapp,
+             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds")}
+    if str(idx) in (cel_olvas(cid) or {}).get("leckek", {}):
+        return   # közben már elkészült egy másik példány: azt tartjuk meg
+    elorenderel(cid, idx, uj_lk)   # a hang mentés ELŐTT készül el: a lecke csak a hangjával együtt „kész", így tanulás közben nem kell várni
     c = cel_olvas(cid)
     if str(idx) in c.get("leckek", {}):
-        return   # közben már elkészült egy másik példány: azt tartjuk meg
-    c.setdefault("leckek", {})[str(idx)] = {"bevezeto": adat.get("bevezeto", ""), "abrak": abrak, "gyakorlatok": gy,
-                                             "kartyak": [k for k in adat.get("kartyak", []) if k.get("elol") and k.get("hatul")][:8], "miniapp": miniapp,
-                                             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds")}
+        return
+    c.setdefault("leckek", {})[str(idx)] = uj_lk
     ir(f"cel_{cid}.json", c)
-    _szal_felh(elorenderel, aktualis(), cid, idx)
     elore_biztosit(cid)   # ha a következő lecke még nincs meg, az is megíródik (mindig 1 előre)
     if miniapp and not getattr(_T, "tomeges", False) and MINIAPP_MERETEK.index(miniapp["meret"]) <= MINIAPP_MERETEK.index(MINIAPP_AUTO):
         try:   # a kicsi mini-alkalmazás megerősítés nélkül, a háttérben elkészül; a nagyobbaknál a tanulót kérdezzük
