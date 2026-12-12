@@ -837,7 +837,7 @@ function mondd(it){let rec=null,sz=[],ido=null,foglalt=false;
   function leall(csend){clearTimeout(ido);if(rec&&rec.state!=="inactive"){rec.onstop=csend?null:rec.onstop;rec.stop()}rec&&rec.stream&&rec.stream.getTracks().forEach(t=>t.stop())}
   $("#mikro").onclick=async()=>{if(foglalt)return;
     if(rec&&rec.state==="recording"){clearTimeout(ido);rec.stop();return}
-    Felolv.stop();if(aud)aud.pause();
+    Felolv.stop();
     if(!navigator.mediaDevices||!window.isSecureContext){mst("A mikrofon csak biztonságos (https) kapcsolaton működik – ezen a címen nem érhető el. Használd az Átugrom gombot.");return}
     let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mst("Nem érem el a mikrofont – engedélyezd a böngészőben, vagy használd az Átugrom gombot.");return}
     sz=[];rec=new MediaRecorder(ms);rec.ondataavailable=e=>e.data.size&&sz.push(e.data);
