@@ -81,9 +81,24 @@ HANGULATOK = {
     "rexi_b": (0.86, 0.95, 1.15, 1.42, "vibrato=f=6:d=0.05,treble=g=3:f=4500,acompressor=threshold=-22dB:ratio=3:attack=4:release=70:makeup=3"),
     "rexi_c": (0.94, 0.85, 1.05, 1.22, "vibrato=f=4.5:d=0.03,treble=g=2:f=4000,bass=g=2:f=250,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3"),
     "rexi_d": (0.92, 0.85, 1.10, 1.16, "vibrato=f=5:d=0.03,treble=g=2:f=3800,bass=g=3:f=180,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3"),
+    # Rexi további változatai (2026-12-12): a Pajkos (rexi_a) és a Kis (rexi_b) tetszett, ezek a környékük és más irányok
+    "rexi_e": (0.82, 0.95, 1.35, 1.34, "treble=g=3:f=4500,acompressor=threshold=-22dB:ratio=3:attack=4:release=70:makeup=3,vibrato=f=6:d=0.05"),
+    "rexi_f": (0.88, 1.00, 1.60, 1.28, "treble=g=3:f=4200,acompressor=threshold=-22dB:ratio=3:attack=4:release=80:makeup=3,vibrato=f=5.5:d=0.04"),
+    "rexi_g": (0.80, 0.95, 1.20, 1.52, "treble=g=4:f=4800,acompressor=threshold=-22dB:ratio=3:attack=4:release=60:makeup=3,vibrato=f=6.5:d=0.06"),
+    "rexi_h": (1.00, 0.85, 1.10, 1.10, "bass=g=4:f=200,treble=g=1:f=3800,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3,vibrato=f=4:d=0.03"),
+    "rexi_i": (0.88, 0.95, 1.20, 1.00, "rubberband=pitch=1.28,treble=g=3:f=4300,acompressor=threshold=-22dB:ratio=3:attack=4:release=80:makeup=3"),
+    "rexi_j": (0.92, 0.90, 1.15, 1.00, "rubberband=pitch=1.22,treble=g=2:f=4000,bass=g=2:f=250,acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=3"),
+    "rexi_k": (0.86, 0.95, 1.25, 1.20, "treble=g=3:f=4500,acompressor=threshold=-22dB:ratio=3:attack=4:release=70:makeup=3,tremolo=f=7:d=0.15"),
+    "rexi_l": (0.78, 0.95, 1.20, 1.62, "treble=g=4:f=5000,acompressor=threshold=-22dB:ratio=3:attack=4:release=60:makeup=3"),
     # Klippa reklámhangja (2026-11-12): nagyon lelkes, élénk, kicsit gyorsabb, erős kompresszióval (a hangsúlyok kiemelkednek)
     "reklam": (0.80, 1.00, 1.18, 1.10, "treble=g=4:f=4000,acompressor=threshold=-24dB:ratio=4:attack=4:release=70:makeup=5"),
 }
+
+
+def _vibrato_vegre(lanc: str) -> str:
+    """A vibrato a lánc végére kerül: néhány ffmpeg-verzióban a vibrato után álló szűrő (treble, kompresszor) némává teszi a hangot."""
+    r = lanc.split(",")
+    return ",".join([x for x in r if not x.startswith("vibrato")] + [x for x in r if x.startswith("vibrato")])
 
 
 def _elo_szuro(hangulat: str = "") -> str:
@@ -95,7 +110,7 @@ def _elo_szuro(hangulat: str = "") -> str:
     if h[3] != 1:
         elemek.append(f"asetrate=22050*{h[3]},aresample=22050,atempo={1 / h[3]:.4f}")
     if h[4]:
-        elemek.append(h[4])
+        elemek.append(_vibrato_vegre(h[4]))
     return ",".join(elemek) or "anull"
 
 
@@ -133,7 +148,7 @@ def szuro(hangulat: str = "") -> str:
     if h[3] != 1:
         elemek.append(f"asetrate=22050*{h[3]},aresample=22050,atempo={1 / h[3]:.4f}")
     if h[4]:
-        elemek.append(h[4])
+        elemek.append(_vibrato_vegre(h[4]))
     return ",".join(elemek + [HANGOSITAS])
 
 
@@ -216,7 +231,7 @@ def szintetizal(szoveg: str, hang: str, ki: Path, formatum: str = "m4a", hangula
         if (m := re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", meres, re.S)):
             try:
                 x = json.loads(m.group(0))
-                hangositas = (f"{HANGOSITAS}:measured_I={x['input_i']}:measured_TP={x['input_tp']}:measured_LRA={x['input_lra']}"
+                hangositas = (f"{HANGOSITAS}:measured_I={x['input_i']}:measured_TP={min(0.0, float(x['input_tp']))}:measured_LRA={max(1.0, float(x['input_lra']))}"
                               f":measured_thresh={x['input_thresh']}:offset={x['target_offset']}:linear=true")
             except (ValueError, KeyError):
                 pass
@@ -224,6 +239,9 @@ def szintetizal(szoveg: str, hang: str, ki: Path, formatum: str = "m4a", hangula
         # 0,35 mp csend az elején (a telefon / böngésző hangkimenete ébredés közben lenyeli a legelejét), 0,25 mp a végén
         f = subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(nyers), "-af", f"adelay=350:all=1,{hangositas},apad=pad_dur=0.25",
                             "-ar", "48000", "-ac", "1", *kodek, str(ki)], capture_output=True, timeout=180)
+        if f.returncode != 0 and hangositas != HANGOSITAS:   # a mért értékek néha kívül esnek a megengedetten (régebbi/újabb ffmpeg): egymenetes hangosítás a tartalék
+            f = subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(nyers), "-af", f"adelay=350:all=1,{HANGOSITAS},apad=pad_dur=0.25",
+                                "-ar", "48000", "-ac", "1", *kodek, str(ki)], capture_output=True, timeout=180)
         if f.returncode != 0:
             return "ffmpeg: " + f.stderr.decode(errors="ignore")[-200:]
     finally:
