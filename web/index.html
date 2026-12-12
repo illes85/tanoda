@@ -82,6 +82,7 @@ a{color:var(--kek)}
 .kituzo{display:inline-grid;place-items:center;width:78px;margin:6px;text-align:center;font-size:.72rem}
 .kituzo b{font-size:1.55rem;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;color:#fff;background:linear-gradient(145deg,#ffcc4d,#ff8a1f);box-shadow:0 3px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.35)}.kituzo b .ik{color:#fff!important}.kituzo b .ik svg{fill:none!important;stroke-width:2.2}.kituzo.nincs{opacity:.55}.kituzo.nincs b{background:var(--kartya2);color:var(--halvany);box-shadow:none}.kituzo.nincs b .ik{color:var(--halvany)!important}
 #konfetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.hangjelzes{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--vonal,rgba(128,128,128,.35));color:var(--halvany,inherit);font-size:.85rem;padding:6px 14px;border-radius:14px;z-index:49;max-width:90%;text-align:center;pointer-events:none;opacity:.95}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--zold);padding:10px 16px;border-radius:14px;z-index:50;max-width:90%}
 
 /* ---------- animációk, kabala ---------- */
@@ -335,18 +336,22 @@ const szikraEl=(el,n)=>{if(!el)return;const r=el.getBoundingClientRect();szikra(
 /* ---------- felolvasás: böngésző természetes hangja, különben a Kuko saját (Anna) hangja ---------- */
 const NYELV_BCP={en:"en-US",de:"de-DE",fr:"fr-FR",es:"es-ES",it:"it-IT",pt:"pt-PT",nl:"nl-NL",pl:"pl-PL",ru:"ru-RU",uk:"uk-UA",cs:"cs-CZ",sk:"sk-SK",ro:"ro-RO",sv:"sv-SE",no:"nb-NO",da:"da-DK",fi:"fi-FI",tr:"tr-TR",el:"el-GR",ar:"ar-SA",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",hi:"hi-IN",ca:"ca-ES"};
 const vhang=l=>(typeof L!=="undefined"&&L&&L.hv&&L.hv[l])||(l==="en"?Be.enHang:l==="hu"?Be.huHang:"");
+// Ha a hang gyártása tanulás közben tart (kb. 1 mp-nél tovább), apró, nem zavaró jelzés mutatja: a hang még készül, mindjárt szól
+function hangJelzesKi(){clearTimeout(window._hv);document.getElementById("hangjelzes")?.remove()}
+function hangVar(a){hangJelzesKi();window._hv=setTimeout(()=>{if(document.getElementById("hangjelzes"))return;const d=document.createElement("div");d.id="hangjelzes";d.className="hangjelzes";d.setAttribute("role","status");d.textContent="🔊 A hang még készül, mindjárt szól…";document.body.appendChild(d)},1000);
+  ["playing","error","ended"].forEach(e=>a.addEventListener(e,hangJelzesKi,{once:true}))}
 const Felolv={gen:0,aud:null,beszel:false,
   hangok(){try{return speechSynthesis.getVoices()||[]}catch(e){return[]}},
   bhang(l){const v=this.hangok().filter(x=>x.lang.toLowerCase().replace("_","-").startsWith(l)),v0=v.find(x=>x.name===(l==="en"?Be.bEn:l==="hu"?Be.bHu:"~"));if(v0)return v0;return v.find(x=>/natural|online|neural/i.test(x.name))||v.find(x=>/google|premium|enhanced/i.test(x.name))||v[0]||null},
   motor(){if(Be.motor==="szerver")return"s";const h=this.bhang("hu");if(Be.motor==="bongeszo")return h?"b":"s";return h&&/natural|online|neural|google|premium|enhanced/i.test(h.name)?"b":"s"},
-  stop(){this.gen++;if(this.aud){this.aud.onended=this.aud.onerror=null;this.aud.pause();this.aud=null}try{speechSynthesis.cancel()}catch(e){}this.beszel=false;csiraA("idle")},
+  stop(){hangJelzesKi();this.gen++;if(this.aud){this.aud.onended=this.aud.onerror=null;this.aud.pause();this.aud=null}try{speechSynthesis.cancel()}catch(e){}this.beszel=false;csiraA("idle")},
   async mond(szegs,motor){this.stop();const g=this.gen,m=motor||this.motor();this.beszel=true;csiraA("beszel");
     for(let i=0;i<szegs.length&&g===this.gen;i++){const sz=szegs[i];
       if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l)}&t=${encodeURIComponent(szegs[i+1].t)}`).catch(()=>{});
       const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false){const v=this.vege;this.stop();v&&v();toast("A böngésző nem engedte a hangot – koppints a 🔊 gombra.");return}}
     if(g===this.gen){this.beszel=false;csiraA("idle");Felolv.vege&&Felolv.vege()}},
   s(sz,g){return new Promise(res=>{let kesz=false,fb=false;const vege=r=>{if(!kesz){kesz=true;res(r)}};
-    const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=Be.seb;this.aud=a;a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
+    const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=Be.seb;this.aud=a;hangVar(a);a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
     const tartalek=()=>{if(fb)return;fb=true;if(g!==this.gen)return vege(true);this.b(sz,g).then(vege)};   // a szerver nem tudta legyártani a hangot → az eszköz saját hangja olvassa tovább
     a.onerror=tartalek;
     a.play().catch(e=>{if(e&&e.name==="NotAllowedError")return vege(false);tartalek()})})},
@@ -811,7 +816,7 @@ function rendez(it){const bank=it.elemek.map((s,i)=>({s,i})).sort(()=>Math.rando
       slot.classList.add("ures");const a=document.createElement("span");a.className="szo ujszo";a.textContent=x.s;sh.appendChild(a);x.a=a;valasz.push(x);frissit();
       a.onclick=()=>{if(zarolt)return;a.remove();slot.classList.remove("ures");valasz=valasz.filter(y=>y!==x);frissit()}}});
   eb.onclick=()=>{if(zarolt||eb.disabled)return;zarolt=true;const jo=norm(valasz.map(x=>x.s).join(" "))===norm(it.helyes.join(" "));pont(jo);visszajelzes(jo,it,jo?"":"A helyes sorrend: <b>"+esc(it.helyes.join(" "))+"</b>")}}
-function hangLejatszas(sz){Felolv.stop();csiraA("figyel",3500);const nk=(typeof L!=="undefined"&&L&&L.nyelv)||"en";const a=new Audio("/api/tts?h="+nk+"&v="+vhang(nk)+"&t="+encodeURIComponent(sz));Felolv.aud=a;a.onerror=()=>{if(Felolv.aud!==a)return;Felolv.aud=null;Felolv.mond([{t:sz,l:nk}],"b")};a.play().catch(()=>toast("Nem sikerült lejátszani a hangot."))}
+function hangLejatszas(sz){Felolv.stop();csiraA("figyel",3500);const nk=(typeof L!=="undefined"&&L&&L.nyelv)||"en";const a=new Audio("/api/tts?h="+nk+"&v="+vhang(nk)+"&t="+encodeURIComponent(sz));Felolv.aud=a;hangVar(a);a.onerror=()=>{if(Felolv.aud!==a)return;Felolv.aud=null;Felolv.mond([{t:sz,l:nk}],"b")};a.play().catch(()=>toast("Nem sikerült lejátszani a hangot."))}
 function hallgat(it){$("#lt").innerHTML=`<div class="kerdes">${esc(it.kerdes||"Írd le, amit hallasz")}</div><button class="hang" id="hb">🔊</button><input id="be" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type what you hear…">`;
   $("#ll").innerHTML=`<button class="gomb" id="eb">Ellenőrzés</button>`;$("#hb").onclick=()=>hangLejatszas(it.szoveg);if(Be.auto)setTimeout(()=>hangLejatszas(it.szoveg),250);
   const be=$("#be");billBe(be,[L.nyelv],it.szoveg);
