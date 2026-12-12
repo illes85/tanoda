@@ -1080,11 +1080,34 @@ def visszajelzesek() -> list[dict]:
     return olvas_g("visszajelzesek.json", [])
 
 
+def _visszajelzes_kornyezet(cid: str, idx) -> dict:
+    """A szerver oldali környezet, amit a böngésző nem tud: verzió, példány, a tanfolyam és a lecke adatai (hibakereséshez és finomhangoláshoz)."""
+    ki = {"peldany": CIMKE or "eles"}
+    try:
+        ki["verzio"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=3).stdout.strip()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        c = cel_olvas(str(cid)) if cid else None
+        if c:
+            t = c.get("terv", {})
+            ki["kurzus"] = f"szint={c.get('szint', '')};perc={c.get('perc', '')};nap/het={c.get('nap_hetente', '')};nyelv={t.get('nyelv', '') or 'hu'};katalogus={c.get('katalogus_id', '-')}"
+            lk = c.get("leckek", {}).get(str(idx))
+            if lk:
+                hv = hangvaltozat(str(cid), int(idx)) or {}
+                ki["lecke_adat"] = (f"keszult={lk.get('keszult', '')};gyak={len(lk.get('gyakorlatok', []))};abra={len(lk.get('abrak', []))};"
+                                    f"miniapp={'igen' if lk.get('miniapp') else 'nem'};hang={hv.get('mod', '-')}")[:200]
+    except Exception:  # noqa: BLE001
+        pass
+    return ki
+
+
 def visszajelzes_felvesz(kat: str, szoveg: str, kont) -> dict:
     szoveg = str(szoveg or "").strip()[:1500]
     if len(szoveg) < 3:
         raise ValueError("Írj egy-két mondatot, hogy tudjuk, mi a helyzet.")
-    kont = {str(k)[:30]: str(v)[:200] for k, v in list(kont.items())[:14]} if isinstance(kont, dict) else {}
+    kont = {str(k)[:30]: str(v)[:200] for k, v in list(kont.items())[:24]} if isinstance(kont, dict) else {}
+    kont.update(_visszajelzes_kornyezet(kont.get("cid", ""), kont.get("lecke_idx", "")))
     with JELZES_ZAR:
         lista = visszajelzesek()
         ma_db = sum(1 for x in lista if x.get("user") == aktualis() and x["ido"][:10] == ma().isoformat())

@@ -625,9 +625,9 @@ async function leckeUjra(){if(!confirm("Új változatot generálok ehhez a leck�
   const r=await api("/api/cel/"+L.id+"/lecke_ujra",{lecke:L.idx});if(!r.ok){toast(r.hiba||"Nem sikerült");return}
   Felolv.stop();$("#lj")?.remove();inditLecke(L.id,window._honnan)}
 function visszajelzesNyit(){const k={};try{const lj=document.querySelector("#lj");k.profil=(A&&A.felhasznalo&&A.felhasznalo.nev)||"";
-    if(lj&&typeof L!=="undefined"&&L){const c=(A&&A.celok||[]).find(x=>x.id===L.id);k.tanfolyam=(c&&c.cim)||L.id;k.lecke=(L.items&&L.items[0]&&L.items[0].cim)||"";k.lecke_sorszam=L.idx+1;
+    if(lj&&typeof L!=="undefined"&&L){const c=(A&&A.celok||[]).find(x=>x.id===L.id);k.tanfolyam=(c&&c.cim)||L.id;k.lecke=(L.items&&L.items[0]&&L.items[0].cim)||"";k.lecke_sorszam=L.idx+1;k.cid=L.id;k.lecke_idx=L.idx;k.nyelv=L.nyelv||"";k.pont=L.helyes+"/"+L.osszes;k.kombo=L.kombo;
       if(L.hv)k.hang=L.hv.id;const it=L.items&&L.items[L.i];if(it){k.lepes=(L.i+1)+"/"+L.items.length+" · "+it.t;if(it.kerdes)k.kerdes=String(it.kerdes).slice(0,150)}}
-    k.kabala=Be.kabala;k.tema=matchMedia("(prefers-color-scheme: dark)").matches?"sötét":"világos";k.kepernyo=innerWidth+"x"+innerHeight;k.https=isSecureContext?"igen":"nem";k.eszkoz=navigator.userAgent.slice(0,110)}catch(e){}
+    k.kabala=Be.kabala;k.beall=`motor=${Be.motor};seb=${Be.seb};auto=${Be.auto?1:0};sfx=${Be.sfx?1:0};hu=${Be.huHang};en=${Be.enHang}`;k.tema=matchMedia("(prefers-color-scheme: dark)").matches?"sötét":"világos";k.kepernyo=innerWidth+"x"+innerHeight;k.https=isSecureContext?"igen":"nem";k.eszkoz=navigator.userAgent.slice(0,110)}catch(e){}
   window._vk="hiba";const d=document.createElement("div");d.className="lap";d.onclick=e=>{if(e.target===d)d.remove()};
   d.innerHTML=`<div><div class="sor" style="gap:8px"><h3 class="rug" style="margin:0">💬 Visszajelzés</h3><button class="chip" style="border:0" id="vzar">✕</button></div>
    <label>Miről van szó?</label><div class="chipsor">${[["hiba","🐞 Hiba"],["otlet","💡 Ötlet"],["ertheto","😕 Nem érthető"],["hang","🔊 Hang"],["tetszik","👍 Tetszik"]].map(([x,f],i)=>`<button class="valaszt ${i===0?"be":""}" onclick="window._vk='${x}';[...this.parentNode.children].forEach(y=>y.classList.toggle('be',y===this))">${f}</button>`).join("")}</div>
