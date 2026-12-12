@@ -759,7 +759,7 @@ Gyakorlat-típusok (pontosan ezek a mezők):
 {{"tipus":"rendez","kerdes":"Tedd sorrendbe a szavakat!","elemek":["szavak","összekeverve"],"helyes":["a","helyes","sorrend"],"magyarazat":"…"}}
 {{"tipus":"igazhamis","kerdes":"Egy rövid, egyértelmű állítás","helyes":true,"magyarazat":"…"}}   (gyors, időre menő kör: igaz vagy hamis; az állítás legyen 100%-ig egyértelmű, ne csapda-szőrszálhasogatás; a „helyes” true/false)
 {{"tipus":"kitolt","kerdes":"Egészítsd ki a mondatot!","mondat":"mondat pontosan egy ___ hellyel","valasz":"a hiányzó szó","lehetosegek":["a hiányzó szó","hihető rossz","hihető rossz"],"magyarazat":"…"}}   (3-4 lehetőség, a „valasz” szerepeljen közte, pontosan egy hely legyen)
-{{"tipus":"hibakereso","kerdes":"Melyik szó hibás a mondatban?","szavak":["a","mondat","szavai","egyenként"],"helyes":2,"javitas":"a helyes alak","magyarazat":"…"}}   (a mondatban PONTOSAN EGY hiba legyen; a „helyes” a hibás szó 0-tól számolt indexe)
+{{"tipus":"hibakereso","kerdes":"Melyik szó hibás a mondatban?","szavak":["a","mondat","szavai","egyenként"],"helyes":2,"javitas":"a helyes alak","magyarazat":"…"}}   (a mondatban PONTOSAN EGY hiba legyen, és az egy ott álló, elírt vagy rossz alakú SZÓ; SOHA ne hiányzó szó legyen a hiba (az ilyet kitolt-tal kérdezd), és ha a mondat minden szava helyes, ne használd ezt a típust; a „helyes” a hibás szó 0-tól számolt indexe, a „javitas” a helyes alak. A hibakeresőben szereplő hibás szó jelentését a tanuló már ismerje: csak a leckében már megtanított szavakat használd)
 {hallgat}
 {abra_leiras}
 {miniapp_leiras}
@@ -1272,6 +1272,7 @@ def tts_fajl(szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> P
         hangulat = hangulat if hangulat in hangkeszito.HANGULATOK else ""
         if hangulat:
             v += "~" + hangulat
+    szoveg = " ".join(re.sub(r"[#*_`>|~]+", " ", szoveg).split()) or szoveg   # a jelölőjeleket (kettőskereszt, csillag…) ne mondja ki
     f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
     if not f.exists():
         import hangkeszito
@@ -1632,7 +1633,7 @@ def minoseg_naplo(c: dict, l: dict, elvetett: int, lektor_hibak: list, maradt: i
 
 
 LEKTOR_PROMPT = """Te egy szigorú szaklektor és tesztfeladat-ellenőr vagy. Alább egy tanulóapp kész leckéje (JSON). Keresd meg a TÉNYBELI és LOGIKAI hibákat:
-- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba, több hiba van, vagy a „helyes” index/„javitas” téves;
+- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba (minden szó helyes), több hiba van, a hiba egy HIÁNYZÓ szó (nem egy ott álló rossz szó), a leckében még meg nem tanított szó a hibás, vagy a „helyes” index/„javitas” téves;
 - a teszt „helyes” indexe nem a valóban helyes válaszra mutat, vagy a helyes válasz hiányzik a lehetőségek közül, vagy több válasz is helyes;
 - a kérdés, az ábra, a magyarázat vagy a bevezető ellentmond egymásnak vagy a valóságnak (téves tény, téves szabály, rossz szám);
 - az ábra nem azt mutatja, amit a szöveg állít; a párosítás nem egyértelmű; az „ird” válasz nem az egyetlen helyes;
