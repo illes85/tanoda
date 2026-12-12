@@ -41,6 +41,7 @@ label{display:block;margin:12px 0 5px;font-weight:700}
 .valaszt.be{border-color:var(--zold);background:var(--be-bg)}
 .modul{margin:14px 0 6px;font-weight:800}
 .lecke{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--kartya);margin:6px 0;border:1px solid var(--vonal)}
+.lecke.nyit{cursor:pointer}.lecke.nyit:hover,.lecke.nyit:focus-visible{border-color:var(--zold);outline:none}.lecke.nyit:active{transform:scale(.99)}
 .lecke.kesz{opacity:.7}.lecke.mai{border-color:var(--zold);box-shadow:0 0 0 2px color-mix(in srgb,var(--zold) 25%,transparent)}
 .pont{width:28px;height:28px;border-radius:50%;background:var(--kartya2);display:grid;place-items:center;flex:none;font-size:.85rem}
 .lecke.kesz .pont{background:var(--zold);color:var(--gomb-sz)}
@@ -509,8 +510,9 @@ async function cel(id,f){if(f)ful=f;if(SCR==="fo")hPush();SCR="cel";const r=awai
   const b=r.beosztas,ls=[];let n=0;
   let elozoSz=1;
   const tervHtml=c.terv.modulok.map(m=>{const sz=m.szakasz||1,jel=sz!==elozoSz?`<div class="kozep" style="margin:16px 0 4px"><span class="chip">🚀 ${sz}. szakasz</span></div>`:"";elozoSz=sz;return jel+`<div class="modul">${esc(m.cim)}</div><div class="halvany" style="margin-bottom:4px">${esc(m.cel||"")}</div>`+m.leckek.map(l=>{const kesz=b.kesz.includes(l.id),mai=b.mai===l.id,d=b.datumok[l.id],ered=r.cel.leckek_allapot[l.id]?.eredmeny;
-    return `<div class="lecke ${kesz?"kesz":""} ${mai?"mai":""}"><span class="pont">${kesz?"✓":l.id+1}</span><div class="rug"><b>${esc(l.cim)}</b><div class="halvany">${esc(l.tema||"")}</div></div>
-     <span class="halvany" style="white-space:nowrap">${kesz?(ered?ered.helyes+"/"+ered.osszes:"✓"):d?d.slice(5).replace("-","."):""}</span></div>`}).join("")}).join("");
+    const nyit=!kesz&&b.kovetkezo===l.id&&s.allapot!=="befejezve";   // csak a sorban következő (zöld keretes) lecke indítható a sorára koppintva – ugyanúgy, mint a nagy gombbal
+    return `<div class="lecke ${kesz?"kesz":""} ${mai?"mai":""} ${nyit?"nyit":""}"${nyit?` role="button" tabindex="0" title="Koppints a lecke indításához" onclick="inditLecke('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inditLecke('${id}')}"`:""}><span class="pont">${kesz?"✓":l.id+1}</span><div class="rug"><b>${esc(l.cim)}</b><div class="halvany">${esc(l.tema||"")}</div></div>
+     <span class="halvany" style="white-space:nowrap">${kesz?(ered?ered.helyes+"/"+ered.osszes:"✓"):nyit?"▶":d?d.slice(5).replace("-","."):""}</span></div>`}).join("")}).join("");
   const anyagHtml=c.anyagok&&c.anyagok.length?c.anyagok.map(a=>`<div class="kartya"><b><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.cim)}</a></b> <span class="chip" style="font-size:.75rem;padding:2px 8px">${esc(a.tipus)}</span><div class="halvany">${esc(a.miert)}${a.modul?" · "+esc(a.modul):""}</div></div>`).join("")+`<button class="gomb masodlagos" onclick="anyag('${id}')">🔄 Új gyűjtés</button>`:
     `<div class="kartya kozep"><p>Még nincs anyaggyűjtés. A Kuko a weben keres neked jó forrásokat (ingyenest, magyarul vagy angolul).</p><button class="gomb" onclick="anyag('${id}')">🔎 Anyagok gyűjtése</button></div>`;
   const inditText=s.allapot==="befejezve"?"🎓 Kurzus kész!":s.mai_kesz?"➕ Előre megyek: következő lecke":s.mai!==null?"▶ Mai lecke":"▶ Következő lecke előre";
