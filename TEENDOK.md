@@ -44,3 +44,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Teendő Illésnek: a népszerű témákból (pl. angol alapok, Excel, sakk alapok) készíts egy-egy tanfolyamot, játszd/ellenőrizd át, aztán 📚.
 - Az admin „🔧 Admin: összes lecke legyártása” gombbal a tanfolyam hiányzó leckéit sorban legyártja (kb. $0,1 / lecke, a te keretedből), előtte érdemes a katalógusba tenni.
 - Kimarad: a katalógus törlése/szerkesztése felületről (egyelőre a fájl törlésével).
+
+## 8. Rexi (dínókabala) végleges hangja – tervek (2026-12-12)
+- **Állás:** a Piper-es (ffmpeg-szűrős) Rexi-hangokból a Pajkos (`imre~rexi_a`) és a Kis (`imre~rexi_b`) a kedvenc, de Illés szerint a további szűrős változatok (`rexi_e`–`rexi_l`, minta: `rexi_minta.py`) nem lettek jobbak → más hangmodell kell.
+- **Terv:** felhős beszédgenerátor (OpenAI `gpt-4o-mini-tts`, kb. 1,5 cent/perc; stílusutasítással kérhető a „cuki rajzfilm-dínó"). Rexi mondatai fixek (~40), ezért egyszer legyártjuk, és fájlként tesszük az appba (nincs folyamatos költség). A leckefelolvasás marad a Piper. Tartalék: ElevenLabs (kb. 5–6 $/hó Starter, az ingyenes csomag nem kereskedelmi).
+- **Kész:** `rexi_openai.py` (8 stílus × 3 mondat, mintaoldal HTML-ben). Kulcs nélkül nem fut.
+- **Teendő (Illés):** OpenAI API-fiók + pár dollár; szólni → a kulcsot a biztonságos beviteli ablakban (`request_credential`, `api.openai.com`) adja meg. Ezután: mintaoldal → választás → a végleges mondatok legyártása `web/rexi/` fájlokba → a `Rexi.mond` ezeket játssza → hangeffektek (nevetés, jingle) igény szerint.
