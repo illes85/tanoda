@@ -7,7 +7,8 @@ sc = bpy.context.scene
 def srgb(h):
     h = h.lstrip("#"); c = [int(h[i:i+2], 16)/255 for i in (0, 2, 4)]
     return tuple(((x+.055)/1.055)**2.4 if x > .04045 else x/12.92 for x in c) + (1,)
-ZOLD, KREM, NAR, KERET, PINK = srgb("#14b36b"), srgb("#fff0c4"), srgb("#ff8a1f"), srgb("#33406b"), srgb("#ff7fa3")
+import os
+ZOLD, KREM, NAR, KERET, PINK = srgb(os.environ.get("REXI_ZOLD", "#4fd69c")), srgb("#fff0c4"), srgb("#ff8a1f"), srgb("#33406b"), srgb("#ff7fa3")
 
 def bsdf(nev, szin, rough=.5, coat=0, sheen=0, sss=0, emit=0, trans=0):
     m = bpy.data.materials.new(nev); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
@@ -60,7 +61,7 @@ bor_fej = bunda("bor_fej", ZOLD, [("folt", (s*.66, -.86, 2.42, .2), PINK, .75) f
 bor = bunda("bor", ZOLD)
 krem = bunda("krem", KREM, sheen=.6)
 narancs = bunda("narancs", NAR, sheen=.7, rough=.6)
-lab_sotet = bunda("lab", srgb("#0f9a5a"))
+lab_sotet = bunda("lab", tuple(x*.62 for x in ZOLD[:3]) + (1,))
 
 def metaobj(nev, elemek, mat_, res=.022):
     """gömbökből összeolvasztott, simított szerves forma (voxel-újrahálózás + simítás)"""
