@@ -1,7 +1,9 @@
-// Rexi, a Tanoda 3D dínó-kabalája: szemüveges, könyves kis dínó, akinek a tanulás a mindene. (Pixar-hangulat: fényes anyag, nagy szemek.)
+// Rexi, a Tanoda 3D dínó-kabalája: szemüveges, könyves kis dínó, akinek a tanulás a mindene. (Bársonyos, mentazöld bunda, nagy szemek; a test formái a Blender-modellből jönnek: /rexi.glb, ha nem töltődik be, marad az egyszerű forma.)
 // A lapi.src.js hívja: epitDino() építi a modellt, dinoFrissit() állítja be az aktuális pózt (állapot: data-a).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const sima = (a, b, k) => a + (b - a) * k;
@@ -52,10 +54,11 @@ export const DINO_ALLAPOTOK = Object.keys(P);
 
 export function epitDino(anyag) {
   const g = new THREE.Group();
-  const bor = anyag("#10b36b", { roughness: 0.5, clearcoat: 0.45 }), borSotet = anyag("#0c9a5a", { roughness: 0.5, clearcoat: 0.45 }), has = anyag("#fff0c4", { roughness: 0.7, clearcoat: 0.12 });
+  const barsony = (szin, o = {}) => szorHatas(anyag(szin, { roughness: 0.86, clearcoat: 0, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color("#c9f0dc"), ...o }));
+  const bor = barsony("#4fd69c"), borSotet = barsony("#2f9a6c"), has = barsony("#fff0c4", { sheenColor: new THREE.Color("#fffbe8") });
   const narancs = anyag("#ff8a1f"), feher = anyag("#ffffff", { roughness: 0.12, clearcoat: 1 }), tinta = anyag("#16233a", { roughness: 0.15, clearcoat: 1 });
   const keret = anyag("#33406b", { roughness: 0.25, metalness: 0.25 });
-  const D = { g, kar: [], lab: [], szem: [], szemoldok: [] };
+  const D = { g, kar: [], lab: [], szem: [], szemoldok: [], regi: [] };
 
   // lábak és nagy lábfejek
   for (const s of [-1, 1]) {
@@ -86,24 +89,27 @@ export function epitDino(anyag) {
   for (const s of [-1, 1]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), tinta); n.position.set(s * 0.15, -0.12, 1.22); fej.add(n); }
   [[0, 1.0, -0.05, 0.2], [0, 0.88, -0.42, 0.22], [0, 0.62, -0.72, 0.18]].forEach(([x, y, z, m], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(m * 0.75, m * 1.6, 12), narancs); c.position.set(x, y, z); c.rotation.x = -0.35 - i * 0.45; fej.add(c); });
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), new THREE.MeshBasicMaterial({ color: "#ff7fa3", transparent: true, opacity: 0.7 })); p.scale.set(1.2, 0.72, 0.2); p.position.set(s * 0.72, -0.18, 0.66); p.rotation.y = s * 0.7; fej.add(p); }
-  // szemek, pupillák, csillanás
+  // szemek, pupillák, csillanás; a szemüveg külön csoport (fel tudja tolni a homlokára)
+  D.szemuveg = new THREE.Group(); fej.add(D.szemuveg);
   for (const s of [-1, 1]) {
     const cs = new THREE.Group(); cs.position.set(s * 0.45, 0.3, 0.8);
     const fe = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 24), feher); fe.scale.set(1.05, 1.15, 0.5); cs.add(fe);
     const pup = new THREE.Group(); pup.position.z = 0.09; cs.add(pup);
-    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18), tinta); pu.scale.set(1, 1.05, 0.5); pup.add(pu);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18), anyag("#6b3d1c", { roughness: 0.25, clearcoat: 1 })); iris.scale.set(1, 1.05, 0.5); pup.add(iris);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), tinta); pu.scale.set(1, 1.05, 0.5); pu.position.z = 0.035; pup.add(pu);
+    const hej = new THREE.Mesh(new THREE.SphereGeometry(0.345, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.2), barsony("#3cae7c")); hej.scale.set(1.05, 1.15, 0.56); hej.rotation.x = 0.12; cs.add(hej);
     const k = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k.position.set(0.075, 0.085, 0.08); pup.add(k);
     const k2 = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k2.position.set(-0.06, -0.05, 0.075); pup.add(k2);
     fej.add(cs); D.szem.push({ csoport: cs, pup });
     // szemüveg-keret + halvány lencse
-    const gy = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 12, 44), keret); gy.position.set(s * 0.45, 0.3, 1.0); fej.add(gy);
-    const lencse = new THREE.Mesh(new THREE.CircleGeometry(0.44, 32), new THREE.MeshBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0.12 })); lencse.position.set(s * 0.45, 0.3, 1.01); fej.add(lencse);
-    const szar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 8), keret); szar.rotation.x = Math.PI / 2; szar.position.set(s * 0.9, 0.3, 0.58); fej.add(szar);
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.24, 4, 10), anyag("#1c5a3f", { clearcoat: 0.3 })); b.position.set(s * 0.45, 0.92, 0.88); fej.add(b); D.szemoldok.push(b);
+    const gy = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 12, 44), keret); gy.position.set(s * 0.45, 0.3, 1.0); D.szemuveg.add(gy);
+    const lencse = new THREE.Mesh(new THREE.CircleGeometry(0.44, 32), new THREE.MeshBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0.12 })); lencse.position.set(s * 0.45, 0.3, 1.01); D.szemuveg.add(lencse);
+    const szar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 8), keret); szar.rotation.x = Math.PI / 2; szar.position.set(s * 0.9, 0.3, 0.58); D.szemuveg.add(szar);
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.24, 4, 10), anyag("#1c5a3f", { clearcoat: 0.3 })); b.position.set(s * 0.45, 0.86, 0.62); fej.add(b); D.szemoldok.push(b);
   }
-  const hid = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 16, Math.PI), keret); hid.position.set(0, 0.36, 1.01); fej.add(hid);
+  const hid = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 16, Math.PI), keret); hid.position.set(0, 0.36, 1.01); D.szemuveg.add(hid);
   // száj: mosoly (tórusz-ív) és nyitott száj (fél korong + nyelv)
-  const szajCs = new THREE.Group(); szajCs.position.set(0, -0.36, 1.2); fej.add(szajCs);
+  const szajCs = new THREE.Group(); szajCs.position.set(0, -0.27, 1.15); szajCs.scale.set(0.82, 0.8, 1); szajCs.rotation.x = -0.25; fej.add(szajCs);
   const mosoly = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.036, 10, 28, Math.PI), anyag("#16233a", { clearcoat: 0.4 })); mosoly.rotation.z = Math.PI; szajCs.add(mosoly); D.mosoly = mosoly;
   const szaj = new THREE.Group(); szajCs.add(szaj); D.szaj = szaj;
   szaj.add(new THREE.Mesh(new THREE.CircleGeometry(0.29, 28, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: "#4a1220" })));
@@ -168,7 +174,55 @@ export function epitDino(anyag) {
   D.pottyok = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08 + i * 0.025, 14, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" })); m.position.set(1.2 + i * 0.22, 3.25 + i * 0.18, 0.2); m.visible = false; g.add(m); return m; });
   D.konnyek = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), anyag("#7fd0ff", { roughness: 0.05 })); D.konnyek.scale.set(0.8, 1.2, 0.8); D.konnyek.visible = false; fej.add(D.konnyek);
   D.hatar = { hL: V(...P.idle.hL), hR: V(...P.idle.hR) };
+  // a Blender-modell darabjai ezeket az egyszerű formákat váltják le (fej+pofa+tüskék+pofi, törzs+has+hátlemezek, farok, lábak)
+  const csere = (cs, szuro) => cs.children.filter((m) => m.isMesh && szuro(m));
+  const fejRegi = csere(fej, (m) => m === koponya || m === orr || (m.material === narancs && m.geometry.type === "ConeGeometry") || (m.material.isMeshBasicMaterial && m.material.opacity === 0.7));
+  const torzsRegi = csere(torzs, (m) => m === test || m === hasMesh || (m.material === narancs && m.geometry.type === "ConeGeometry"));
+  g.updateMatrixWorld(true);
+  const nyug = (cs) => g.matrixWorld.clone().invert().multiply(cs.matrixWorld).invert();
+  betoltModell(D, { Fej: [fej, fejRegi, nyug(fej)], Torzs: [torzs, torzsRegi, nyug(torzs)], Farok: [farok, farok.children.slice(), nyug(farok)], LabB: [D.lab[0], D.lab[0].children.slice(), nyug(D.lab[0])], LabJ: [D.lab[1], D.lab[1].children.slice(), nyug(D.lab[1])] }, barsony("#ffffff", { vertexColors: true }));
   return D;
+}
+
+// Bársonyos „szőr”-hatás: a felület normálisát a tárgy saját koordinátáiban számolt finom zaj borzolja (nem úszik mozgás közben)
+function szorHatas(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSzorP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSzorP = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vSzorP;
+float szorHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float szorZaj(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(szorHash(i), szorHash(i + vec3(1,0,0)), f.x), mix(szorHash(i + vec3(0,1,0)), szorHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(szorHash(i + vec3(0,0,1)), szorHash(i + vec3(1,0,1)), f.x), mix(szorHash(i + vec3(0,1,1)), szorHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+{ vec3 q = vSzorP * 90.0; vec3 d = vec3(szorZaj(q) - 0.5, szorZaj(q + 17.3) - 0.5, szorZaj(q + 41.7) - 0.5);
+  normal = normalize(normal + d * 0.38); diffuseColor.rgb *= 0.94 + 0.12 * szorZaj(q * 1.7); }`);
+  };
+  m.customProgramCacheKey = () => "szor";
+  return m;
+}
+
+// Rexi testének Blender-modellje (/rexi.glb, ~120 KB, meshopt-tömörítve). A darabok világkoordinátában vannak, ezért a csoport nyugalmi helyére számoljuk át.
+function betoltModell(D, terkep, anyag) {
+  const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+  l.load("/rexi.glb?v=1", (gltf) => {
+    gltf.scene.updateMatrixWorld(true);
+    for (const [nev, [cs, regi, nyug]] of Object.entries(terkep)) {
+      const o = gltf.scene.getObjectByName(nev); let m = null; o && o.traverse((x) => { if (x.isMesh && !m) m = x; });
+      if (!m) continue;
+      const geo = new THREE.BufferGeometry(); geo.setIndex(m.geometry.index);
+      for (const [an, at] of Object.entries(m.geometry.attributes)) {   // a tömörített (egész számos) adatot lebegőpontosra bontjuk
+        const t = new Float32Array(at.count * at.itemSize);
+        for (let i = 0; i < at.count; i++) for (let j = 0; j < at.itemSize; j++) t[i * at.itemSize + j] = at.getComponent(i, j);
+        geo.setAttribute(an, new THREE.BufferAttribute(t, at.itemSize));
+      }
+      geo.applyMatrix4(m.matrixWorld); geo.computeVertexNormals();   // világ (a modell a talajon áll, mint a dínó)
+      geo.applyMatrix4(nyug);   // a csoport nyugalmi helyzetének inverze (a betöltéskor már mozoghat)
+      const uj = new THREE.Mesh(geo, anyag); cs.add(uj);
+      for (const r of regi) r.visible = false;
+    }
+    D.modell = true;
+  }, undefined, (e) => console.warn("Rexi-modell nem töltődött be, marad az egyszerű forma:", e));
 }
 
 function karBeallit(k, vall, cel) {
@@ -206,21 +260,22 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   else if (a === "szalutal") { cel.hR[0] += Math.sin(t * 9) * 0.04 * Math.max(0, 1 - t / 0.5); }
   else if (a === "csodalkozik") { nyom = -0.12 * Math.max(0, 1 - t / 0.35); ugras = 0.05 * Math.max(0, 1 - t / 0.25); cel.szem = 1.28 + Math.sin(ossz * 14) * 0.03; }   // a szeme végigfut a soron
   // --- új mozgáscsomagok: időfüggő mozgás (ringás, tánc, grimasz, érzelmek) és a tétlen állapot apró, véletlenszerű mozdulatai
-  let labEmel = 0, kacs = 0, kereszt = 0, szivek = 0, hegy = 0;
+  let labEmel = 0, kacs = 0, kereszt = 0, szivek = 0, hegy = 0, szemFel = 0;
   const hegyezMozg = (u, f) => { hegy = f; cel.hL = [-0.28, 0.5, 1.0]; cel.hR = [0.3, 0.5 + Math.sin(u * 13) * 0.12, 1.0]; cel.fRx = 0.3 * f; cel.szem = 0.62; cel.mosoly = 0.3; cel.nyit = 0; roll += Math.sin(u * 13) * 0.012; fy += Math.sin(u * 1.4) * 0.3; };
   if (a !== "idle") p.mikro = null;
   if (a === "idle") {
     const w = Math.sin(ossz * 1.1); roll += w * 0.025; gx += w * 0.04; labEmel = w * 0.025;   // lassú súlypont-áthelyezés
     if (p.mikroIdo === undefined) p.mikroIdo = 3 + Math.random() * 3;
-    if (!p.mikro) { p.mikroIdo -= dt; if (p.mikroIdo <= 0) p.mikro = { n: ["korbenez", "szemuveg", "kuncog", "nyujtozik", "billeg", "farokcsapkod", "hegyez", "hegyez"][Math.random() * 8 | 0], t0: ossz }; }
+    if (!p.mikro) { p.mikroIdo -= dt; if (p.mikroIdo <= 0) p.mikro = { n: ["korbenez", "szemuveg", "kuncog", "nyujtozik", "billeg", "farokcsapkod", "hegyez", "hegyez", "szemuvegfel"][Math.random() * 9 | 0], t0: ossz }; }
     if (p.mikro) {
-      const m = p.mikro, u = ossz - m.t0, hossz = { korbenez: 2.8, szemuveg: 1.9, kuncog: 1.6, nyujtozik: 2.4, billeg: 2.6, farokcsapkod: 1.6, hegyez: 5.2 }[m.n], f = Math.sin(Math.PI * Math.min(1, u / hossz));
+      const m = p.mikro, u = ossz - m.t0, hossz = { korbenez: 2.8, szemuveg: 1.9, kuncog: 1.6, nyujtozik: 2.4, billeg: 2.6, farokcsapkod: 1.6, hegyez: 5.2, szemuvegfel: 4.2 }[m.n], f = Math.sin(Math.PI * Math.min(1, u / hossz));
       if (m.n === "korbenez") { fy += Math.sin(u * 2.3) * 0.5 * f; cel.nx = Math.sin(u * 2.3) * 0.9 * f; }
       else if (m.n === "szemuveg") { cel.hR = [0.45 + Math.sin(u * 11) * 0.02, 1.42, 1.0].map((v, i) => sima(P.idle.hR[i], v, f)); cel.mosoly = 0.6; }
       else if (m.n === "kuncog") { roll += Math.sin(u * 28) * 0.035 * f; cel.fRz += Math.sin(u * 28) * 0.03 * f; cel.szem = 0.55; cel.mosoly = 1; cel.nyit = 0.2 * f; }
       else if (m.n === "nyujtozik") { for (const kk of ["hL", "hR"]) cel[kk] = P.nyujtozik[kk].map((v, i) => sima(P.idle[kk][i], v, f)); cel.szem = sima(1, 0.35, f); cel.nyit = f; cel.fRx = -0.3 * f; }
       else if (m.n === "billeg") { roll += Math.sin(u * 4.2) * 0.06 * f; gx += Math.sin(u * 4.2) * 0.07 * f; labEmel = Math.sin(u * 4.2) * 0.07 * f; cel.mosoly = 1; }
       else if (m.n === "hegyez") hegyezMozg(u, f);
+      else if (m.n === "szemuvegfel") { const e = Math.min(1, u / 0.7) * Math.min(1, Math.max(0, (hossz - u) / 0.7)); szemFel = e; const kez = u < 1.0 || u > hossz - 1.0 ? 1 : 0; cel.hR = [0.45, 1.42, 1.0].map((v, i) => sima(P.idle.hR[i], v, kez)); cel.szem = 1.12; cel.mosoly = 1; cel.nyit = 0.15 * e; }
       else if (m.n === "farokcsapkod") { cel.farok = 3.6; fy += Math.sin(u * 5) * 0.12 * f; }
       if (u > hossz) { p.mikro = null; p.mikroIdo = 4 + Math.random() * 6; }
     }
@@ -267,7 +322,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   if (kacs) D.szem[1].csoport.scale.y = 0.06;
   if (kereszt) { D.szem[0].pup.position.set(0.075, 0.0, 0.09); D.szem[1].pup.position.set(-0.075, 0.0, 0.09); }
   D.szivek.forEach((sp, i) => { sp.visible = !!szivek; if (szivek) { const u = (ossz * 0.55 + i / 3) % 1; sp.position.set((i - 1) * 0.55 + Math.sin(ossz * 2 + i) * 0.12, 2.5 + u * 1.3, 0.9); sp.scale.setScalar(0.3 + 0.12 * Math.sin(Math.PI * u)); sp.material.opacity = 1 - u * u; } });
-  D.szemoldok.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.y = 0.92 + Q.sy + (a === "gondol" && s === -1 ? 0.08 : 0); b.rotation.z = Math.PI / 2 + (s === -1 ? 1 : -1) * Q.ssz; });
+  D.szemoldok.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.y = 0.86 + Q.sy + (a === "gondol" && s === -1 ? 0.08 : 0); b.rotation.z = Math.PI / 2 + (s === -1 ? 1 : -1) * Q.ssz; });
   D.mosoly.scale.y = Q.mosoly; D.mosoly.position.y = Q.mosoly < 0 ? -0.12 : 0; D.mosoly.visible = Q.nyit < 0.2;
   D.szaj.scale.y = Math.max(0.001, Q.nyit); D.szaj.visible = Q.nyit > 0.04;
   // karok + könyv
@@ -288,6 +343,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   p.dHegy = sima(p.dHegy || 0, hegy, k * 1.2);
   D.ceruza.position.set(1.0 - 0.55 * p.dHegy, 0.62 - 1.0 * p.dHegy, 0.95 * p.dHegy);
   D.ceruza.rotation.set(0.1 * (1 - p.dHegy), 0, -0.55 + Math.sin(ossz * (a === "olvas" ? 9 : 1.3)) * (a === "olvas" ? 0.07 : 0.03) + p.dHegy * (-0.9 + Math.sin(ossz * 13) * 0.08));
+  p.dSzf = sima(p.dSzf || 0, szemFel, k * 0.8); D.szemuveg.position.set(0, p.dSzf * 0.5, -p.dSzf * 0.24); D.szemuveg.rotation.x = -p.dSzf * 0.5;
   D.szalag.rotation.z = Math.sin(ossz * 2.1) * 0.08; D.szalag.scale.y = 1 + 0.08 * Math.sin(ossz * 3);
   D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45;
 }

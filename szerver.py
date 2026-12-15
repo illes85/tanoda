@@ -2275,6 +2275,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 tipusok = {".json": "application/manifest+json", ".svg": "image/svg+xml", ".js": "text/javascript"}
                 f = WEB / u.path[1:]
                 return self.kuld(f.read_bytes(), tipus=tipusok[f.suffix] + "; charset=utf-8")
+            if u.path == "/rexi.glb":   # Rexi bársonyos 3D-teste (Blender-modell, maskot/rexi_blender.py)
+                return self.kuld((WEB / "rexi.glb").read_bytes(), tipus="model/gltf-binary", gyorsitotar=True)
             if u.path == "/admin":
                 k = parse_qs(u.query).get("k", [""])[0]
                 if not hmac.compare_digest(k, admin_token()):

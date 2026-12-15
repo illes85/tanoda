@@ -1,4 +1,5 @@
-# Rexi új, bársonyos 3D-modellje Blenderben (bpy). Futtatás: python rexi_blender.py <nézetek: elol,felol,arc,hat> <méret> <minta> <kimenet.png>
+# Rexi új, bársonyos 3D-modellje Blenderben (bpy). Képek: python rexi_blender.py <elol,felol,arc,hat> <méret> <minta> <kimenet.png>
+# Webes modell: python rexi_blender.py x 10 1 <mappa>/EXPORTrexi.glb, majd: npx gltf-transform meshopt rexi.glb ../web/rexi.glb --level high
 import bpy, math, sys
 from mathutils import Vector
 ki = sys.argv[-1]
@@ -159,15 +160,15 @@ for v in (pts[0], pts[-1]):  # mosolygödröcske
     gomb("godor", v, (.03, .03, .03), szajm, 12)
 
 # ---------- narancs tüskék: fej tetején és a hátán, a régi Rexi helyén
-def tuske(p, n, r, h):
+def tuske(p, n, r, h, nev="tuske_hat"):
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r, radius2=r*.18, depth=h, location=p + n*h*.35)
-    o = bpy.context.object; o.name = "tuske"; o.scale = (1, .55, 1); iranyit(o, n); o.data.materials.append(narancs)
+    o = bpy.context.object; o.name = nev; o.scale = (1, .55, 1); iranyit(o, n); o.data.materials.append(narancs)
     m = o.modifiers.new("s", 'SUBSURF'); m.levels = 2; m.render_levels = 2; bpy.ops.object.shade_smooth()
 for (y, z, r, h) in ((-.15, 3.44, .15, .32), (.28, 3.38, .17, .36), (.62, 3.12, .15, .3)):
-    n = Vector((0, (y - fc.y)/fr.y**2, (z - fc.z)/fr.z**2)).normalized(); tuske(Vector((0, y, z - .02)), n, r, h)
+    n = Vector((0, (y - fc.y)/fr.y**2, (z - fc.z)/fr.z**2)).normalized(); tuske(Vector((0, y, z - .02)), n, r, h, "tuske_fej")
 for (y, z, r, h) in ((.62, 2.15, .2, .42), (.86, 1.7, .22, .46), (.9, 1.2, .2, .42), (.8, .75, .16, .34)):
     n = Vector((0, y, z - 1.3)).normalized(); tuske(Vector((0, y, z)), n, r, h)
-bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.13, radius2=.02, depth=.3, location=(1.33, 2.0, 1.13)); o = bpy.context.object
+bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.13, radius2=.02, depth=.3, location=(1.33, 2.0, 1.13)); o = bpy.context.object; o.name = "farokveg"
 iranyit(o, Vector((.5, .6, .5)).normalized()); o.data.materials.append(narancs); bpy.ops.object.shade_smooth()
 
 # ---------- szemüveg (levehető, külön tárgy)
@@ -209,13 +210,13 @@ ceruza.location = (1.0, .05, 3.0); ceruza.rotation_euler = (math.radians(-10), m
 
 # ---------- iskolatáska a hátán (piros, sárga zsebbel), pántok elöl
 taska = bsdf("taska", srgb("#d63a3a"), .55, sheen=.3); sarga = bsdf("taskazseb", srgb("#ffc93d"), .5)
-bpy.ops.mesh.primitive_cube_add(location=(0, .86, 1.45)); t = bpy.context.object; t.scale = (.6, .26, .62)
+bpy.ops.mesh.primitive_cube_add(location=(0, .86, 1.45)); t = bpy.context.object; t.name = "taska"; t.scale = (.6, .26, .62)
 m = t.modifiers.new("b", 'BEVEL'); m.width = .18; m.segments = 6; t.data.materials.append(taska); bpy.ops.object.shade_smooth()
-bpy.ops.mesh.primitive_cube_add(location=(0, 1.13, 1.25)); t2 = bpy.context.object; t2.scale = (.42, .08, .3)
+bpy.ops.mesh.primitive_cube_add(location=(0, 1.13, 1.25)); t2 = bpy.context.object; t2.name = "taskazseb"; t2.scale = (.42, .08, .3)
 m = t2.modifiers.new("b", 'BEVEL'); m.width = .08; m.segments = 5; t2.data.materials.append(sarga); bpy.ops.object.shade_smooth()
 for s in (-1, 1):
     bpy.ops.mesh.primitive_torus_add(major_radius=.62, minor_radius=.045, major_segments=64, minor_segments=12, location=(s*.5, .05, 1.62), rotation=(0, math.pi/2, 0))
-    p = bpy.context.object; p.scale = (1, 1.42, 1.0); p.data.materials.append(taska); bpy.ops.object.shade_smooth()
+    p = bpy.context.object; p.name = "pant"; p.scale = (1, 1.42, 1.0); p.data.materials.append(taska); bpy.ops.object.shade_smooth()
     p.rotation_euler = (0, math.pi/2, s*-.12)
 
 # ---------- bunda: rövid, sűrű, puha szőr a zöld részeken (a szem/száj körül nincs)
@@ -244,6 +245,45 @@ def szemkorul(p):
         w = min(w, lepcso(((p - c).length - r)/.08))
     for q in pts_szaj: w = min(w, lepcso(((p - q).length - .03)/.05))
     return w
+
+if "EXPORT" in sys.argv[-1]:
+    def szin_attr(o, fn):
+        me = o.data; a = me.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
+        for v in me.vertices: a.data[v.index].color = fn(o.matrix_world @ v.co)
+        me.color_attributes.active_color = a
+    def kever(c1, c2, f): return tuple(c1[i]*(1-f) + c2[i]*f for i in range(3)) + (1,)
+    def mesh_le(o):
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        if o.type != 'MESH': bpy.ops.object.convert(target='MESH')
+        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        o.vertex_groups.clear(); return bpy.context.object
+    def resz(nev, fo, tagok, cel_tri):
+        fo = mesh_le(fo); szin_attr(fo, tagok[0])
+        for (o, fn) in tagok[1:]:
+            o = mesh_le(o); szin_attr(o, fn)
+        bpy.ops.object.select_all(action='DESELECT')
+        objs = [fo] + [bpy.data.objects[o.name] for o, fn in tagok[1:]]
+        for o in objs: o.select_set(True)
+        bpy.context.view_layer.objects.active = fo; bpy.ops.object.join(); o = bpy.context.object; o.name = nev
+        n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        if n > cel_tri:
+            m = o.modifiers.new("d", 'DECIMATE'); m.ratio = cel_tri/n; bpy.ops.object.modifier_apply(modifier="d")
+        o.data.materials.clear(); o.data.materials.append(bor); bpy.ops.object.shade_smooth()
+        print("RESZ", nev, sum(len(p.vertices) - 2 for p in o.data.polygons)); return o
+    allando = lambda c: (lambda p: c)
+    T = [lambda p: kever(ZOLD, KREM, has_s(p))]
+    resz("Torzs", torzs, T + [(o, allando(NAR)) for o in sc.objects if o.name.startswith("tuske_hat")] + [(sc.objects["taska"], allando(srgb("#d63a3a"))), (sc.objects["taskazseb"], allando(srgb("#ffc93d")))] + [(o, allando(srgb("#d63a3a"))) for o in sc.objects if o.name.startswith("pant")], 9000)
+    resz("Fej", fej, [lambda p: kever(ZOLD, PINK, .7*pofi(p))] + [(o, allando(NAR)) for o in sc.objects if o.name.startswith("tuske_fej")], 8000)
+    resz("Farok", farok, [allando(ZOLD), (sc.objects["farokveg"], allando(NAR))], 2500)
+    LS = tuple(x*.62 for x in ZOLD[:3]) + (1,)
+    for lb, sgn in ((labak[0], -1), (labak[1], 1)):
+        nev = lb.name
+        resz(nev, lb, [allando(LS)] + [(o, allando(KREM)) for o in sc.objects if o.name.startswith("karom") and (o.location.x * sgn > 0 or (o.type == 'MESH' and sum((o.matrix_world @ v.co).x for v in o.data.vertices[:3]) * sgn > 0))], 2200)
+    bpy.ops.object.select_all(action='DESELECT')
+    for n in ("Torzs", "Fej", "Farok", "LabB", "LabJ"): sc.objects[n].select_set(True)
+    bpy.ops.export_scene.gltf(filepath=sys.argv[-1].replace("EXPORT", ""), export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_normals=True, export_texcoords=False, export_materials='NONE')
+    sys.exit(0)
 pink_szor = bunda("pink_szor", tuple(a*.6 + b*.4 for a, b in zip(PINK, ZOLD)))
 szor(fej, bor, hossz=.034, suly=lambda p: szemkorul(p)*(1 - pofi(p)))
 szor(fej, pink_szor, hossz=.034, suly=lambda p: szemkorul(p)*pofi(p))
