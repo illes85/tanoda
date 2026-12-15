@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { epitDino, dinoFrissit } from "./dino.js";
 
-const MERET = 360;           // a renderelt kép oldala (px)
+const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
 const KEPKOCKA_MS = 1000 / 30;
 let R = null, scene, camera, lapi, dino, resz, arnyek, gondolPontok, konnyek, kesz = false;
 const peldanyok = new Set();
@@ -107,11 +107,12 @@ function inicializal() {
   const vaszon = document.createElement("canvas");
   R = new THREE.WebGLRenderer({ canvas: vaszon, alpha: true, antialias: true, premultipliedAlpha: true });
   R.setPixelRatio(1); R.setSize(MERET, MERET, false); R.setClearColor(0x000000, 0);
-  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.88;
+  R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 0.95;   // a semleges tónus nem fakítja ki a zöldet
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
   camera = new THREE.PerspectiveCamera(27, 1, 0.1, 50); camera.position.set(0.1, 2.0, 8.2); camera.lookAt(0, 1.58, 0);
-  const kulcs = new THREE.DirectionalLight("#fff1dd", 2.3); kulcs.position.set(-3.5, 6, 5); scene.add(kulcs);
+  const kulcs = new THREE.DirectionalLight("#fff1dd", 2.1); kulcs.position.set(-3.5, 6, 5); scene.add(kulcs);
+  scene.add(new THREE.HemisphereLight("#f4fbff", "#c9b89a", 0.55));   // lágy égbolt/talaj kitöltő fény: puhább árnyékok
   const tolto = new THREE.DirectionalLight("#bcd6ff", 0.7); tolto.position.set(4, 2, 4); scene.add(tolto);
   const pereme = new THREE.DirectionalLight("#9affc4", 1.6); pereme.position.set(3, 4, -5); scene.add(pereme);
   const m = epit(); lapi = m.g; resz = m.resz; scene.add(lapi);

@@ -52,10 +52,21 @@ P.hegyez = ujP("idle", { mosoly: 0.3, szem: 0.62, farok: 0.8 });
 P.kuncog = ujP("idle", { mosoly: 1, szem: 0.5, nyit: 0.25, farok: 1.8 });
 export const DINO_ALLAPOTOK = Object.keys(P);
 
+// Rexi színváltozatai: bunda, sötétebb (láb) és a szemhéj színe; a Blender-test a /rexi_<név>.glb-ből jön
+export const REXI_SZINEK = {
+  elenk:   { bor: "#14b36b", sotet: "#0c7a48", hej: "#109a5b", feny: "#8ff0be" },
+  smaragd: { bor: "#17995a", sotet: "#0e6a3d", hej: "#13834d", feny: "#7fe0ae" },
+  oliva:   { bor: "#86b83c", sotet: "#5a7f26", hej: "#729e33", feny: "#d4f08f" },
+  menta:   { bor: "#4fd69c", sotet: "#2f9a6c", hej: "#3cae7c", feny: "#bff5da" },
+};
+export const rexiSzin = () => (REXI_SZINEK[document.documentElement.dataset.rexiszin] ? document.documentElement.dataset.rexiszin : "elenk");
+
 export function epitDino(anyag) {
+  const SZ = REXI_SZINEK[rexiSzin()];
   const g = new THREE.Group();
-  const barsony = (szin, o = {}) => szorHatas(anyag(szin, { roughness: 0.86, clearcoat: 0, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color("#c9f0dc"), ...o }));
-  const bor = barsony("#4fd69c"), borSotet = barsony("#2f9a6c"), has = barsony("#fff0c4", { sheenColor: new THREE.Color("#fffbe8") });
+  // bársony: matt alap + a fény felé eső peremen a bunda világosabb árnyalata (nem fehér, hogy a szín telt maradjon)
+  const barsony = (szin, o = {}) => szorHatas(anyag(szin, { roughness: 0.72, clearcoat: 0, sheen: 0.55, sheenRoughness: 0.38, sheenColor: new THREE.Color(SZ.feny), ...o }));
+  const bor = barsony(SZ.bor), borSotet = barsony(SZ.sotet), has = barsony("#fff0c4", { sheenColor: new THREE.Color("#fff6d8") });
   const narancs = anyag("#ff8a1f"), feher = anyag("#ffffff", { roughness: 0.12, clearcoat: 1 }), tinta = anyag("#16233a", { roughness: 0.15, clearcoat: 1 });
   const keret = anyag("#33406b", { roughness: 0.25, metalness: 0.25 });
   const D = { g, kar: [], lab: [], szem: [], szemoldok: [], regi: [] };
@@ -95,9 +106,9 @@ export function epitDino(anyag) {
     const cs = new THREE.Group(); cs.position.set(s * 0.45, 0.3, 0.8);
     const fe = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 24), feher); fe.scale.set(1.05, 1.15, 0.5); cs.add(fe);
     const pup = new THREE.Group(); pup.position.z = 0.09; cs.add(pup);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18), anyag("#6b3d1c", { roughness: 0.25, clearcoat: 1 })); iris.scale.set(1, 1.05, 0.5); pup.add(iris);
-    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), tinta); pu.scale.set(1, 1.05, 0.5); pu.position.z = 0.035; pup.add(pu);
-    const hej = new THREE.Mesh(new THREE.SphereGeometry(0.345, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.2), barsony("#3cae7c")); hej.scale.set(1.05, 1.15, 0.56); hej.rotation.x = 0.12; cs.add(hej);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.225, 24, 18), anyag("#6b3d1c", { roughness: 0.25, clearcoat: 1 })); iris.scale.set(1, 1.05, 0.5); pup.add(iris);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), tinta); pu.scale.set(1, 1.05, 0.5); pu.position.z = 0.035; pup.add(pu);
+    const hej = new THREE.Mesh(new THREE.SphereGeometry(0.345, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.15), barsony(SZ.hej)); hej.scale.set(1.05, 1.15, 0.56); hej.rotation.x = 0.05; cs.add(hej);
     const k = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k.position.set(0.075, 0.085, 0.08); pup.add(k);
     const k2 = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k2.position.set(-0.06, -0.05, 0.075); pup.add(k2);
     fej.add(cs); D.szem.push({ csoport: cs, pup });
@@ -195,8 +206,8 @@ float szorZaj(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 
   return mix(mix(mix(szorHash(i), szorHash(i + vec3(1,0,0)), f.x), mix(szorHash(i + vec3(0,1,0)), szorHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(szorHash(i + vec3(0,0,1)), szorHash(i + vec3(1,0,1)), f.x), mix(szorHash(i + vec3(0,1,1)), szorHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-{ vec3 q = vSzorP * 90.0; vec3 d = vec3(szorZaj(q) - 0.5, szorZaj(q + 17.3) - 0.5, szorZaj(q + 41.7) - 0.5);
-  normal = normalize(normal + d * 0.38); diffuseColor.rgb *= 0.94 + 0.12 * szorZaj(q * 1.7); }`);
+{ vec3 q = vSzorP * 140.0; vec3 d = vec3(szorZaj(q) - 0.5, szorZaj(q + 17.3) - 0.5, szorZaj(q + 41.7) - 0.5);
+  normal = normalize(normal + d * 0.16); diffuseColor.rgb *= 0.97 + 0.06 * szorZaj(q * 0.6); }`);
   };
   m.customProgramCacheKey = () => "szor";
   return m;
@@ -205,7 +216,7 @@ float szorZaj(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 
 // Rexi testének Blender-modellje (/rexi.glb, ~120 KB, meshopt-tömörítve). A darabok világkoordinátában vannak, ezért a csoport nyugalmi helyére számoljuk át.
 function betoltModell(D, terkep, anyag) {
   const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
-  l.load("/rexi.glb?v=1", (gltf) => {
+  l.load("/rexi_" + rexiSzin() + ".glb?v=2", (gltf) => {
     gltf.scene.updateMatrixWorld(true);
     for (const [nev, [cs, regi, nyug]] of Object.entries(terkep)) {
       const o = gltf.scene.getObjectByName(nev); let m = null; o && o.traverse((x) => { if (x.isMesh && !m) m = x; });
