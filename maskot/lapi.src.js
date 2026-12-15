@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { epitDino, dinoFrissit } from "./dino.js";
+import { epitDino, dinoFrissit, rexiSzin } from "./dino.js";
 
 const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
 const KEPKOCKA_MS = 1000 / 30;
@@ -116,7 +116,7 @@ function inicializal() {
   const tolto = new THREE.DirectionalLight("#bcd6ff", 0.7); tolto.position.set(4, 2, 4); scene.add(tolto);
   const pereme = new THREE.DirectionalLight("#9affc4", 1.6); pereme.position.set(3, 4, -5); scene.add(pereme);
   const m = epit(); lapi = m.g; resz = m.resz; scene.add(lapi);
-  dino = epitDino(anyag); scene.add(dino.g);
+  dino = epitDino(anyag); dinoSzin = rexiSzin(); scene.add(dino.g);
   kesz = true;
 }
 
@@ -205,7 +205,10 @@ function masol(p, rect) {
 
 // a kabala fajtája az oldal beállításából jön: <html data-kabala="dino|lapi"> (alap: dínó)
 const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.45, 9.9], [0, 2.05, 0]] };
+let dinoSzin = "";
 function kepkocka(p, ido, dt) {
+  // ha a felhasználó másik Rexi-színt választott, a dínót az új színnel újraépítjük
+  if (kesz && dinoSzin !== rexiSzin()) { scene.remove(dino.g); dino = epitDino(anyag); dinoSzin = rexiSzin(); scene.add(dino.g); }
   const tipus = document.documentElement.dataset.kabala === "lapi" ? "lapi" : "dino";
   lapi.visible = tipus === "lapi"; dino.g.visible = tipus === "dino";
   const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); camera.lookAt(...nez);
