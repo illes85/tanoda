@@ -50,3 +50,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Terv:** felhős beszédgenerátor (OpenAI `gpt-4o-mini-tts`, kb. 1,5 cent/perc; stílusutasítással kérhető a „cuki rajzfilm-dínó"). Rexi mondatai fixek (~40), ezért egyszer legyártjuk, és fájlként tesszük az appba (nincs folyamatos költség). A leckefelolvasás marad a Piper. Tartalék: ElevenLabs (kb. 5–6 $/hó Starter, az ingyenes csomag nem kereskedelmi).
 - **Kész:** `rexi_openai.py` (8 stílus × 3 mondat, mintaoldal HTML-ben). Kulcs nélkül nem fut.
 - **Teendő (Illés):** OpenAI API-fiók + pár dollár; szólni → a kulcsot a biztonságos beviteli ablakban (`request_credential`, `api.openai.com`) adja meg. Ezután: mintaoldal → választás → a végleges mondatok legyártása `web/rexi/` fájlokba → a `Rexi.mond` ezeket játssza → hangeffektek (nevetés, jingle) igény szerint.
+
+### 8/a. Hang-szintek döntése (2026-12-16, Illés)
+- **Nem használunk edge-tts-t** (ismert Microsoft-hangok, nem hivatalos hozzáférés, eladható termékben kockázatos).
+- **OpenAI beszédgenerátor** = próba: (1) Rexi hangja, (2) az adatbázisban **előre eltárolt (katalógus) kurzusok** hangja, ha jó a minőség.
+- **Spontán (egyedi, AI-generált) leckék** felolvasása OpenAI-hanggal csak **pro előfizetős** felhasználónak; a többieknek marad a Piper/Kokoro (ingyenes, helyi).
+- Következő lépés: OpenAI-fiók + kulcs (request_credential, host api.openai.com) → `rexi_openai.py` minták → magyar kurzushang-minták (stílussal), meghallgatás és értékelés.
