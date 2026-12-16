@@ -56,3 +56,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **OpenAI beszédgenerátor** = próba: (1) Rexi hangja, (2) az adatbázisban **előre eltárolt (katalógus) kurzusok** hangja, ha jó a minőség.
 - **Spontán (egyedi, AI-generált) leckék** felolvasása OpenAI-hanggal csak **pro előfizetős** felhasználónak; a többieknek marad a Piper/Kokoro (ingyenes, helyi).
 - Következő lépés: OpenAI-fiók + kulcs (request_credential, host api.openai.com) → `rexi_openai.py` minták → magyar kurzushang-minták (stílussal), meghallgatás és értékelés.
+
+### 8/b. Csomagok és keretek – terv (2026-12-16, Illés)
+- **Két tartalomfajta külön kezelve:** (1) **előre berakott (katalógus) leckék**: a lecke és a hang előre legyártva, olcsó → ingyenes csomagban korlátlanul (vagy olyan limittel, hogy egyszerre X-et végezhet, nem túl keveset); (2) **spontán, AI-val helyben tervezett leckék**: költség/keret fogy → ingyenesen csak **ízelítő** mennyiség, PRO-nak **bőségesen, de nem korlátlanul**.
+- **Hang:** ingyenesen Piper; "belekóstolás" 1–2 leckében a jó minőségű (OpenAI) hangba; katalógus-leckéknél a jó minőségű hang alap. 
+- **Cél:** a csomagok és limitek nyereségesek legyenek, de a felhasználó érezze, hogy sokat kap: **WOW élmény mindkét szinten**.
+- **Módszertan (Illés észrevétele):** minden tananyagnál ugyanazok a sémák és gyakorlatok ismétlődnek. Kell: sokkal változatosabb, a tudás típusához és a témához igazított lecke- és gyakorlattípusok. Kutatás + fejlesztés tervezett.
