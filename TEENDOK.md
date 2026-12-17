@@ -62,3 +62,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Hang:** ingyenesen Piper; "belekóstolás" 1–2 leckében a jó minőségű (OpenAI) hangba; katalógus-leckéknél a jó minőségű hang alap. 
 - **Cél:** a csomagok és limitek nyereségesek legyenek, de a felhasználó érezze, hogy sokat kap: **WOW élmény mindkét szinten**.
 - **Módszertan (Illés észrevétele):** minden tananyagnál ugyanazok a sémák és gyakorlatok ismétlődnek. Kell: sokkal változatosabb, a tudás típusához és a témához igazított lecke- és gyakorlattípusok. Kutatás + fejlesztés tervezett.
+
+### 8/c. Döntések (2026-12-17, Illés kattintós válaszai)
+- Módszertan: először **kutatás és javaslat** (kész: `MODSZERTAN.md`), utána építés.
+- Lecke-mélyítés: témához igazított séma, tudásszinthez igazított nehézség, a tanuló hibáihoz igazítás, vegyes/meglepetés típusok (mind a négy).
+- **Ingyenes ízelítő:** 1 spontán (AI-val tervezett) tanfolyam, 5 lecke.
+- **Katalógus-leckék hangja:** jó minőségű (OpenAI) hang minden katalógus-leckén, ingyenesen is (előre legyártva).
