@@ -781,6 +781,9 @@ Gyakorlat-típusok (pontosan ezek a mezők):
 {{"tipus":"igazhamis","kerdes":"Egy rövid, egyértelmű állítás","helyes":true,"magyarazat":"…"}}   (gyors, időre menő kör: igaz vagy hamis; az állítás legyen 100%-ig egyértelmű, ne csapda-szőrszálhasogatás; a „helyes” true/false)
 {{"tipus":"kitolt","kerdes":"Egészítsd ki a mondatot!","mondat":"mondat pontosan egy ___ hellyel","valasz":"a hiányzó szó","lehetosegek":["a hiányzó szó","hihető rossz","hihető rossz"],"magyarazat":"…"}}   (3-4 lehetőség, a „valasz” szerepeljen közte, pontosan egy hely legyen)
 {{"tipus":"hibakereso","kerdes":"Melyik szó hibás a mondatban?","szavak":["a","mondat","szavai","egyenként"],"helyes":2,"javitas":"a helyes alak","magyarazat":"…"}}   (a mondatban PONTOSAN EGY hiba legyen, és az egy ott álló, elírt vagy rossz alakú SZÓ; SOHA ne hiányzó szó legyen a hiba (az ilyet kitolt-tal kérdezd), és ha a mondat minden szava helyes, ne használd ezt a típust; a „helyes” a hibás szó 0-tól számolt indexe, a „javitas” a helyes alak. A hibakeresőben szereplő hibás szó jelentését a tanuló már ismerje: csak a leckében már megtanított szavakat használd)
+{{"tipus":"javit","kerdes":"Hol hibázott a megoldás?","lepesek":["1. lépés","2. lépés","3. lépés","4. lépés"],"helyes":2,"javitas":"a hibás lépés helyes változata","magyarazat":"…"}}   (HIBÁS MEGOLDÁS JAVÍTÁSA: egy feladat lépésenkénti megoldása 3-6 lépésben, PONTOSAN EGY lépés hibás – a „helyes” a hibás lépés 0-tól számolt indexe, a „javitas” annak helyes változata; a többi lépés legyen hibátlan; számolásnál, eljárásnál, nyelvtani átalakításnál, receptnél, sakkban is jó)
+{{"tipus":"szituacio","helyzet":"2-3 mondatos, hétköznapi, konkrét helyzet","kerdes":"Mit tennél?","valaszok":[{{"szoveg":"egy lehetséges döntés","kovetkezmeny":"mi történik ezután (1 mondat)"}},{{"szoveg":"…","kovetkezmeny":"…"}},{{"szoveg":"…","kovetkezmeny":"…"}}],"helyes":1,"magyarazat":"…"}}   (SZITUÁCIÓ-VÁLASZTÁS: 3-4 hihető döntés, mindegyikhez a valószerű következménye; pontosan EGY a legjobb – a „helyes” az indexe; a többinek is legyen értelme, csak rosszabb a következménye)
+{{"tipus":"kakukk","kerdes":"Melyik NEM illik a sorba?","elemek":["…","…","…","…"],"helyes":3,"szempont":"mi a közös a többiben (1 rövid mondat)","magyarazat":"…"}}   (KAKUKKTOJÁS: 4-5 rövid elem, PONTOSAN EGY lóg ki egy egyértelmű szempont szerint – a „helyes” az indexe; ne legyen vitatható, hogy melyik)
 {hallgat}
 {abra_leiras}
 {miniapp_leiras}
@@ -1654,7 +1657,7 @@ def minoseg_naplo(c: dict, l: dict, elvetett: int, lektor_hibak: list, maradt: i
 
 
 LEKTOR_PROMPT = """Te egy szigorú szaklektor és tesztfeladat-ellenőr vagy. Alább egy tanulóapp kész leckéje (JSON). Keresd meg a TÉNYBELI és LOGIKAI hibákat:
-- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba (minden szó helyes), több hiba van, a hiba egy HIÁNYZÓ szó (nem egy ott álló rossz szó), a leckében még meg nem tanított szó a hibás, vagy a „helyes” index/„javitas” téves;
+- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba (minden szó helyes), javit: nem pontosan EGY lépés hibás, vagy a „javitas” is hibás; szituacio: több döntés is egyformán jó, vagy a következmény nem valószerű; kakukk: több elem is kilóghat, vagy vitatható; több hiba van, a hiba egy HIÁNYZÓ szó (nem egy ott álló rossz szó), a leckében még meg nem tanított szó a hibás, vagy a „helyes” index/„javitas” téves;
 - a teszt „helyes” indexe nem a valóban helyes válaszra mutat, vagy a helyes válasz hiányzik a lehetőségek közül, vagy több válasz is helyes;
 - a kérdés, az ábra, a magyarázat vagy a bevezető ellentmond egymásnak vagy a valóságnak (téves tény, téves szabály, rossz szám);
 - az ábra nem azt mutatja, amit a szöveg állít; a párosítás nem egyértelmű; az „ird” válasz nem az egyetlen helyes;
@@ -1739,7 +1742,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
             tema=l.get("tema", ""), kulcs=", ".join(l.get("kulcsfogalmak", [])) or "-",
             elozo="; ".join(x["cim"] for x in ls[max(0, idx - 4):idx]) or "ez az első lecke",
             gyenge="; ".join(gyenge_kartyak(c)) or "még nincs", perc=c["perc"], db=db, nyelvi=nyelvi, recept=modszer.recept_szoveg(c, idx, db, en, bool(gyenge_kartyak(c))), hallgat=hallgat, abra_leiras=ABRA_LEIRAS, miniapp_leiras=MINIAPP_LEIRAS, tanulsagok=tanulsag_szoveg(c)), MODELL, "low", timeout=420)
-        gy = [g for g in adat.get("gyakorlatok", []) if isinstance(g, dict) and g.get("tipus") in ("teszt", "ird", "parosit", "rendez", "hallgat", "mondd", "tabla", "igazhamis", "kitolt", "hibakereso")]
+        gy = [g for g in adat.get("gyakorlatok", []) if isinstance(g, dict) and g.get("tipus") in ("teszt", "ird", "parosit", "rendez", "hallgat", "mondd", "tabla", "igazhamis", "kitolt", "hibakereso", "javit", "szituacio", "kakukk")]
         nyers = len(gy)
         gy = [g for g in gy if jo_gyakorlat(g, en)]
         for g in gy:  # a gyakorlatok ábrái: csak az ellenőrzött marad
@@ -1832,6 +1835,18 @@ def jo_gyakorlat(g: dict, en: bool) -> bool:
         if t == "hibakereso":
             sz = [str(x).strip() for x in g["szavak"]]
             return 3 <= len(sz) <= 14 and all(sz) and 0 <= int(g["helyes"]) < len(sz) and bool(str(g["javitas"]).strip()) and str(g["javitas"]).strip().lower() != sz[int(g["helyes"])].lower()
+        if t == "javit":
+            lp = [str(x).strip() for x in g["lepesek"]]
+            h = int(g["helyes"])
+            return 3 <= len(lp) <= 7 and all(lp) and len(set(lp)) == len(lp) and 0 <= h < len(lp) and bool(str(g["javitas"]).strip()) \
+                and str(g["javitas"]).strip().lower() != lp[h].lower() and bool(str(g["kerdes"]).strip())
+        if t == "szituacio":
+            v = g["valaszok"]
+            ok = 3 <= len(v) <= 4 and all(isinstance(x, dict) and str(x.get("szoveg", "")).strip() and str(x.get("kovetkezmeny", "")).strip() for x in v)
+            return ok and len({str(x["szoveg"]).strip().lower() for x in v}) == len(v) and 0 <= int(g["helyes"]) < len(v) and bool(str(g["helyzet"]).strip())
+        if t == "kakukk":
+            el = [re.sub(r"\W+", " ", str(x).lower()).strip() for x in g["elemek"]]
+            return 4 <= len(el) <= 5 and all(el) and len(set(el)) == len(el) and 0 <= int(g["helyes"]) < len(el) and bool(str(g.get("szempont", "")).strip())
         if t == "parosit":
             return parosit_jo(g)
         if t == "rendez":

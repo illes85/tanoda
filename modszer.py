@@ -40,20 +40,20 @@ def szint_kod(szint: str) -> str:
 # ----------------------------------------------------------------------------------------- típuskeverék
 # az egyes tudástípusok alap-súlyai a LEGYÁRTHATÓ gyakorlat-típusokra
 SULY = {
-    "nyelv":     {"teszt": 1, "ird": 2, "parosit": 1, "rendez": 2, "kitolt": 2, "igazhamis": .5, "hibakereso": 1, "hallgat": 2, "mondd": 1.5},
-    "fogalom":   {"teszt": 2, "parosit": 2, "igazhamis": 2, "kitolt": 1, "rendez": 1, "ird": 1, "hibakereso": .5},
-    "eljaras":   {"kitolt": 2, "rendez": 2, "hibakereso": 2, "teszt": 1.5, "ird": 2, "igazhamis": .5},
-    "keszseg":   {"teszt": 2, "rendez": 2, "igazhamis": 1, "kitolt": 1, "parosit": 1, "hibakereso": 1, "ird": .5},
-    "strategia": {"teszt": 2, "rendez": 1, "igazhamis": 1, "hibakereso": 1, "kitolt": .5},
-    "onismeret": {"teszt": 3, "ird": 2, "igazhamis": 1.5, "parosit": 1, "rendez": 1, "kitolt": .5},
+    "nyelv":     {"teszt": 1, "ird": 2, "parosit": 1, "rendez": 2, "kitolt": 2, "igazhamis": .5, "hibakereso": 1, "hallgat": 2, "mondd": 1.5, "kakukk": .5},
+    "fogalom":   {"teszt": 1.5, "parosit": 2, "igazhamis": 2, "kitolt": 1, "rendez": 1, "ird": 1, "hibakereso": .5, "kakukk": 1.5, "szituacio": .5},
+    "eljaras":   {"kitolt": 2, "rendez": 2, "hibakereso": 1, "javit": 2, "teszt": 1, "ird": 2, "igazhamis": .5},
+    "keszseg":   {"teszt": 1, "szituacio": 2, "rendez": 2, "javit": 1, "igazhamis": 1, "kitolt": 1, "parosit": 1, "ird": .5},
+    "strategia": {"teszt": 1.5, "szituacio": 1.5, "javit": 1, "rendez": 1, "igazhamis": 1, "kakukk": .5},
+    "onismeret": {"teszt": 1, "szituacio": 3, "ird": 2, "igazhamis": 1.5, "parosit": 1, "kakukk": .5},
 }
 SZINT_SZORZO = {   # kezdőnek több felismerés (vezetett), haladónak több felidézés/alkalmazás
-    "kezdo":  {"parosit": 1.3, "igazhamis": 1.3, "teszt": 1.2, "ird": .6, "hibakereso": .6},
+    "kezdo":  {"parosit": 1.3, "igazhamis": 1.3, "teszt": 1.2, "kakukk": 1.2, "ird": .6, "hibakereso": .6, "javit": .7},
     "kozep":  {},
-    "halado": {"ird": 1.4, "hibakereso": 1.4, "rendez": 1.3, "kitolt": 1.2, "igazhamis": .6, "parosit": .6},
+    "halado": {"ird": 1.4, "hibakereso": 1.4, "javit": 1.4, "szituacio": 1.2, "rendez": 1.3, "kitolt": 1.2, "igazhamis": .6, "parosit": .6},
 }
 ALAK = {"teszt": "teszt", "ird": "ird", "parosit": "parosit", "rendez": "rendez", "igazhamis": "igazhamis", "kitolt": "kitolt",
-        "hibakereso": "hibakereso", "hallgat": "hallgat", "mondd": "mondd", "tabla": "tabla"}
+        "hibakereso": "hibakereso", "hallgat": "hallgat", "mondd": "mondd", "tabla": "tabla", "javit": "javit", "szituacio": "szituacio", "kakukk": "kakukk"}
 VAZ = {
     "nyelv": "Bevezető: 3-5 mintamondat jelentéssel, kiejtési/használati tippel. A gyakorlatok íve: felismerés → átalakítás/kitöltés → saját mondat. Használj valós helyzeteket (étterem, bemutatkozás…).",
     "fogalom": "Bevezető: induljon egy rövid történettel vagy ok-okozati példával, és abból jöjjön a fogalom. A gyakorlatok íve: besorolás/párosítás → összekapcsolás → igaz/hamis és mérlegelés.",
@@ -82,7 +82,7 @@ def keverek(c: dict, db: int, en: bool, sakk: bool = False) -> dict[str, int]:
         suly.pop("hallgat", None)
         suly.pop("mondd", None)
     if tip == "strategia" and sakk:
-        suly = {"tabla": 5, "teszt": 1.5, "igazhamis": 1, "hibakereso": .5}
+        suly = {"tabla": 5, "teszt": 1, "szituacio": 1, "igazhamis": 1, "javit": .5}
     sz = SZINT_SZORZO[szint_kod(c.get("szint", ""))]
     suly = {k: v * sz.get(k, 1) for k, v in suly.items()}
     return _kerekit(suly, db)
@@ -106,7 +106,7 @@ def recept_szoveg(c: dict, idx: int, db: int, en: bool, vannak_gyenge: bool) -> 
     if vannak_gyenge:
         sor.append("A gyengén ismert elemeket legalább 2 gyakorlatban hozd vissza, de MÁS fajta kérdéssel/típussal, mint ahogy korábban szerepeltek (ugyanaz a tudás, új formában).")
     if idx % 5 == 4:   # minden 5. lecke: meglepetés
-        sor.append("MEGLEPETÉS ebben a leckében: legyen benne egy váratlan, játékos gyakorlat (pl. „Melyik NEM illik a sorba?” kakukktojás-teszt, vagy egy gyors „igaz vagy hamis” kör hibás állításokkal), hogy ne legyen egyforma a lecke.")
+        sor.append("MEGLEPETÉS ebben a leckében: legyen benne egy váratlan, játékos gyakorlat (pl. egy kakukk – „Melyik NEM illik a sorba?” –, vagy egy gyors „igaz vagy hamis” kör hibás állításokkal), hogy ne legyen egyforma a lecke.")
     return "\n".join(sor)
 
 

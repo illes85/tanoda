@@ -39,6 +39,10 @@ label{display:block;margin:12px 0 5px;font-weight:700}
 .chipsor{display:flex;flex-wrap:wrap;gap:8px}
 .valaszt{background:var(--kartya2);border:2px solid var(--vonal);border-radius:12px;padding:9px 14px;font-weight:700}
 .valaszt.be{border-color:var(--zold);background:var(--be-bg)}
+.helyzet{background:var(--kartya2);border-left:4px solid var(--zold);border-radius:10px;padding:10px 12px;margin:6px 0 10px;line-height:1.45}
+.kovetkezmeny,.javitas{font-weight:400;font-size:.9rem;margin-top:6px;opacity:.9}
+.kakukkracs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kakukkracs .opcio{margin:0}
+.opcio.lepes{text-align:left}
 .modul{margin:14px 0 6px;font-weight:800}
 .lecke{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--kartya);margin:6px 0;border:1px solid var(--vonal)}
 .lecke.nyit{cursor:pointer}.lecke.nyit:hover,.lecke.nyit:focus-visible{border-color:var(--zold);outline:none}.lecke.nyit:active{transform:scale(.99)}
@@ -564,7 +568,7 @@ async function inditLecke(id,honnan){window._honnan=honnan||"cel";const r=await 
   varakozas(r.munka,"A mai leckét írom…",["Összeállítom a gyakorlatokat…","Kitalálom a jó csapdakérdéseket…","Beleszövöm, amit nehezen jegyzel meg…"],async()=>{const q=await api("/api/cel/"+id+"/lecke",{lecke:r.lecke});q.kesz?lejatszo(id,q):toast(q.hiba||"Hiba")},`cel('${id}')`)}
 /* ---------- napi hangulat: kódból igazítja a lecke hosszát, sorrendjét és tempóját (AI nélkül) ---------- */
 const HANGULATOK=[["faradt","😴","Fáradt vagyok","rövidebb, könnyebb, nyugodt tempó"],["jo","🙂","Jól vagyok","a megszokott lecke"],["lendulet","🚀","Tele vagyok lendülettel","nehezebbek előre, szoros idő, extra pont"]];
-const NEHEZ_TIP=["ird","tabla","mondd","hibakereso"],KONNYU_TIP=["teszt","igazhamis","kitolt","parosit"];
+const NEHEZ_TIP=["ird","tabla","mondd","hibakereso","javit","szituacio"],KONNYU_TIP=["teszt","igazhamis","kitolt","parosit","kakukk"];
 const itemKulcs=x=>x.t==="intro"?"i":x.t==="felidez"?"f"+x.id:"g"+x.gi;
 function hangulatMa(){try{const h=JSON.parse(localStorage.tanoda_hangulat||"null");return h&&h.nap===new Date().toDateString()?h.v:null}catch(e){return null}}
 function hangulatIgazit(L){const h=L.hangulat;if(!h||h==="jo")return;const fej=L.items.filter(x=>x.t==="intro"||x.t==="felidez"),gy=L.items.filter(x=>x.t!=="intro"&&x.t!=="felidez");
@@ -658,8 +662,8 @@ function lepes(){const it=L.items[L.i];setTimeout(()=>{hangElore(L.items[L.i+1])
   if(L.i>0){sfx.lapoz();fetch("/api/cel/"+L.id+"/folyamat",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
     body:JSON.stringify({lecke:L.idx,i:L.i,helyes:L.helyes,osszes:L.osszes,kombo:L.kombo,max_kombo:L.max_kombo,bonusz:L.bonusz,kr:L.kr,esedekes:L.esedekes,sorrend:L.items.map(itemKulcs),hangulat:L.hangulat})}).catch(()=>{})}
   if(it.t!=="intro")buborek(veletlen({felidez:["Mire emlékszel?","Ezt már láttuk!"],teszt:["Gondolkodj nyugodtan!","Melyik lehet?"],ird:["Írd le a saját szavaiddal!","Menni fog!"],parosit:["Keresd a párját!","Kezdd a könnyebbekkel!"],rendez:["Rakd sorba!","Melyik jön először?"],hallgat:["Figyelj jól!","Hallgasd meg többször is!"],mondd:["Mondd ki hangosan!","Nem baj, ha nem tökéletes!"],igazhamis:["Gyorsan, de gondolkodj!","Igaz vagy hamis?"],kitolt:["Melyik szó illik a helyére?","Töltsd ki a hiányt!"],hibakereso:["Keresd meg a hibát!","Éles szem kell hozzá!"],tabla:["Nézd meg jól a táblát!","Gondold végig a lépést!"]}[it.t]||["Menni fog!"]));
-  ({intro,felidez,teszt,ird,parosit,rendez,hallgat,mondd,tabla,igazhamis,kitolt,hibakereso})[it.t](it);
-  if(it.t==="intro"&&L.i===0)csiraA(L.hangulat==="faradt"?"nyujtozik":L.hangulat==="lendulet"?"edz":"integet",1900);else if(["ird","mondd","tabla","hibakereso"].includes(it.t)&&Math.random()<.6)kabala("nehez")}
+  ({intro,felidez,teszt,ird,parosit,rendez,hallgat,mondd,tabla,igazhamis,kitolt,hibakereso,javit,szituacio,kakukk})[it.t](it);
+  if(it.t==="intro"&&L.i===0)csiraA(L.hangulat==="faradt"?"nyujtozik":L.hangulat==="lendulet"?"edz":"integet",1900);else if(["ird","mondd","tabla","hibakereso","javit","szituacio"].includes(it.t)&&Math.random()<.6)kabala("nehez")}
 const tov=(felirat="Tovább")=>{$("#ll").innerHTML=`<button class="gomb" id="tb">${felirat}</button>`;$("#tb").onclick=()=>{adaptiv();L.i++;lepes()}};
 function pont(jo,el){L.osszes++;const _it=L.items[L.i];if(_it&&_it.gi!==undefined)(L.er=L.er||[]).push([_it.gi,_it.t,jo?1:0]);
   if(jo){L.helyes++;L.kombo++;L.max_kombo=Math.max(L.max_kombo,L.kombo);
@@ -707,6 +711,22 @@ function hibakereso(it){
   document.querySelectorAll(".szochip").forEach(b=>b.onclick=()=>{const jo=+b.dataset.i===+it.helyes;
     document.querySelectorAll(".szochip").forEach(x=>{x.disabled=true;if(+x.dataset.i===+it.helyes){x.classList.add("jo");if(!jo||true)x.title=it.javitas}});if(!jo)b.classList.add("rossz");
     pont(jo,b);visszajelzes(jo,it,`A hibás szó: <b>${esc(it.szavak[+it.helyes])}</b> → <b>${esc(it.javitas)}</b>. `)})}
+/* ---------- módszertani gyakorlatok: hibás megoldás javítása, szituáció-választás, kakukktojás ---------- */
+function javit(it){
+  $("#lt").innerHTML=`<div class="halvany">🛠️ Hibás megoldás – keresd meg a rossz lépést!</div><div class="kerdes">${esc(it.kerdes)}</div>${abraBe(it)}`+it.lepesek.map((l,i)=>`<button class="opcio lepes" data-i="${i}"><b>${i+1}.</b> ${esc(l)}</button>`).join("");
+  document.querySelectorAll(".opcio").forEach(b=>b.onclick=()=>{const jo=+b.dataset.i===+it.helyes;
+    document.querySelectorAll(".opcio").forEach(x=>{x.disabled=true;if(+x.dataset.i===+it.helyes){x.classList.add("jo");x.insertAdjacentHTML("beforeend",`<div class="javitas">✏️ Helyesen: ${esc(it.javitas)}</div>`)}});
+    if(!jo)b.classList.add("rossz");pont(jo,b);visszajelzes(jo,it,`A ${+it.helyes+1}. lépés volt hibás. `)})}
+function szituacio(it){const sorrend=it.valaszok.map((v,i)=>i).sort(()=>Math.random()-.5);
+  $("#lt").innerHTML=`<div class="halvany">🎭 Helyzet</div><div class="helyzet">${esc(it.helyzet)}</div><div class="kerdes">${esc(it.kerdes||"Mit tennél?")}</div>${abraBe(it)}`+sorrend.map(i=>`<button class="opcio" data-i="${i}">${esc(it.valaszok[i].szoveg)}</button>`).join("");
+  document.querySelectorAll(".opcio").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,jo=i===+it.helyes;
+    document.querySelectorAll(".opcio").forEach(x=>{x.disabled=true;const k=+x.dataset.i;if(k===+it.helyes)x.classList.add("jo");if(k===i||k===+it.helyes)x.insertAdjacentHTML("beforeend",`<div class="kovetkezmeny">➜ ${esc(it.valaszok[k].kovetkezmeny)}</div>`)});
+    if(!jo)b.classList.add("rossz");pont(jo,b);visszajelzes(jo,it)})}
+function kakukk(it){
+  $("#lt").innerHTML=`<div class="halvany">🥚 Kakukktojás</div><div class="kerdes">${esc(it.kerdes||"Melyik NEM illik a sorba?")}</div>${abraBe(it)}<div class="kakukkracs">`+it.elemek.map((e,i)=>`<button class="opcio" data-i="${i}" style="text-align:center">${esc(e)}</button>`).join("")+`</div>`;
+  document.querySelectorAll(".opcio").forEach(b=>b.onclick=()=>{const jo=+b.dataset.i===+it.helyes;
+    document.querySelectorAll(".opcio").forEach(x=>{x.disabled=true;if(+x.dataset.i===+it.helyes)x.classList.add("jo")});if(!jo)b.classList.add("rossz");
+    pont(jo,b);visszajelzes(jo,it,`A kakukktojás: <b>${esc(it.elemek[+it.helyes])}</b>. ${it.szempont?`Ami közös a többiben: ${esc(it.szempont)} `:""}`)})}
 function teszt(it){const sorrend=it.valaszok.map((v,i)=>i).sort(()=>Math.random()-.5);
   $("#lt").innerHTML=`<div class="kerdes">${esc(it.kerdes)}</div>${abraBe(it)}`+sorrend.map(i=>`<button class="opcio" data-i="${i}">${esc(it.valaszok[i])}</button>`).join("");
   [...document.querySelectorAll(".opcio")].forEach(b=>b.onclick=()=>{const i=+b.dataset.i,jo=i===+it.helyes;
