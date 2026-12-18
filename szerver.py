@@ -489,9 +489,51 @@ def katalogus_ok(kid: str) -> bool:
     return bool(re.fullmatch(r"[a-z0-9]{6,12}", kid or ""))
 
 
+TANTERVEK = ITT / "tantervek"
+
+
+def tanterv_olvas(kid: str) -> dict | None:
+    """Gondosan megírt tanterv a tárolóból (tantervek/*.json): csak a teszt-példányon jelenik meg a katalógusban.
+    A leckéi még nincsenek kész: felvételkor a szokásos módon (1 lecke előre, hanggal) készülnek el."""
+    if not CIMKE or not TANTERVEK.exists():
+        return None
+    for f in sorted(TANTERVEK.glob("*.json")):
+        try:
+            t = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if t.get("kid") != kid:
+            continue
+        for m in t.get("terv", {}).get("modulok", []):
+            for l in m.get("leckek", []):
+                if l.get("minifeladat"):
+                    l["tema"] = f'{l.get("tema", "")} A lecke VÉGÉN legyen ez a napi mini-feladat a valós életre (az utolsó gyakorlat egy kitöltős/írós feladat, ami ezt kéri): {l["minifeladat"]}'
+        if t.get("megjegyzes"):
+            t["terv"]["osszefoglalo"] = f'{t["terv"].get("osszefoglalo", "")} {t["megjegyzes"]}'
+        t.setdefault("leckek", {})
+        return t
+    return None
+
+
+def tanterv_kidek() -> list[str]:
+    if not CIMKE or not TANTERVEK.exists():
+        return []
+    ki = []
+    for f in sorted(TANTERVEK.glob("*.json")):
+        try:
+            k = json.loads(f.read_text(encoding="utf-8")).get("kid", "")
+        except (OSError, ValueError):
+            continue
+        if katalogus_ok(k):
+            ki.append(k)
+    return ki
+
+
 def katalogus_olvas(kid: str) -> dict | None:
     if not katalogus_ok(kid):
         return None
+    if not (KATALOGUS / f"{kid}.json").exists() and kid in tanterv_kidek():
+        return tanterv_olvas(kid)
     try:
         return json.loads((KATALOGUS / f"{kid}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -502,8 +544,10 @@ def katalogus_lista() -> list[dict]:
     """Az előre elkészített tanfolyamok rövid listája; a „felveve” jelzi, ha a profilban már megvan."""
     van = {c.get("katalogus_id") for c in cel_lista()}
     ki = []
-    for f in sorted(KATALOGUS.glob("*.json")) if KATALOGUS.exists() else []:
-        t = katalogus_olvas(f.stem)
+    kidek = [f.stem for f in sorted(KATALOGUS.glob("*.json"))] if KATALOGUS.exists() else []
+    kidek += [k for k in tanterv_kidek() if k not in kidek]
+    for kid in kidek:
+        t = katalogus_olvas(kid)
         if t:
             ki.append({"kid": t["kid"], "cim": t["cim"], "emoji": t.get("emoji", "📘"), "leiras": t.get("leiras", ""), "szint": t.get("szint", ""),
                        "perc": t.get("perc", 10), "lecke_ossz": len(leckek_lista(t)), "felveve": t["kid"] in van})
@@ -658,6 +702,8 @@ def _katalogus_felvesz(kid: str) -> str:
     slug = aktualis()
     for i in sorted(int(x) for x in leckek)[:2]:   # az első két lecke hangja a háttérben előre kész (a közös gyorsítótárból általában azonnal)
         _szal_felh(elorenderel, slug, cid, i)
+    if not leckek:   # tanterv (még nincs kész lecke): az első lecke rögtön, hanggal együtt készülni kezd
+        elore_biztosit(cid)
     return cid
 
 
