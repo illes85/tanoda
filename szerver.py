@@ -9,6 +9,7 @@ Futtatás: tanoda.service (felhasználói systemd) → http://127.0.0.1:8090
 """
 import difflib
 import hangcsomag
+import modszer
 import sakk
 import admin_dash
 import hashlib
@@ -568,6 +569,24 @@ def katalogus_modosit(kid: str, cim: str, leiras: str, emoji: str) -> None:
         (KATALOGUS / f"{kid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def valtozatossag_attekintes() -> list[dict]:
+    """Admin: minden tanuló minden tanfolyamának gyakorlat-változatossága (típus-eloszlás, különböző típusok, legnagyobb arány, 0–100 pont)."""
+    sorok = []
+    for fh in felh_lista():
+        with felhasznalo(fh["az"]):
+            for c in cel_lista():
+                if not c.get("terv"):
+                    continue
+                gy = [g for lk in c.get("leckek", {}).values() for g in lk.get("gyakorlatok", []) if isinstance(g, dict)]
+                if not gy:
+                    continue
+                v = modszer.valtozatossag(gy)
+                sorok.append({"user": fh["az"], "nev": fh["nev"], "cim": c["cim"], "tip": modszer.tudastipus(c), "szint": c.get("szint", ""),
+                              "leckek": len(c.get("leckek", {})), **v})
+    sorok.sort(key=lambda x: x["pont"])
+    return sorok
+
+
 def anyag_attekintes() -> dict:
     """Admin: minden tanuló minden tanfolyama statisztikával, és a katalógus-tételek (hányan vették fel, hogyan teljesítenek)."""
     sorok, felvettek = [], {}
@@ -749,7 +768,9 @@ Gyengén ismert elemek, amiket érdemes beleszőni: {gyenge}
 Időkeret: kb. {perc} perc → {db} gyakorlat.
 {nyelvi}
 
-Írj lényegre törő, barátságos, játékos hangvételű tartalmat. Az „bevezeto” legfeljebb 120 szó, markdown (félkövér, rövid lista), konkrét példával – ez a mini-tanítás. Utána {db} változatos gyakorlat, könnyűtől a nehezebbig, és használd a különféle típusokat (legalább 3-4 fajtát, köztük 1-2 gyors igazhamis, 1-2 kitolt vagy hibakereso, ha a témához illik); legyen közte felismerés (teszt), felidézés (ird) és alkalmazás.
+{recept}
+
+Írj lényegre törő, barátságos, játékos hangvételű tartalmat. Az „bevezeto” legfeljebb 120 szó, markdown (félkövér, rövid lista), konkrét példával – ez a mini-tanítás. Utána {db} gyakorlat, könnyűtől a nehezebbig, PONTOSAN a fenti LECKE-RECEPT szerinti típuskeverékkel (a témához és a szinthez igazítva); legyen közte felismerés, felidézés és alkalmazás.
 A hibás válaszlehetőségek legyenek hihetők. Minden gyakorlathoz írj rövid „magyarazat”-ot (miért az a helyes).
 
 Gyakorlat-típusok (pontosan ezek a mezők):
@@ -1717,7 +1738,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
             cim=c["cim"], cel=c["cel"], szint=c["szint"], modul=l["modul"], sorszam=idx + 1, ossz=len(ls), lecke_cim=l["cim"],
             tema=l.get("tema", ""), kulcs=", ".join(l.get("kulcsfogalmak", [])) or "-",
             elozo="; ".join(x["cim"] for x in ls[max(0, idx - 4):idx]) or "ez az első lecke",
-            gyenge="; ".join(gyenge_kartyak(c)) or "még nincs", perc=c["perc"], db=db, nyelvi=nyelvi, hallgat=hallgat, abra_leiras=ABRA_LEIRAS, miniapp_leiras=MINIAPP_LEIRAS, tanulsagok=tanulsag_szoveg(c)), MODELL, "low", timeout=420)
+            gyenge="; ".join(gyenge_kartyak(c)) or "még nincs", perc=c["perc"], db=db, nyelvi=nyelvi, recept=modszer.recept_szoveg(c, idx, db, en, bool(gyenge_kartyak(c))), hallgat=hallgat, abra_leiras=ABRA_LEIRAS, miniapp_leiras=MINIAPP_LEIRAS, tanulsagok=tanulsag_szoveg(c)), MODELL, "low", timeout=420)
         gy = [g for g in adat.get("gyakorlatok", []) if isinstance(g, dict) and g.get("tipus") in ("teszt", "ird", "parosit", "rendez", "hallgat", "mondd", "tabla", "igazhamis", "kitolt", "hibakereso")]
         nyers = len(gy)
         gy = [g for g in gy if jo_gyakorlat(g, en)]
@@ -1750,7 +1771,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
         raise RuntimeError("A lecke gyakorlatai használhatatlanok lettek, próbáld újra.")
     uj_lk = {"bevezeto": adat.get("bevezeto", ""), "abrak": abrak, "gyakorlatok": gy,
              "kartyak": [k for k in adat.get("kartyak", []) if k.get("elol") and k.get("hatul")][:8], "miniapp": miniapp,
-             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds")}
+             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds"), "recept": modszer.tudastipus(c)}
     if str(idx) in (cel_olvas(cid) or {}).get("leckek", {}):
         return   # közben már elkészült egy másik példány: azt tartjuk meg
     elorenderel(cid, idx, uj_lk)   # a hang mentés ELŐTT készül el: a lecke csak a hangjával együtt „kész", így tanulás közben nem kell várni
@@ -2798,7 +2819,7 @@ def admin_adatok(ora: int = 24) -> dict:
     vj, jz = visszajelzesek(), jelzesek()
     minta = admin_dash.minta_olvas(ADAT, ora)
     m24 = admin_dash.minta_olvas(ADAT, 24)
-    return {"ma": ma_s, "het_eleje": het, "admin": ADMIN_FELH, "felh": felh, "kolt": kk, "minoseg": minoseg, "gy": {"tipusok": {k: tuple(v) for k, v in tip.items()}, "gyanus": gyanus[:20]},
+    return {"valt": valtozatossag_attekintes(), "ma": ma_s, "het_eleje": het, "admin": ADMIN_FELH, "felh": felh, "kolt": kk, "minoseg": minoseg, "gy": {"tipusok": {k: tuple(v) for k, v in tip.items()}, "gyanus": gyanus[:20]},
             "tanulsag": len(olvas_g("tanulsagok.json", [])), "vissza": {"nyitott": sum(1 for x in vj if x["allapot"] in ("uj", "folyamatban")), "ossz": len(vj)},
             "jelzes": {"nyitott": sum(1 for x in jz if x["allapot"] == "uj"), "ossz": len(jz)}, "minta": minta, "elso_minta": (admin_dash.minta_olvas(ADAT, 24 * 8) or [{"t": 0}])[0]["t"], "magok": os.cpu_count() or 1,
             "rendszer": {"van": bool(m24), "cpu_atlag": sum(r["cpu"] for r in m24) / max(1, len(m24)), "cpu_csucs": max([r["cpu"] for r in m24] or [0]),

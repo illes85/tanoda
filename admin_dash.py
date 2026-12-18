@@ -2,6 +2,7 @@
 Csak standard könyvtár; az adatokat a szerver.py gyűjti (admin_adatok), ez csak kirajzolja. Minden szöveg escape-elt."""
 import html
 import json
+import modszer
 import os
 import shutil
 import threading
@@ -267,7 +268,19 @@ def minoseg(D: dict, tok: str) -> str:
     gy = "".join(f'<tr><td>{e(x["user"])}</td><td>{e(x["cim"])}<div class="kicsi">{e(x["lecke"])}</div></td><td><span class="cimke">{e(TIPUS_NEV.get(x["t"], x["t"]))}</span></td><td>{e(x["kerdes"])}</td><td class="n rossz">{x["arany"]:.0f}%</td><td class="n">{x["n"]}</td></tr>' for x in g["gyanus"]) \
         or '<tr><td colspan=6 class="kicsi">Nincs gyanús feladat (legalább 3 válasz kell, és 35% alatti találati arány).</td></tr>'
     lek = "".join(f'<details><summary>{e(x["ido"][:16])} · {e(x["tanfolyam"])} – {e(x["lecke"])}</summary><pre>{e(chr(10).join(x["lektor"]))}</pre></details>' for x in m["utolso_lektor"]) or '<div class="ures">A lektor még nem talált hibát.</div>'
-    return (f'<div class="racs">{cs}</div><div class="dupla"><div class="kart"><h2>Találati arány feladattípusonként</h2>{tip}'
+    vt = D.get("valt") or []
+    vsor = "".join(
+        f'<tr><td>{e(x["nev"])}</td><td>{e(x["cim"])}<div class="kicsi">{e(x["szint"])} · {x["leckek"]} lecke</div></td>'
+        f'<td><span class="cimke">{e(modszer.TUDASTIPUS_NEV.get(x["tip"], x["tip"]))}</span></td>'
+        f'<td>{" ".join(f"<span class=cimke>{e(TIPUS_NEV.get(t, t))} {n}</span>" for t, n in sorted(x["tipusok"].items(), key=lambda y: -y[1]))}</td>'
+        f'<td class="n">{x["kulonbozo"]}</td><td class="n">{x["max_arany"]}%</td>'
+        f'<td class="n {"rossz" if x["pont"] < 45 else ""}">{x["pont"]}</td></tr>' for x in vt) \
+        or '<tr><td colspan=7 class="kicsi">Még nincs elkészült lecke.</td></tr>'
+    valt = ('<div class="kart"><h2>Gyakorlat-változatosság tanfolyamonként</h2><table><tr><th>Tanuló</th><th>Tanfolyam</th><th>Tudástípus</th><th>Típusok (db)</th>'
+            f'<th class="n">Fajta</th><th class="n">Legnagyobb</th><th class="n">Pont</th></tr>{vsor}</table>'
+            '<p class="kicsi">A pont 0–100: minél magasabb, annál egyenletesebben kevert a típus. Alacsony (45 alatt) = egy-két típus uralja a tanfolyamot. '
+            'Az új leckék tudástípus- és szintfüggő receptet kapnak (<code>modszer.py</code>), a régiek nem változnak.</p></div>')
+    return (f'<div class="racs">{cs}</div>{valt}<div class="dupla"><div class="kart"><h2>Találati arány feladattípusonként</h2>{tip}'
             '<p class="kicsi">Ha egy típus nagyon alacsony: túl nehéz vagy hibásan készül.</p></div>'
             f'<div class="kart"><h2>Mit talált a lektor? (legutóbbi)</h2>{lek}</div></div>'
             f'<div class="kart"><h2>Gyanús feladatok – sokan elrontják</h2><table><tr><th>Tanuló</th><th>Tanfolyam / lecke</th><th>Típus</th><th>Kérdés</th><th class="n">Jó</th><th class="n">Válasz</th></tr>{gy}</table>'

@@ -52,3 +52,9 @@ A tananyag létrehozásakor a rendszer (kóddal vagy egy rövid AI-hívással, e
 6. **Visszacsatolás:** a lecke utáni "milyen volt?" kérdés kiegészül: "unalmas / változatos?", hogy mérhető legyen.
 
 Források: [Duolingo EDM21](https://educationaldatamining.org/EDM2021/virtual/static/pdf/EDM21_paper_230.pdf), [Duolingo review exercises](https://blog.duolingo.com/review-exercises-help-measure-learner-recall), [Brilliant: how it teaches math](https://brilliant.org/resources/choosing-brilliant/how-brilliant-teaches-math/), [meta-analysis, tanulási stratégiák](https://pmc.ncbi.nlm.nih.gov/articles/PMC10950551), [Springer: tanulási technikák](https://link.springer.com/10.1007/s10648-021-09595-9).
+
+## 7. Állapot (2026-12-18)
+- **Kész (1–2. lépés):** `modszer.py`: tudástípus (kóddal), szint, típuskeverék és lecke-ív recept; a `LECKE_PROMPT` a receptet kapja (`{recept}`), a lecke eltárolja a tudástípusát (`recept`). Minden 5. lecke meglepetés-gyakorlatot kap. A gyenge elemeket más típussal hozza vissza.
+- **Kész:** admin „🎯 Tartalom-minőség” fül: gyakorlat-változatosság tanfolyamonként (típus-eloszlás, fajták száma, legnagyobb arány, 0–100 pont).
+- **Még hátra:** 3. lépés (új gyakorlattípusok: hibás megoldás javítása, szituáció-választás, kakukktojás külön típusként stb.), 4. lépés (az arányok a tanuló eredményei szerint változnak), 6. lépés (lecke utáni „változatos volt?” kérdés).
+- **Nincs kipróbálva:** az AI-val készült valódi lecke (a felhős környezetben nem fut `claude -p`). A recept formázása és az admin kimutatás ki van próbálva, a lecke minőségét a teszt-példányon új tanfolyammal kell megnézni.
