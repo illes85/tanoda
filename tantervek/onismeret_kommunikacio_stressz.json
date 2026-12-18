@@ -1,0 +1,317 @@
+{
+ "cim": "Önismeret, kommunikáció, stresszkezelés",
+ "emoji": "🧭",
+ "szint": "kezdő",
+ "perc": 10,
+ "nap_hetente": 5,
+ "hetek": 6,
+ "cel": "Felnőtteknek: jobban érteni magam, nyugodtabban kezelni a stresszt, és tisztelettel, érthetően kommunikálni a családban, a barátokkal és a munkában.",
+ "megjegyzes": "Gyakorlati, kutatásra épülő, barátságos hangvétel, szakszó nélkül. Minden lecke végén 1–3 perces napi mini-feladat a valós életben. Nem terápia: tartós vagy súlyos nehézségnél segítségkérés (116-123).",
+ "terv": {
+  "osszefoglalo": "30 lecke, 6 hét: önismeret → stresszkezelés → kommunikáció, egymásra építve. Bizonyított módszerek: érzelmek megnevezése, értékek, gondolatcsapdák és átkeretezés, lassú légzés, földelés, befolyási kör, önegyüttérzés, aktív hallgatás, erőszakmentes kommunikáció, én-üzenet.",
+  "nyelv": "",
+  "modszerek": [
+   "szituáció-választás",
+   "átfogalmazás",
+   "napi mini-feladat",
+   "ismétlő kör minden 5. leckében"
+  ],
+  "modulok": [
+   {
+    "cim": "Önismeret – „Mi zajlik bennem?”",
+    "cel": "Felismerni és megnevezni az érzéseimet, gondolataimat és értékeimet.",
+    "leckek": [
+     {
+      "cim": "Miért éri meg megismerni magad?",
+      "tema": "Mit ad az önismeret a mindennapokban; ez nem terápia, és hol kérhetsz segítséget (116-123).",
+      "kulcsfogalmak": [
+       "önismeret",
+       "önmegfigyelés",
+       "segítségkérés"
+      ],
+      "minifeladat": "Este 1 mondat: „Ma akkor éreztem magam a legjobban, amikor…”"
+     },
+     {
+      "cim": "Az érzelmek térképe",
+      "tema": "Alapérzelmek és árnyalataik; a pontos szó segít.",
+      "kulcsfogalmak": [
+       "alapérzelmek",
+       "érzelmi szókincs",
+       "árnyalat"
+      ],
+      "minifeladat": "Naponta 3-szor nevezd meg pontosan, mit érzel."
+     },
+     {
+      "cim": "Hol érzem a testemben?",
+      "tema": "Az érzelem testi jelei korai jelzőfények.",
+      "kulcsfogalmak": [
+       "testi jelzések",
+       "testtudat"
+      ],
+      "minifeladat": "1 perces testpásztázás fejtől talpig."
+     },
+     {
+      "cim": "Gondolat, érzés, tett",
+      "tema": "Nem a helyzet, hanem amit gondolok róla, az alakítja az érzésem (ABC-modell).",
+      "kulcsfogalmak": [
+       "helyzet–gondolat–érzés–tett",
+       "automatikus gondolat"
+      ],
+      "minifeladat": "Egy bosszantó helyzetnél írd le: mi történt, mit gondoltam, mit éreztem."
+     },
+     {
+      "cim": "Ismétlő kör: érzés és gondolat",
+      "tema": "Az 1–4. lecke összekötése játékos helyzetekkel.",
+      "kulcsfogalmak": [
+       "ismétlés"
+      ],
+      "minifeladat": "Egy napi helyzetet vezess végig az ABC-n."
+     },
+     {
+      "cim": "Gondolatcsapdák",
+      "tema": "Katasztrofizálás, mindent-vagy-semmit, gondolatolvasás, „mindig/soha”.",
+      "kulcsfogalmak": [
+       "gondolkodási torzítás",
+       "katasztrofizálás",
+       "gondolatolvasás"
+      ],
+      "minifeladat": "Fogj meg egy csapdát, és nevezd el."
+     },
+     {
+      "cim": "Mi fontos nekem igazán?",
+      "tema": "Értékek vs. célok; 3 fő érték kiválasztása.",
+      "kulcsfogalmak": [
+       "értékek",
+       "célok"
+      ],
+      "minifeladat": "Egy apró tett ma, ami az egyik értékedet szolgálja."
+     },
+     {
+      "cim": "Erősségeim",
+      "tema": "Mit csinálok jól, és hogyan használom erőforrásként.",
+      "kulcsfogalmak": [
+       "jellemerősségek",
+       "erőforrás"
+      ],
+      "minifeladat": "Kérdezz meg valakit: „Szerinted miben vagyok jó?”"
+     },
+     {
+      "cim": "A belső kritikus és a belső barát",
+      "tema": "Hogyan beszélek magamhoz; mit mondanék egy barátnak.",
+      "kulcsfogalmak": [
+       "belső hang",
+       "önkritika",
+       "önegyüttérzés"
+      ],
+      "minifeladat": "Fogalmazz át egy önkritikus mondatot baráti hangra."
+     },
+     {
+      "cim": "Modulzáró: önismereti tükör",
+      "tema": "Mini-próba helyzetekkel + saját érzés–gondolat–érték lap.",
+      "kulcsfogalmak": [
+       "összefoglalás",
+       "önreflexió"
+      ],
+      "minifeladat": "Írd fel a 3 legfontosabb dolgot, amit magadról megtanultál."
+     }
+    ]
+   },
+   {
+    "cim": "Stresszkezelés – „Nyugalom, amikor kell”",
+    "cel": "Korán felismerni a stresszt, gyorsan megnyugodni, átkeretezni, tartós terhelhetőséget építeni.",
+    "leckek": [
+     {
+      "cim": "Mi a stressz valójában?",
+      "tema": "A stresszválasz a test védekezése; a rövid hasznos lehet, a tartós árt.",
+      "kulcsfogalmak": [
+       "stresszválasz",
+       "akut és tartós stressz"
+      ],
+      "minifeladat": "Figyeld meg: ma mi emelte meg a pulzusod?"
+     },
+     {
+      "cim": "A saját stressz-jeleim",
+      "tema": "Egyéni korai jelek; stressz-hőmérő 1–10.",
+      "kulcsfogalmak": [
+       "korai jelek",
+       "stressz-hőmérő"
+      ],
+      "minifeladat": "Napi 3-szor mérd a stressz-szinted 1–10-en."
+     },
+     {
+      "cim": "A légzés, mint vészfék",
+      "tema": "Lassú légzés hosszabb kilégzéssel (4 be – 6 ki).",
+      "kulcsfogalmak": [
+       "lassú légzés",
+       "hosszú kilégzés"
+      ],
+      "minifeladat": "2 perc lassú légzés egy feszült pillanatban."
+     },
+     {
+      "cim": "Itt és most: földelés",
+      "tema": "5-4-3-2-1 érzékszervi gyakorlat.",
+      "kulcsfogalmak": [
+       "földelés",
+       "jelen pillanat"
+      ],
+      "minifeladat": "Csináld végig egyszer az 5-4-3-2-1-et."
+     },
+     {
+      "cim": "Ismétlő kör: gyors nyugtatók",
+      "tema": "Légzés és földelés különféle helyzetekben.",
+      "kulcsfogalmak": [
+       "ismétlés"
+      ],
+      "minifeladat": "Használd a kedvenc nyugtatódat ma kétszer."
+     },
+     {
+      "cim": "Mit tudok befolyásolni?",
+      "tema": "Befolyási kör: cselekvés vagy elfogadás.",
+      "kulcsfogalmak": [
+       "befolyási kör",
+       "problémamegoldás",
+       "elfogadás"
+      ],
+      "minifeladat": "Egy aggodalmadat sorold be: befolyásolom / nem."
+     },
+     {
+      "cim": "Gondolatok átkeretezése",
+      "tema": "Bizonyíték, másik nézőpont, „mit mondanék egy barátnak?”.",
+      "kulcsfogalmak": [
+       "kognitív átkeretezés",
+       "bizonyíték",
+       "nézőpont"
+      ],
+      "minifeladat": "Egy stresszes gondolatot írj át kiegyensúlyozottabbra."
+     },
+     {
+      "cim": "Alvás, mozgás, apró szünetek",
+      "tema": "A pihenés nem lustaság.",
+      "kulcsfogalmak": [
+       "alvás",
+       "mozgás",
+       "mikroszünet"
+      ],
+      "minifeladat": "Ma 3 darab 2 perces szünet."
+     },
+     {
+      "cim": "Kedvesség magunkhoz nehéz napokon",
+      "tema": "Önegyüttérzés: elismerem a nehézséget, nem vagyok egyedül.",
+      "kulcsfogalmak": [
+       "önegyüttérzés",
+       "közös emberi tapasztalat"
+      ],
+      "minifeladat": "Kéz a szívre: „Ez most nehéz, és ez rendben van.”"
+     },
+     {
+      "cim": "Modulzáró: saját stressz-tervem",
+      "tema": "Mini-próba + terv: korai jelek, gyors nyugtató, szokás, segítségkérés.",
+      "kulcsfogalmak": [
+       "stresszkezelési terv",
+       "segítségkérés"
+      ],
+      "minifeladat": "Írd meg a stressz-tervedet 4 sorban."
+     }
+    ]
+   },
+   {
+    "cim": "Kommunikáció – „Úgy mondani, hogy meghallják”",
+    "cel": "Figyelmesen meghallgatni, tisztelettel kimondani, nyugodtan kezelni a nehéz beszélgetéseket.",
+    "leckek": [
+     {
+      "cim": "Meghallgatni, nem csak hallani",
+      "tema": "Aktív hallgatás: figyelem, rákérdezés, nem szakítom félbe.",
+      "kulcsfogalmak": [
+       "aktív hallgatás",
+       "nyitott kérdés"
+      ],
+      "minifeladat": "Egy beszélgetésben csak kérdezz és figyelj 2 percig."
+     },
+     {
+      "cim": "Visszatükrözés",
+      "tema": "„Ha jól értem, …” – szavak és érzések visszaadása.",
+      "kulcsfogalmak": [
+       "visszatükrözés",
+       "érzés-tükrözés"
+      ],
+      "minifeladat": "Tükrözz vissza ma egy érzést."
+     },
+     {
+      "cim": "Megfigyelés vagy ítélet?",
+      "tema": "Tényt mondok, nem címkét.",
+      "kulcsfogalmak": [
+       "megfigyelés",
+       "ítélet",
+       "címkézés"
+      ],
+      "minifeladat": "Fogalmazz át egy ítéletet megfigyeléssé."
+     },
+     {
+      "cim": "Érzés és szükséglet",
+      "tema": "Mi áll az érzésem mögött?",
+      "kulcsfogalmak": [
+       "érzés",
+       "szükséglet"
+      ],
+      "minifeladat": "Egy bosszúságnál keresd meg a nem teljesült szükségletet."
+     },
+     {
+      "cim": "Ismétlő kör: hallgatás és tiszta beszéd",
+      "tema": "Hallgatás, tükrözés, megfigyelés, szükséglet párbeszédekben.",
+      "kulcsfogalmak": [
+       "ismétlés"
+      ],
+      "minifeladat": "Egy beszélgetésben: tükrözés + egy megfigyelés."
+     },
+     {
+      "cim": "Kérés, nem követelés",
+      "tema": "Konkrét, megvalósítható kérés; a 4 lépés együtt.",
+      "kulcsfogalmak": [
+       "kérés vs. követelés",
+       "4 lépés"
+      ],
+      "minifeladat": "Fogalmazz meg egy kérést a 4 lépéssel."
+     },
+     {
+      "cim": "Én-üzenet és asszertív „nem”",
+      "tema": "Hibáztatás nélkül; tiszteletteljes nemet mondás.",
+      "kulcsfogalmak": [
+       "én-üzenet",
+       "asszertivitás",
+       "határ"
+      ],
+      "minifeladat": "Mondj ma egy kedves, de határozott nemet."
+     },
+     {
+      "cim": "Ha forrósodik a helyzet",
+      "tema": "Szünet kérése, saját nyugtató, tisztelettel az első mondat.",
+      "kulcsfogalmak": [
+       "konfliktus",
+       "szünet",
+       "deeszkaláció"
+      ],
+      "minifeladat": "Mi az első mondatod a legközelebbi vitában?"
+     },
+     {
+      "cim": "Visszajelzés adása és fogadása",
+      "tema": "Konkrét, segítő visszajelzés; kritika védekezés nélkül.",
+      "kulcsfogalmak": [
+       "visszajelzés",
+       "kritika fogadása"
+      ],
+      "minifeladat": "Adj egy konkrét, pozitív visszajelzést."
+     },
+     {
+      "cim": "Záró: az én eszköztáram",
+      "tema": "Záró próba + saját eszköztár-kártya a 3 modulból.",
+      "kulcsfogalmak": [
+       "összefoglalás",
+       "eszköztár"
+      ],
+      "minifeladat": "Írd fel a 3 eszközt, amit továbbviszel."
+     }
+    ]
+   }
+  ]
+ }
+}
