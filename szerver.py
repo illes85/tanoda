@@ -477,7 +477,19 @@ def cel_lista() -> list[dict]:
 def cel_olvas(cid: str) -> dict | None:
     if not re.fullmatch(r"[a-z0-9]{6,12}", cid or ""):
         return None
-    return olvas(f"cel_{cid}.json", None)
+    return lecke_sorszamoz(olvas(f"cel_{cid}.json", None))
+
+
+def lecke_sorszamoz(c):
+    """Minden leckének legyen sorszáma ("id"): enélkül a terv nem tudja jelölni, mi kész (a kézzel írt tantervekből hiányozhat)."""
+    if isinstance(c, dict):
+        n = 0
+        for m in (c.get("terv") or {}).get("modulok", []):
+            for l in m.get("leckek", []):
+                if l.get("id") != n:
+                    l["id"] = n
+                n += 1
+    return c
 
 
 # ---------------------------------------------------------------------------------------------------- előre elkészített tanfolyamok (katalógus)
@@ -504,6 +516,7 @@ def tanterv_olvas(kid: str) -> dict | None:
             continue
         if t.get("kid") != kid:
             continue
+        lecke_sorszamoz(t)
         if t.get("megjegyzes"):
             t["terv"]["osszefoglalo"] = f'{t["terv"].get("osszefoglalo", "")} {t["megjegyzes"]}'
         t.setdefault("leckek", {})
