@@ -45,7 +45,7 @@ SULY = {
     "eljaras":   {"kitolt": 2, "rendez": 2, "hibakereso": 1, "javit": 2, "teszt": 1, "ird": 2, "igazhamis": .5},
     "keszseg":   {"teszt": 1, "szituacio": 2, "rendez": 2, "javit": 1, "igazhamis": 1, "kitolt": 1, "parosit": 1, "ird": .5},
     "strategia": {"teszt": 1.5, "szituacio": 1.5, "javit": 1, "rendez": 1, "igazhamis": 1, "kakukk": .5},
-    "onismeret": {"teszt": 1, "szituacio": 3, "ird": 2, "igazhamis": 1.5, "parosit": 1, "kakukk": .5},
+    "onismeret": {"teszt": 1, "szituacio": 3.5, "naplo": 1.5, "ird": .6, "igazhamis": 1, "parosit": 1, "kakukk": .7},
 }
 SZINT_SZORZO = {   # kezdőnek több felismerés (vezetett), haladónak több felidézés/alkalmazás
     "kezdo":  {"parosit": 1.3, "igazhamis": 1.3, "teszt": 1.2, "kakukk": 1.2, "ird": .6, "hibakereso": .6, "javit": .7},
@@ -53,14 +53,14 @@ SZINT_SZORZO = {   # kezdőnek több felismerés (vezetett), haladónak több fe
     "halado": {"ird": 1.4, "hibakereso": 1.4, "javit": 1.4, "szituacio": 1.2, "rendez": 1.3, "kitolt": 1.2, "igazhamis": .6, "parosit": .6},
 }
 ALAK = {"teszt": "teszt", "ird": "ird", "parosit": "parosit", "rendez": "rendez", "igazhamis": "igazhamis", "kitolt": "kitolt",
-        "hibakereso": "hibakereso", "hallgat": "hallgat", "mondd": "mondd", "tabla": "tabla", "javit": "javit", "szituacio": "szituacio", "kakukk": "kakukk"}
+        "hibakereso": "hibakereso", "hallgat": "hallgat", "mondd": "mondd", "tabla": "tabla", "javit": "javit", "szituacio": "szituacio", "kakukk": "kakukk", "naplo": "naplo"}
 VAZ = {
     "nyelv": "Bevezető: 3-5 mintamondat jelentéssel, kiejtési/használati tippel. A gyakorlatok íve: felismerés → átalakítás/kitöltés → saját mondat. Használj valós helyzeteket (étterem, bemutatkozás…).",
     "fogalom": "Bevezető: induljon egy rövid történettel vagy ok-okozati példával, és abból jöjjön a fogalom. A gyakorlatok íve: besorolás/párosítás → összekapcsolás → igaz/hamis és mérlegelés.",
     "eljaras": "Bevezető: egy KIDOLGOZOTT példa lépésről lépésre. A gyakorlatok íve: hiányos példa (kitöltés, lépéssorrend) → hibás megoldás megkeresése → önálló, új adatokkal.",
     "keszseg": "Bevezető: a cél és a kulcslépések egy konkrét helyzetben. A gyakorlatok íve: helyzetfeladatok („mit tennél?”, a legjobb döntés) → lépések sorrendje → gyakori hibák felismerése. A végén adj egy kis valós-életbeli kihívást a magyarázatban.",
     "strategia": "Bevezető: egy minta vagy elv, ábrával. A gyakorlatok íve: állás/minta felismerése → a legjobb lépés kiválasztása → a hiba megtalálása.",
-    "onismeret": "Bevezető: egy ismerős, hétköznapi helyzet. A gyakorlatok íve: a helyzet felismerése → szituáció-választás („mit tennél?”, a döntéseknek következménye van) → mini-feladat a mindennapokra.",
+    "onismeret": "Bevezető: egy ismerős, hétköznapi helyzet. A gyakorlatok íve: a helyzet felismerése → szituáció-választás („mit tennél?”, képregényszerűen: egy szereplő mond valamit, a döntésnek következménye van) → napló (a tanuló a SAJÁT életéből ír, nincs jó vagy rossz válasz). A lecke végére adj „minifeladat”-ot a mai napra.",
 }
 
 

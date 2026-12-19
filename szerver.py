@@ -504,10 +504,6 @@ def tanterv_olvas(kid: str) -> dict | None:
             continue
         if t.get("kid") != kid:
             continue
-        for m in t.get("terv", {}).get("modulok", []):
-            for l in m.get("leckek", []):
-                if l.get("minifeladat"):
-                    l["tema"] = f'{l.get("tema", "")} A lecke VÉGÉN legyen ez a napi mini-feladat a valós életre (az utolsó gyakorlat egy kitöltős/írós feladat, ami ezt kéri): {l["minifeladat"]}'
         if t.get("megjegyzes"):
             t["terv"]["osszefoglalo"] = f'{t["terv"].get("osszefoglalo", "")} {t["megjegyzes"]}'
         t.setdefault("leckek", {})
@@ -828,7 +824,8 @@ Gyakorlat-típusok (pontosan ezek a mezők):
 {{"tipus":"kitolt","kerdes":"Egészítsd ki a mondatot!","mondat":"mondat pontosan egy ___ hellyel","valasz":"a hiányzó szó","lehetosegek":["a hiányzó szó","hihető rossz","hihető rossz"],"magyarazat":"…"}}   (3-4 lehetőség, a „valasz” szerepeljen közte, pontosan egy hely legyen)
 {{"tipus":"hibakereso","kerdes":"Melyik szó hibás a mondatban?","szavak":["a","mondat","szavai","egyenként"],"helyes":2,"javitas":"a helyes alak","magyarazat":"…"}}   (a mondatban PONTOSAN EGY hiba legyen, és az egy ott álló, elírt vagy rossz alakú SZÓ; SOHA ne hiányzó szó legyen a hiba (az ilyet kitolt-tal kérdezd), és ha a mondat minden szava helyes, ne használd ezt a típust; a „helyes” a hibás szó 0-tól számolt indexe, a „javitas” a helyes alak. A hibakeresőben szereplő hibás szó jelentését a tanuló már ismerje: csak a leckében már megtanított szavakat használd)
 {{"tipus":"javit","kerdes":"Hol hibázott a megoldás?","lepesek":["1. lépés","2. lépés","3. lépés","4. lépés"],"helyes":2,"javitas":"a hibás lépés helyes változata","magyarazat":"…"}}   (HIBÁS MEGOLDÁS JAVÍTÁSA: egy feladat lépésenkénti megoldása 3-6 lépésben, PONTOSAN EGY lépés hibás – a „helyes” a hibás lépés 0-tól számolt indexe, a „javitas” annak helyes változata; a többi lépés legyen hibátlan; számolásnál, eljárásnál, nyelvtani átalakításnál, receptnél, sakkban is jó)
-{{"tipus":"szituacio","helyzet":"2-3 mondatos, hétköznapi, konkrét helyzet","kerdes":"Mit tennél?","valaszok":[{{"szoveg":"egy lehetséges döntés","kovetkezmeny":"mi történik ezután (1 mondat)"}},{{"szoveg":"…","kovetkezmeny":"…"}},{{"szoveg":"…","kovetkezmeny":"…"}}],"helyes":1,"magyarazat":"…"}}   (SZITUÁCIÓ-VÁLASZTÁS: 3-4 hihető döntés, mindegyikhez a valószerű következménye; pontosan EGY a legjobb – a „helyes” az indexe; a többinek is legyen értelme, csak rosszabb a következménye)
+{{"tipus":"szituacio","szereplo":"egy emoji, aki a helyzetben a másik fél (pl. 👩‍💼, 👨‍👧, 🧑‍🤝‍🧑)","szereplo_nev":"ki ő, 1-3 szó (pl. Kolléganőd, Anna)","mondja":"amit ő mond a helyzetben, 1 mondat, egyenes beszéd (üres, ha nincs ilyen)","helyzet":"2-3 mondatos, hétköznapi, konkrét helyzet","kerdes":"Mit tennél?","valaszok":[{{"szoveg":"egy lehetséges döntés","kovetkezmeny":"mi történik ezután (1 mondat; ha a szereplő reagál, az ő szavaival)"}},{{"szoveg":"…","kovetkezmeny":"…"}},{{"szoveg":"…","kovetkezmeny":"…"}}],"helyes":1,"magyarazat":"…"}}   (SZITUÁCIÓ-VÁLASZTÁS: 3-4 hihető döntés, mindegyikhez a valószerű következménye; pontosan EGY a legjobb – a „helyes” az indexe; a többinek is legyen értelme, csak rosszabb a következménye)
+{{"tipus":"naplo","kerdes":"személyes, a saját életre vonatkozó kérdés (pl. Mikor érezted utoljára…?)","segito":"egy mondatkezdés, ami elindítja az írást (pl. Legutóbb akkor, amikor…)","pelda":"egy rövid, kitalált minta-válasz, 1-2 mondat","visszajelzes":"kedves, bátorító reakció bármilyen őszinte válaszra, 1-2 mondat, ami a lecke lényegéhez köt"}}   (NAPLÓ: nincs jó vagy rossz válasz, a tanuló a saját helyzetéről ír; csak önismereti/készség-tanfolyamnál használd)
 {{"tipus":"kakukk","kerdes":"Melyik NEM illik a sorba?","elemek":["…","…","…","…"],"helyes":3,"szempont":"mi a közös a többiben (1 rövid mondat)","magyarazat":"…"}}   (KAKUKKTOJÁS: 4-5 rövid elem, PONTOSAN EGY lóg ki egy egyértelmű szempont szerint – a „helyes” az indexe; ne legyen vitatható, hogy melyik)
 {hallgat}
 {abra_leiras}
@@ -839,7 +836,7 @@ A „helyes” a teszt-nél a valaszok tömb 0-tól számolt indexe, és ne mind
 {tanulsagok}A teszt „helyes” válasza biztosan szerepeljen a válaszlehetőségek között, és legyen EGYÉRTELMŰEN a legjobb; a kérdés, az ábra és a magyarázat ne mondjon ellent egymásnak. Ha nem vagy 100%-ig biztos egy tényben, ne használd. Sakkban minden állítást (ki kit támad, mi védett) az ábra FEN-állásából következtess, figura-mezőnként ellenőrizve.
 Az „kartyak” azok az új, megtanulandó elemek (3-6 db), amelyeket a rendszer a következő napokban visszakérdez: {{"elol":"kérdés/fogalom","hatul":"válasz/jelentés"}}.
 
-JSON-forma: {{"bevezeto":"…","miniapp":{{…}} (csak ha indokolt, különben hagyd ki),"abrak":[…ábra-objektumok…],"gyakorlatok":[…, mindegyikhez opcionálisan "abra": {{…}}],"kartyak":[{{"elol":"…","hatul":"…"}}]}}"""
+JSON-forma: {{"bevezeto":"…","miniapp":{{…}} (csak ha indokolt, különben hagyd ki),"abrak":[…ábra-objektumok…],"gyakorlatok":[…, mindegyikhez opcionálisan "abra": {{…}}],"kartyak":[{{"elol":"…","hatul":"…"}}],"minifeladat":"csak önismereti/készség-tanfolyamnál: egy 1-3 perces, konkrét valós-életbeli feladat MÁRA, 1 mondatban, felszólító módban (máskor üres)"}}"""
 
 
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u200d]")
@@ -1703,7 +1700,7 @@ def minoseg_naplo(c: dict, l: dict, elvetett: int, lektor_hibak: list, maradt: i
 
 
 LEKTOR_PROMPT = """Te egy szigorú szaklektor és tesztfeladat-ellenőr vagy. Alább egy tanulóapp kész leckéje (JSON). Keresd meg a TÉNYBELI és LOGIKAI hibákat:
-- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba (minden szó helyes), javit: nem pontosan EGY lépés hibás, vagy a „javitas” is hibás; szituacio: több döntés is egyformán jó, vagy a következmény nem valószerű; kakukk: több elem is kilóghat, vagy vitatható; több hiba van, a hiba egy HIÁNYZÓ szó (nem egy ott álló rossz szó), a leckében még meg nem tanított szó a hibás, vagy a „helyes” index/„javitas” téves;
+- igazhamis: az állítás igazságértéke nem egyezik a „helyes” mezővel vagy kétértelmű; kitolt: nem pontosan EGY lehetőség ad helyes mondatot (több is jó, vagy a „valasz” rossz); hibakereso: nincs hiba (minden szó helyes), javit: nem pontosan EGY lépés hibás, vagy a „javitas” is hibás; szituacio: több döntés is egyformán jó, vagy a következmény nem valószerű; kakukk: több elem is kilóghat, vagy vitatható; naplo: soha ne kifogásold, ott nincs jó vagy rossz válasz; több hiba van, a hiba egy HIÁNYZÓ szó (nem egy ott álló rossz szó), a leckében még meg nem tanított szó a hibás, vagy a „helyes” index/„javitas” téves;
 - a teszt „helyes” indexe nem a valóban helyes válaszra mutat, vagy a helyes válasz hiányzik a lehetőségek közül, vagy több válasz is helyes;
 - a kérdés, az ábra, a magyarázat vagy a bevezető ellentmond egymásnak vagy a valóságnak (téves tény, téves szabály, rossz szám);
 - az ábra nem azt mutatja, amit a szöveg állít; a párosítás nem egyértelmű; az „ird” válasz nem az egyetlen helyes;
@@ -1763,6 +1760,19 @@ def sakk_fen(x) -> str | None:
     return fen_tiszta(x.get("fen")) if isinstance(x, dict) and x.get("tipus") == "tabla" and x.get("fen") else None
 
 
+def minifeladat_kerdes(c: dict, idx: int) -> dict | None:
+    """Rexi rákérdez: sikerült-e a legutóbb vállalt mini-feladat (ha nem ma vállalta, és még nem válaszolt rá)."""
+    for i in sorted((int(k) for k in c.get("minifeladatok", {})), reverse=True):
+        if i >= idx:
+            continue
+        m = c["minifeladatok"][str(i)]
+        lk = c.get("leckek", {}).get(str(i)) or {}
+        if m.get("allapot") == "vallalom" and m.get("ido", "") < ma().isoformat() and lk.get("minifeladat"):
+            return {"lecke": i, "szoveg": lk["minifeladat"]}
+        return None
+    return None
+
+
 def lecke_keszit(cid: str, idx: int) -> None:
     c = cel_olvas(cid)
     if str(idx) in c.get("leckek", {}):
@@ -1788,7 +1798,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
             tema=l.get("tema", ""), kulcs=", ".join(l.get("kulcsfogalmak", [])) or "-",
             elozo="; ".join(x["cim"] for x in ls[max(0, idx - 4):idx]) or "ez az első lecke",
             gyenge="; ".join(gyenge_kartyak(c)) or "még nincs", perc=c["perc"], db=db, nyelvi=nyelvi, recept=modszer.recept_szoveg(c, idx, db, en, bool(gyenge_kartyak(c))), hallgat=hallgat, abra_leiras=ABRA_LEIRAS, miniapp_leiras=MINIAPP_LEIRAS, tanulsagok=tanulsag_szoveg(c)), MODELL, "low", timeout=420)
-        gy = [g for g in adat.get("gyakorlatok", []) if isinstance(g, dict) and g.get("tipus") in ("teszt", "ird", "parosit", "rendez", "hallgat", "mondd", "tabla", "igazhamis", "kitolt", "hibakereso", "javit", "szituacio", "kakukk")]
+        gy = [g for g in adat.get("gyakorlatok", []) if isinstance(g, dict) and g.get("tipus") in ("teszt", "ird", "parosit", "rendez", "hallgat", "mondd", "tabla", "igazhamis", "kitolt", "hibakereso", "javit", "szituacio", "kakukk", "naplo")]
         nyers = len(gy)
         gy = [g for g in gy if jo_gyakorlat(g, en)]
         for g in gy:  # a gyakorlatok ábrái: csak az ellenőrzött marad
@@ -1820,7 +1830,8 @@ def lecke_keszit(cid: str, idx: int) -> None:
         raise RuntimeError("A lecke gyakorlatai használhatatlanok lettek, próbáld újra.")
     uj_lk = {"bevezeto": adat.get("bevezeto", ""), "abrak": abrak, "gyakorlatok": gy,
              "kartyak": [k for k in adat.get("kartyak", []) if k.get("elol") and k.get("hatul")][:8], "miniapp": miniapp,
-             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds"), "recept": modszer.tudastipus(c)}
+             "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds"), "recept": modszer.tudastipus(c),
+             "minifeladat": _sz(l.get("minifeladat") or adat.get("minifeladat"), 300) if modszer.tudastipus(c) in ("onismeret", "keszseg") else ""}
     if str(idx) in (cel_olvas(cid) or {}).get("leckek", {}):
         return   # közben már elkészült egy másik példány: azt tartjuk meg
     elorenderel(cid, idx, uj_lk)   # a hang mentés ELŐTT készül el: a lecke csak a hangjával együtt „kész", így tanulás közben nem kell várni
@@ -1889,7 +1900,13 @@ def jo_gyakorlat(g: dict, en: bool) -> bool:
         if t == "szituacio":
             v = g["valaszok"]
             ok = 3 <= len(v) <= 4 and all(isinstance(x, dict) and str(x.get("szoveg", "")).strip() and str(x.get("kovetkezmeny", "")).strip() for x in v)
+            for k, n in (("szereplo", 8), ("szereplo_nev", 40), ("mondja", 220)):
+                g[k] = _sz(g.get(k), n)
             return ok and len({str(x["szoveg"]).strip().lower() for x in v}) == len(v) and 0 <= int(g["helyes"]) < len(v) and bool(str(g["helyzet"]).strip())
+        if t == "naplo":
+            for k in ("segito", "pelda", "visszajelzes"):
+                g[k] = _sz(g.get(k), 300)
+            return bool(str(g.get("kerdes", "")).strip()) and bool(g["visszajelzes"])
         if t == "kakukk":
             el = [re.sub(r"\W+", " ", str(x).lower()).strip() for x in g["elemek"]]
             return 4 <= len(el) <= 5 and all(el) and len(set(el)) == len(el) and 0 <= int(g["helyes"]) < len(el) and bool(str(g.get("szempont", "")).strip())
@@ -2646,7 +2663,7 @@ class Kezelo(BaseHTTPRequestHandler):
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
                 return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
-            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba|osszes_lecke)", u.path):
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba|osszes_lecke|minifeladat|naplo)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
                 if not c:
@@ -2732,7 +2749,8 @@ class Kezelo(BaseHTTPRequestHandler):
                         return self.kuld({"kesz": True, "lecke": idx, "tartalom": {**lk, "gyakorlatok": [abra_szur(g) for g in lk.get("gyakorlatok", [])]}, "cim": leckek_lista(c)[idx]["cim"],
                                           "esedekes": esedekes_kartyak(c) if not lk.get("kesz") else [], "nyelv": c["terv"].get("nyelv", ""),
                                           "szegmensek": beszed_szegmensek(lk.get("bevezeto", ""), c["terv"].get("nyelv", "")),
-                                          "folyamat": None if lk.get("kesz") else lk.get("folyamat"), "hangvaltozat": hangvaltozat(cid, idx)})
+                                          "folyamat": None if lk.get("kesz") else lk.get("folyamat"), "hangvaltozat": hangvaltozat(cid, idx),
+                                          "minifeladat_kerdes": minifeladat_kerdes(c, idx)})
                     return self.kuld({"kesz": False, "lecke": idx, "munka": munka_indit("lecke", cid, lecke_keszit, idx)})
                 if mit == "folyamat":
                     idx = int(adat.get("lecke", -1))
@@ -2765,6 +2783,22 @@ class Kezelo(BaseHTTPRequestHandler):
                         with (ADAT / "hangertekek.jsonl").open("a", encoding="utf-8") as fh:
                             for sor in sorok:
                                 fh.write(json.dumps(sor, ensure_ascii=False) + "\n")
+                    return self.kuld({"ok": True})
+                if mit == "minifeladat":   # a napi mini-feladat: „vállalom” a lecke végén, másnap „kész / részben / nem”
+                    idx, all_ = int(adat.get("lecke", -1)), str(adat.get("allapot", ""))
+                    lk = c.get("leckek", {}).get(str(idx))
+                    if not lk or not lk.get("minifeladat") or all_ not in ("vallalom", "kesz", "reszben", "nem"):
+                        return self.kuld({"hiba": "Hibás jelzés"}, 400)
+                    c.setdefault("minifeladatok", {})[str(idx)] = {"allapot": all_, "ido": ma().isoformat()}
+                    ir(f"cel_{cid}.json", c)
+                    return self.kuld({"ok": True, "kesz_db": sum(1 for v in c["minifeladatok"].values() if v.get("allapot") == "kesz")})
+                if mit == "naplo":   # a napló-gyakorlat saját válasza: csak a tanuló profiljában marad (AI nem látja)
+                    idx, szoveg = int(adat.get("lecke", -1)), str(adat.get("szoveg", "")).strip()[:2000]
+                    if str(idx) not in c.get("leckek", {}) or not szoveg:
+                        return self.kuld({"hiba": "Üres bejegyzés"}, 400)
+                    c.setdefault("naplo", []).append({"lecke": idx, "kerdes": _sz(adat.get("kerdes"), 300), "szoveg": szoveg, "ido": datetime.now().isoformat(timespec="minutes")})
+                    c["naplo"] = c["naplo"][-300:]
+                    ir(f"cel_{cid}.json", c)
                     return self.kuld({"ok": True})
                 if mit == "nehezseg":   # a tanuló egy gombnyomással jelzi, milyen volt a feladatsor nehézsége
                     idx, ertek = int(adat.get("lecke", -1)), str(adat.get("ertek", ""))

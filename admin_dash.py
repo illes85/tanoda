@@ -287,7 +287,7 @@ def minoseg(D: dict, tok: str) -> str:
             '<p class="kicsi">Ezeket érdemes átnézni: lehet, hogy a feladat hibás. A hibás mintákból szabály lesz: <code>visszajelzesek.py tanulsag "…"</code>.</p></div>')
 
 
-TIPUS_NEV = {"teszt": "Teszt", "ird": "Írd le", "parosit": "Párosítás", "rendez": "Sorrend", "hallgat": "Hallgat", "mondd": "Mondd ki", "tabla": "Sakktábla", "igazhamis": "Igaz/hamis", "kitolt": "Kitöltős", "hibakereso": "Hibakereső", "javit": "Hibás megoldás", "szituacio": "Szituáció", "kakukk": "Kakukktojás"}
+TIPUS_NEV = {"teszt": "Teszt", "ird": "Írd le", "parosit": "Párosítás", "rendez": "Sorrend", "hallgat": "Hallgat", "mondd": "Mondd ki", "tabla": "Sakktábla", "igazhamis": "Igaz/hamis", "kitolt": "Kitöltős", "hibakereso": "Hibakereső", "javit": "Hibás megoldás", "szituacio": "Szituáció", "kakukk": "Kakukktojás", "naplo": "Napló"}
 
 
 def rendszer(D: dict, tok: str, ora: int) -> str:
