@@ -19,6 +19,8 @@ TUDASTIPUS_NEV = {"nyelv": "Nyelvtanulás", "fogalom": "Fogalom, tény", "eljara
 
 def tudastipus(c: dict) -> str:
     """A tanfolyam tudástípusa: a terv nyelv-mezőjéből és a cím/cél kulcsszavaiból (kóddal, AI-hívás nélkül)."""
+    if c.get("tudastipus") in SULY:   # kézzel írt tanterv megadhatja
+        return c["tudastipus"]
     if (c.get("terv") or {}).get("nyelv"):
         return "nyelv"
     szoveg = f'{c.get("cim", "")} {c.get("cel", "")}'.lower()
@@ -78,6 +80,8 @@ def _kerekit(sulyok: dict[str, float], db: int) -> dict[str, int]:
 def keverek(c: dict, db: int, en: bool, sakk: bool = False) -> dict[str, int]:
     tip = tudastipus(c)
     suly = dict(SULY[tip])
+    if isinstance(c.get("suly"), dict) and c["suly"]:   # kézzel írt tanterv saját keveréke
+        suly = {k: float(v) for k, v in c["suly"].items() if k in ALAK and isinstance(v, (int, float)) and v > 0} or suly
     if tip == "nyelv" and not en:
         suly.pop("hallgat", None)
         suly.pop("mondd", None)

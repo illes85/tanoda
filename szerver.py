@@ -598,7 +598,7 @@ def katalogus_ment(cid: str, leiras: str = "") -> str:
         else:
             lk.pop("miniapp", None)
         leckek[i] = lk
-    t = {k: c[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv", "szin") if k in c}
+    t = {k: c[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv", "szin", "tudastipus", "suly") if k in c}
     t.update({"kid": kid, "leiras": leiras.strip()[:300], "leckek": leckek, "mentve": ma().isoformat()})
     KATALOGUS.mkdir(parents=True, exist_ok=True)
     with IRAS_ZAR:
@@ -704,7 +704,7 @@ def _katalogus_felvesz(kid: str) -> str:
         if html and lk.get("miniapp"):
             miniapp_fajl(cid, int(i)).write_text(html, encoding="utf-8")
         leckek[i] = lk
-    c = {k: t[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv") if k in t}
+    c = {k: t[k] for k in ("cim", "cel", "szint", "perc", "nap_hetente", "hetek", "megjegyzes", "emoji", "terv", "tudastipus", "suly") if k in t}
     c.update({"id": cid, "allapot": "kesz", "letrehozva": ma().isoformat(), "leckek": leckek, "kartyak": {}, "anyagok": [], "katalogus_id": kid,
               "szin": SZINEK[len(cel_lista()) % len(SZINEK)]})
     ir(f"cel_{cid}.json", c)
@@ -1844,7 +1844,7 @@ def lecke_keszit(cid: str, idx: int) -> None:
     uj_lk = {"bevezeto": adat.get("bevezeto", ""), "abrak": abrak, "gyakorlatok": gy,
              "kartyak": [k for k in adat.get("kartyak", []) if k.get("elol") and k.get("hatul")][:8], "miniapp": miniapp,
              "kesz": False, "keszult": datetime.now().isoformat(timespec="seconds"), "recept": modszer.tudastipus(c),
-             "minifeladat": _sz(l.get("minifeladat") or adat.get("minifeladat"), 300) if modszer.tudastipus(c) in ("onismeret", "keszseg") else ""}
+             "minifeladat": _sz(l.get("minifeladat") or (adat.get("minifeladat") if modszer.tudastipus(c) in ("onismeret", "keszseg") else ""), 300)}
     if str(idx) in (cel_olvas(cid) or {}).get("leckek", {}):
         return   # közben már elkészült egy másik példány: azt tartjuk meg
     elorenderel(cid, idx, uj_lk)   # a hang mentés ELŐTT készül el: a lecke csak a hangjával együtt „kész", így tanulás közben nem kell várni

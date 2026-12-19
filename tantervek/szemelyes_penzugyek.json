@@ -1,0 +1,263 @@
+{
+ "kid": "tpenzug01",
+ "cim": "Személyes pénzügyek",
+ "emoji": "💰",
+ "szint": "kezdő",
+ "perc": 10,
+ "nap_hetente": 5,
+ "hetek": 4,
+ "tudastipus": "eljaras",
+ "suly": {
+  "teszt": 1,
+  "szituacio": 2,
+  "javit": 1.5,
+  "kitolt": 1.5,
+  "igazhamis": 1,
+  "parosit": 1,
+  "kakukk": 0.7
+ },
+ "leiras": "20 lecke, 4 hét: költségvetés, vésztartalék, hitelek és csapdák, a megtakarítás és befektetés alapjai – magyar példákkal, napi mini-feladatokkal.",
+ "cel": "Kezdő felnőtteknek: átlátni a saját pénzügyeimet, tartalékot építeni, elkerülni a drága hiteleket és a csalókat, és megérteni a megtakarítás és befektetés alapjait.",
+ "megjegyzes": "Magyar példák (forint, bérpapír, rezsi, THM, állampapír, TBSZ), barátságos hangvétel, szakszó csak magyarázattal. Konkrét összegeket, kamatlábakat és adószabályokat NE írj számmal, mert változnak: mondd meg, hol nézhető meg a friss adat (MNB Pénzügyi Navigátor, Magyar Államkincstár, NAV). Ez pénzügyi alapismeret, nem befektetési tanácsadás: konkrét terméket ne ajánlj. Példákhoz kerek, kitalált összegeket használj.",
+ "terv": {
+  "osszefoglalo": "20 lecke, 4 hét: átlátni a pénzem → biztonság és tudatos költés → hitel, adósság és csapdák → megtakarítás és befektetés alapjai.",
+  "nyelv": "",
+  "modszerek": [
+   "kiszámolt példák",
+   "szituáció-választás",
+   "hibás számítás javítása",
+   "napi mini-feladat a saját pénzeddel",
+   "ismétlő kör minden 5. leckében"
+  ],
+  "modulok": [
+   {
+    "cim": "Átlátni a pénzem",
+    "cel": "Látni, mennyi jön be, mennyi megy ki és hova – ítélkezés nélkül.",
+    "leckek": [
+     {
+      "cim": "Miért éri meg rendet tenni a pénzben?",
+      "tema": "Mit ad a tudatos pénzkezelés (nyugalom, választási szabadság); a pénzhez fűződő érzéseink; mi vár rád 4 hét alatt; ez nem befektetési tanácsadás.",
+      "kulcsfogalmak": [
+       "pénzügyi tudatosság",
+       "pénzügyi cél",
+       "nyugalom"
+      ],
+      "minifeladat": "Írd le egy mondatban: mit szeretnél egy év múlva másképp a pénzeddel?"
+     },
+     {
+      "cim": "Bruttó, nettó és a bérpapír",
+      "tema": "Mi a különbség a bruttó és a nettó bér között; mik a levonások (szja, járulékok) nagy vonalakban; hogyan olvasd a bérpapírt.",
+      "kulcsfogalmak": [
+       "bruttó bér",
+       "nettó bér",
+       "levonások",
+       "bérpapír"
+      ],
+      "minifeladat": "Keresd elő az utolsó bérpapírodat (vagy a bankszámlád jóváírását): mennyi a nettód?"
+     },
+     {
+      "cim": "Hova megy a pénzem?",
+      "tema": "Fix és változó kiadások; az apró, ismétlődő tételek (kávé, előfizetések) havi összege; kiadásnapló vezetése bankszámla-kivonatból.",
+      "kulcsfogalmak": [
+       "fix kiadás",
+       "változó kiadás",
+       "kiadásnapló",
+       "előfizetések"
+      ],
+      "minifeladat": "Nézd át az elmúlt hét kártyás fizetéseit, és írd fel a 3 legnagyobb tételt."
+     },
+     {
+      "cim": "Költségvetés, ami működik",
+      "tema": "Az 50/30/20-as szabály (szükséglet / vágy / megtakarítás) magyar fizetésre átszámolva; a borítékos módszer; rugalmas keret, nem büntetés.",
+      "kulcsfogalmak": [
+       "költségvetés",
+       "50/30/20 szabály",
+       "borítékos módszer"
+      ],
+      "minifeladat": "Számold ki a nettódból, mennyi lenne nálad az 50, a 30 és a 20 százalék."
+     },
+     {
+      "cim": "Ismétlő kör: a saját havi képem",
+      "tema": "Bevétel, kiadás, költségvetés összekötése egy kitalált család példáján; saját egyoldalas havi kép.",
+      "kulcsfogalmak": [
+       "ismétlés",
+       "havi egyenleg"
+      ],
+      "minifeladat": "Töltsd ki 3 sorban: havi nettó, fix kiadások összesen, ami marad."
+     }
+    ]
+   },
+   {
+    "cim": "Biztonság és tudatos költés",
+    "cel": "Tartalékot építeni, és úgy költeni, hogy kevesebb menjen el észrevétlenül.",
+    "leckek": [
+     {
+      "cim": "A vésztartalék",
+      "tema": "Miért kell tartalék (betegség, munkahelyvesztés, elromlott mosógép); mekkora legyen (kezdetben egy havi, később 3–6 havi kiadás); hol tartsd (elérhető, de ne a mindennapi számlán).",
+      "kulcsfogalmak": [
+       "vésztartalék",
+       "likviditás",
+       "váratlan kiadás"
+      ],
+      "minifeladat": "Számold ki: mennyi a te egy havi alapkiadásod? Ez az első tartalék-célod."
+     },
+     {
+      "cim": "Először magadnak fizess",
+      "tema": "A megtakarítás ne a hónap végi maradék legyen: automatikus átutalás fizetésnap után; kis összeggel is működik; a szokás erősebb az akaraterőnél.",
+      "kulcsfogalmak": [
+       "automatikus megtakarítás",
+       "rendszeres átutalás",
+       "szokás"
+      ],
+      "minifeladat": "Nézd meg a netbankodban, hogyan lehet rendszeres átutalást beállítani (még nem kell elindítani)."
+     },
+     {
+      "cim": "Rezsi és fix költségek karcsúsítása",
+      "tema": "Szolgáltatók és csomagok összehasonlítása, a nem használt előfizetések lemondása, energiatakarékos apróságok; egy kis havi spórolás éves összege.",
+      "kulcsfogalmak": [
+       "fix költség",
+       "szolgáltatóváltás",
+       "előfizetés-átnézés"
+      ],
+      "minifeladat": "Válassz ki egy előfizetést vagy csomagot, amit átnézel: kell-e még, van-e olcsóbb?"
+     },
+     {
+      "cim": "Tudatos vásárlás",
+      "tema": "Impulzusvásárlás és a 24 órás szabály; egységár összevetése; az akciók és a „csak ma” nyomás csapdái; bevásárlólista.",
+      "kulcsfogalmak": [
+       "impulzusvásárlás",
+       "24 órás szabály",
+       "egységár"
+      ],
+      "minifeladat": "A következő nem tervezett vásárlásnál várj 24 órát, és nézd meg, akarod-e még."
+     },
+     {
+      "cim": "Modulzáró: biztonsági terv",
+      "tema": "Mini-próba helyzetekkel + saját terv: tartalék-cél, havi megtakarítás összege, egy kiadás, amit csökkentesz.",
+      "kulcsfogalmak": [
+       "összefoglalás",
+       "pénzügyi terv"
+      ],
+      "minifeladat": "Írd le a 3 számot: tartalék-cél, havi megtakarítás, egy csökkentett kiadás."
+     }
+    ]
+   },
+   {
+    "cim": "Hitel, adósság és csapdák",
+    "cel": "Megérteni a hitel valódi árát, kikerülni a drága adósságot, és felismerni a csalókat.",
+    "leckek": [
+     {
+      "cim": "Mennyibe kerül valójában egy hitel?",
+      "tema": "Kamat, futamidő, törlesztőrészlet; a THM és a teljes visszafizetendő összeg mint összehasonlítási alap; miért drágább a hosszabb futamidő.",
+      "kulcsfogalmak": [
+       "kamat",
+       "THM",
+       "futamidő",
+       "teljes visszafizetendő összeg"
+      ],
+      "minifeladat": "Nézd meg egy hirdetett hitelnél: mekkora a THM, és mennyi a teljes visszafizetendő összeg?"
+     },
+     {
+      "cim": "Kis hitelek, nagy csapdák",
+      "tema": "Hitelkártya (türelmi idő, minimum-törlesztés csapdája), folyószámlahitel, áruhitel és a „vedd meg most, fizesd később” ajánlatok; mikor van értelme és mikor nincs.",
+      "kulcsfogalmak": [
+       "hitelkártya",
+       "türelmi idő",
+       "folyószámlahitel",
+       "áruhitel"
+      ],
+      "minifeladat": "Ha van hitelkártyád: nézd meg, meddig tart a kamatmentes időszak."
+     },
+     {
+      "cim": "Ha már van adósság",
+      "tema": "Lista készítése; lavina-módszer (legdrágább először) és hógolyó-módszer (legkisebb először); időben beszélni a bankkal; ingyenes adósságkezelési tanácsadás (családsegítő).",
+      "kulcsfogalmak": [
+       "lavina-módszer",
+       "hógolyó-módszer",
+       "átütemezés",
+       "adósságkezelés"
+      ],
+      "minifeladat": "Ha van tartozásod: írd fel kamat szerint sorba. Ha nincs: írd fel, mit tennél elsőként, ha lenne."
+     },
+     {
+      "cim": "Csalók és átverések",
+      "tema": "Adathalász SMS és e-mail, „banki biztonsági” telefonhívás, befektetési csalók a közösségi médiában; a csalás jelei: sürgetés, titkolózás, túl szép hozam; mit tegyél, ha baj történt (azonnal a bank, rendőrség).",
+      "kulcsfogalmak": [
+       "adathalászat",
+       "telefonos csalás",
+       "befektetési csalás",
+       "sürgetés"
+      ],
+      "minifeladat": "Mentsd el a telefonodba a bankod hivatalos ügyfélszolgálati számát a kártyád hátoldaláról."
+     },
+     {
+      "cim": "Ismétlő kör: hitel vagy nem hitel?",
+      "tema": "Vegyes helyzetek: két hitelajánlat összevetése THM alapján, adósság-sorrend, egy gyanús üzenet felismerése.",
+      "kulcsfogalmak": [
+       "ismétlés"
+      ],
+      "minifeladat": "Mondd el valakinek a családban a csalás 3 jelét."
+     }
+    ]
+   },
+   {
+    "cim": "Megtakarítás és befektetés alapjai",
+    "cel": "Megérteni, hogyan dolgozhat a pénz, és mik a biztonságos első lépések – termékajánlás nélkül.",
+    "leckek": [
+     {
+      "cim": "Kamatos kamat és infláció",
+      "tema": "Hogyan nő a pénz a kamatos kamattól, és hogyan veszít az értékéből az inflációtól; reálhozam; miért számít az idő.",
+      "kulcsfogalmak": [
+       "kamatos kamat",
+       "infláció",
+       "reálhozam"
+      ],
+      "minifeladat": "Becsüld meg: ha havonta félreteszel egy kis összeget 10 évig, mennyi gyűlne össze kamat nélkül?"
+     },
+     {
+      "cim": "Állampapírok",
+      "tema": "Mit jelent kölcsönadni az államnak; a lakossági állampapírok fajtái nagy vonalakban (fix kamatozású, inflációkövető); hol vehető (Magyar Államkincstár, bank, Webkincstár); a friss kamatot mindig a hivatalos oldalon nézd.",
+      "kulcsfogalmak": [
+       "állampapír",
+       "inflációkövető",
+       "Magyar Államkincstár",
+       "futamidő"
+      ],
+      "minifeladat": "Nézd meg az Államkincstár oldalán, milyen lakossági állampapírok vannak most, és mennyi a kamatuk."
+     },
+     {
+      "cim": "Kockázat és hozam",
+      "tema": "Minél nagyobb a lehetséges hozam, annál nagyobb a kockázat; a szétterítés (diverzifikáció); befektetési alapok és részvények egy mondatban; az „ellenőrizd, ki forgalmazza” szabály.",
+      "kulcsfogalmak": [
+       "kockázat",
+       "hozam",
+       "diverzifikáció",
+       "befektetési alap"
+      ],
+      "minifeladat": "Gondold végig: ha a befektetésed fél év alatt 10%-ot esne, hogyan éreznéd magad? Ez a kockázattűrésed első jele."
+     },
+     {
+      "cim": "Adókedvezményes megtakarítások",
+      "tema": "A hosszú távú, adókedvezményes formák elve: tartós befektetési számla (TBSZ), nyugdíj-előtakarékossági számla, önkéntes nyugdíjpénztár; mikor éri meg lekötni; a pontos szabályokat a hivatalos forrásban ellenőrizd.",
+      "kulcsfogalmak": [
+       "TBSZ",
+       "nyugdíj-előtakarékosság",
+       "önkéntes nyugdíjpénztár",
+       "adókedvezmény"
+      ],
+      "minifeladat": "Kérdezd meg a munkahelyeden vagy nézd meg a bérpapírodon: van-e munkáltatói hozzájárulás nyugdíjpénztárhoz?"
+     },
+     {
+      "cim": "Záró: az én pénzügyi tervem",
+      "tema": "Záró próba vegyes helyzetekkel, és saját egyszerű terv: költségvetés, tartalék, adósság, megtakarítás – a következő 3 hónap 3 lépése.",
+      "kulcsfogalmak": [
+       "összefoglalás",
+       "pénzügyi terv"
+      ],
+      "minifeladat": "Írd fel a következő 3 hónap 3 pénzügyi lépését, és tedd jól látható helyre."
+     }
+    ]
+   }
+  ]
+ }
+}
