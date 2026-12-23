@@ -78,3 +78,8 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Csomagot az admin oldal Tanulók fülén lehet állítani; a számok környezeti változóval (TANODA_INGYEN_CEL stb.) módosíthatók.
 - A 2026-12-23 előtt indult saját tanfolyamokra nem vonatkozik a 10 leckés határ.
 - Fizetés-kezelés: még nincs.
+
+## Ajándékok a felhasználóknak (2026-12-23, Illés ötlete) – TERV, még nincs építve
+- Az admin ajándékot adhat egy vagy több tanulónak (pl. +1 saját tanfolyam, extra leckék vagy újragyártás, pár nap PRO, kitűző, Rexi-kiegészítő); a tanuló az appban kedves üzenettel kapja meg.
+- A rendszer javaslatokat tesz az adminnak: szokások (hosszú sorozat, visszatérés szünet után, elfogyó keret, befejezett tanfolyam), aktualitások, ünnepek (karácsony, névnap, tanévkezdés). A döntés mindig az adminé.
+- A javaslatot kód adja szabályokból, nem AI-hívás. Építés csak Illés jelzésére.
