@@ -191,6 +191,23 @@ def jelentkezesek() -> list[dict]:
     return olvas_g("jelentkezesek.json", [])
 
 
+# A teszt és az éles példány ugyanazon a gépen fut, külön adatmappával. A jóváhagyott személyes kód mindkettőn érvényes:
+# a másik példány jelentkezői listáját csak OLVASSUK (írni mindig csak a sajátba írunk; a profilok, haladás külön maradnak).
+TARS_ADAT = os.environ.get("TANODA_TARS_ADAT") or {"tanoda-adat": str(ADAT.parent / "tanoda-teszt-adat"), "tanoda-teszt-adat": str(ADAT.parent / "tanoda-adat")}.get(ADAT.name, "")
+
+
+def ervenyes_jelentkezesek() -> list[dict]:
+    """A jóváhagyott, kóddal rendelkező jelentkezők mindkét példányból (a másik lista hiánya vagy hibája nem baj)."""
+    lista = list(jelentkezesek())
+    if TARS_ADAT:
+        try:
+            tars = json.loads((Path(TARS_ADAT) / "jelentkezesek.json").read_text(encoding="utf-8"))
+            lista += [x for x in tars if isinstance(x, dict)] if isinstance(tars, list) else []
+        except (OSError, ValueError):
+            pass
+    return [x for x in lista if x.get("allapot") == "jovahagyva" and x.get("kod") and x.get("id")]
+
+
 def meghivo_jel(azon: str, kod: str) -> str:
     """A meghívókód-kapu sütijének értéke: <azonosító>.<aláírás>. Azonosító: „0” = közös kód, egyébként a jelentkező azonosítója."""
     return azon + "." + hmac.new(titok(), f"meghivo|{azon}|{kod}".encode(), hashlib.sha256).hexdigest()[:32]
@@ -202,8 +219,8 @@ def kod_azonosit(kod: str) -> tuple[str, str] | None:
     if MEGHIVO and hmac.compare_digest(kod.casefold().encode(), MEGHIVO.strip().casefold().encode()):   # kis/nagybetűre nem érzékeny (a telefon gyakran nagybetűvel kezdi)
         return "0", MEGHIVO
     szemelyes = re.sub(r"[^A-Z0-9]", "", kod.upper())   # az üzenetből másolt kódba csúszott szóköz, pont, kötőjel nem számít
-    for j in jelentkezesek():
-        if j.get("allapot") == "jovahagyva" and j.get("kod") and hmac.compare_digest(szemelyes.encode(), j["kod"].encode()):
+    for j in ervenyes_jelentkezesek():
+        if hmac.compare_digest(szemelyes.encode(), j["kod"].encode()):
             return j["id"], j["kod"]
     return None
 
@@ -212,7 +229,7 @@ def suti_kod(azon: str) -> str | None:
     """A sütiben jelzett azonosítóhoz tartozó érvényes kód (visszavont / elutasított jelentkezőé nincs)."""
     if azon == "0":
         return MEGHIVO or None
-    j = next((x for x in jelentkezesek() if x.get("id") == azon and x.get("allapot") == "jovahagyva"), None)
+    j = next((x for x in ervenyes_jelentkezesek() if x["id"] == azon), None)
     return j.get("kod") if j else None
 
 
@@ -3235,7 +3252,7 @@ def admin_jelentkezok_oldal(mind: bool) -> str:
         if x["allapot"] == "uj":
             gomb = f'<button class="g" onclick="d(\'{x["id"]}\',\'jovahagy\')">✅ Jóváhagyom</button> <button class="r" onclick="d(\'{x["id"]}\',\'elutasit\')">❌ Elutasítom</button>'
         elif x["allapot"] == "jovahagyva":
-            gomb = f'<p>Személyes kód (küldd el neki): <b style="font-size:1.3em;letter-spacing:2px">{e(x["kod"])}</b></p><button class="r" onclick="d(\'{x["id"]}\',\'visszavon\')">⛔ Visszavonom</button>'
+            gomb = f'<p>Személyes kód (küldd el neki, a teszt és az éles oldalon is jó): <b style="font-size:1.3em;letter-spacing:2px">{e(x["kod"])}</b></p><button class="r" onclick="d(\'{x["id"]}\',\'visszavon\')">⛔ Visszavonom</button>'
         else:
             gomb = ""
         kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}</span>
