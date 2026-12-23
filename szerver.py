@@ -169,6 +169,20 @@ EMOJIK = ["🧑", "👩", "👨", "🧒", "👧", "👦", "🧓", "🦊", "🐼"
 PIN_HIBAK: dict[str, list] = {}   # ip → [hibák száma, utolsó hiba ideje]
 
 
+def hiba_szam(ip: str) -> list:
+    """[hibák száma, utolsó hiba ideje]; 10 perc után tiszta lappal indul, hogy a lejárt tiltás után egyetlen elírás ne tiltson újra."""
+    h = PIN_HIBAK.get(ip, [0, 0])
+    if time.time() - h[1] >= 600:
+        PIN_HIBAK.pop(ip, None)
+        return [0, 0]
+    return h
+
+
+def tiltas_perc(h: list) -> int:
+    return max(1, int((600 - (time.time() - h[1])) // 60) + 1)
+
+
+
 def titok() -> bytes:
     f = ADAT / ".titok"
     try:
@@ -2622,9 +2636,9 @@ class Kezelo(BaseHTTPRequestHandler):
             return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
         if u.path == "/api/meghivo":
             ip = "m:" + self.kliens_ip()
-            hibak = PIN_HIBAK.get(ip, [0, 0])
-            if hibak[0] >= 5 and time.time() - hibak[1] < 600:
-                return self.kuld({"hiba": "Túl sok hibás kód, próbáld 10 perc múlva."}, 429)
+            hibak = hiba_szam(ip)
+            if hibak[0] >= 5:
+                return self.kuld({"hiba": f"Túl sok hibás kód. Próbáld újra {tiltas_perc(hibak)} perc múlva."}, 429)
             ok = kod_azonosit(str(self.torzs().get("kod", ""))) if KAPU else None
             if not ok:
                 PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
@@ -2664,9 +2678,9 @@ class Kezelo(BaseHTTPRequestHandler):
         try:
             if u.path == "/api/belep":
                 ip = self.kliens_ip()
-                hibak = PIN_HIBAK.get(ip, [0, 0])
-                if hibak[0] >= 5 and time.time() - hibak[1] < 600:
-                    return self.kuld({"hiba": "Túl sok hibás PIN, próbáld 10 perc múlva."}, 429)
+                hibak = hiba_szam(ip)
+                if hibak[0] >= 5:
+                    return self.kuld({"hiba": f"Túl sok hibás PIN. Próbáld újra {tiltas_perc(hibak)} perc múlva."}, 429)
                 if adat.get("az"):
                     meta = felh_meta(str(adat["az"]))
                     if not meta:
