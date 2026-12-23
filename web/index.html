@@ -155,6 +155,7 @@ html.k3d-nincs .csira svg{visibility:visible}   /* a csíra csak akkor látszik,
 .szikra{position:fixed;z-index:60;pointer-events:none;font-size:1.3rem;animation:repul .8s ease-out forwards}
 .hangvezer{display:flex;gap:8px;margin-top:14px}
 .hangvezer .gomb{padding:10px 14px;font-size:.95rem}
+@media(max-width:420px){.fejlec>.sor:first-child{gap:5px}.fejlec>.sor:first-child .chip{padding-left:8px;padding-right:8px}.fejlec h2{white-space:nowrap}}
 .lap{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:grid;place-items:end center;animation:belep .2s both}
 .lap>div{background:var(--bg);border:1px solid var(--vonal);border-radius:22px 22px 0 0;width:100%;max-width:760px;padding:16px 16px 28px;max-height:85vh;overflow:auto}
 .tanfolyamok{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:thin}
@@ -455,9 +456,15 @@ function konfetti(){const c=$("#konfetti"),x=c.getContext("2d");c.width=innerWid
   if(++n<200)requestAnimationFrame(k);else x.clearRect(0,0,c.width,c.height)})()}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 /* ---------- fejléc + főoldal ---------- */
+const ujErt=()=>(A&&A.ertesitesek||[]).filter(x=>!x.latta);
+const ertLatta=()=>api("/api/ertesites/latta",{});
+function ertesitesLap(){const d=document.createElement("div");d.className="lap";const l=A.ertesitesek||[],uj=ujErt().length;const zar=()=>{d.remove();if(uj)ertLatta().then(fo)};d.onclick=e=>{if(e.target===d)zar()};
+  d.innerHTML=`<div><h3>🔔 Értesítések</h3>${l.length?l.map(x=>`<div class="kartya" style="${x.latta?"opacity:.7":""}"><div class="halvany">${esc(x.ido.slice(0,10))}</div>${esc(x.szoveg)}</div>`).join(""):`<p class="halvany">Még nincs értesítésed.</p>`}<button class="gomb">Bezárom</button></div>`;
+  d.querySelector(".gomb").onclick=zar;document.body.appendChild(d)}
 function fejlec(){const a=A,p=Math.min(100,Math.round(a.xp_szinten/a.xp_kell*100)),mp=Math.min(100,Math.round(a.mai.xp/a.mai_xp_cel*100));
   return `<div class="fejlec"><div class="sor"><h2 style="font-size:1.3rem">🌿 Kuko</h2><div class="rug"></div>
    <span class="chip" title="Sorozat"><span class="lang">🔥</span> ${a.sorozat}</span><span class="chip" title="Fagyasztás: kiesés elleni védelem">🧊 ${a.fagyasztas}</span>
+   <button class="chip" style="border:0${ujErt().length?";background:var(--arany);color:#222":""}" title="Értesítések" onclick="ertesitesLap()">🔔${ujErt().length?" "+ujErt().length:""}</button>
    <button class="chip" style="border:0" title="Profil és beállítások" onclick="beallitasok()">${esc((a.felhasznalo||{}).emoji||"🧑")} ⚙️</button></div>
    <div class="sor" style="margin-top:10px"><span class="chip">⭐ ${a.szint}. szint</span><div class="rug"><div class="sav"><i style="width:${p}%"></i></div></div><span class="halvany">${a.xp_szinten}/${a.xp_kell}</span></div>
    <div class="sor" style="margin-top:8px"><span class="halvany">Mai cél</span><div class="rug"><div class="sav arany"><i style="width:${mp}%"></i></div></div><span class="halvany">${a.mai.xp}/${a.mai_xp_cel} XP</span></div></div>`}
@@ -489,8 +496,9 @@ async function fo(){SCR="fo";hReset();A=await api("/api/allapot");if(A._401)retu
   const lista=A.celok.map(kartyaHtml).join("")+`<div class="kartya tk ujkartya" onclick="uj()"><div class="nagy" style="font-size:2.4rem;animation:none">＋</div><b>Új tanulnivaló</b><div class="halvany">Több tanfolyamot is párhuzamosan vihetsz</div></div>`;
   $("#app").classList.toggle("szeles",A.celok.length>0);
   const jd=(A.jelzes_dontesek||[]),jelzesKartya=jd.length?`<div class="kartya"><b>📬 Elbíráltuk a jelzéseidet</b>${jd.map(j=>`<div class="halvany" style="margin-top:6px">${j.allapot==="elfogadva"?"✅ Elfogadtuk":"❌ Nem fogadtuk el"}: „${esc(j.felhasznalo)}” – ${esc(j.kerdes)}${j.megjegyzes?"<br><i>"+esc(j.megjegyzes)+"</i>":""}</div>`).join("")}<div style="height:8px"></div><button class="gomb masodlagos" style="padding:9px 12px" onclick="api('/api/jelzes/latta',{}).then(fo)">Rendben</button></div>`:"";
+  const ue=ujErt(),ertKartya=ue.length?`<div class="kartya"><b>🔔 Új értesítés</b>${ue.map(x=>`<div style="margin-top:6px">${esc(x.szoveg)}</div>`).join("")}<div style="height:8px"></div><button class="gomb masodlagos" style="padding:9px 12px" onclick="ertLatta().then(fo)">Rendben</button></div>`:"";
   const vv=(A.vissza_valaszok||[]),visszaKartya=vv.length?`<div class="kartya"><b>📬 Válasz a visszajelzésedre</b>${vv.map(j=>`<div class="halvany" style="margin-top:6px">${j.allapot==="kesz"?"✅ Megoldottuk":j.allapot==="folyamatban"?"🛠 Dolgozunk rajta":"💛 Átgondoltuk, most nem vezetjük be"}: „${esc(j.szoveg)}”<br><i>${esc(j.megjegyzes||(j.allapot==="kesz"?"Köszönjük, hogy szóltál – ez sokat segít!":j.allapot==="folyamatban"?"Köszönjük a jelzést, már foglalkozunk vele.":"Köszönjük, hogy leírtad! Most nem tudjuk bevezetni, de megőrizzük az ötletet, és szólj bátran, ha legközelebb is eszedbe jut valami."))}</i></div>`).join("")}<div style="height:8px"></div><button class="gomb masodlagos" style="padding:9px 12px" onclick="api('/api/jelzes/latta',{}).then(fo)">Rendben</button></div>`:"";
-  $("#app").innerHTML=fejlec()+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+jelzesKartya+visszaKartya+sav+kuldHtml()+
+  $("#app").innerHTML=fejlec()+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+ertKartya+jelzesKartya+visszaKartya+sav+kuldHtml()+
    (ures?`<div class="kartya kozep"><div class="nagy">🌱</div><h3>Mit szeretnél megtanulni?</h3><p class="halvany">Írd be, a Kuko pedig terv, beosztás és anyagok szerint, játékosan tanít.</p></div>`:"")+
    `<div class="tanfolyamok">${lista}</div>
    ${katalogusHtml()}

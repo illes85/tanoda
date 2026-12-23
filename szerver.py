@@ -1308,6 +1308,28 @@ def visszajelzesek() -> list[dict]:
     return olvas_g("visszajelzesek.json", [])
 
 
+ERTESITES_MAX = 500   # egy értesítés hossza
+
+
+def ertesitesek(slug: str) -> list[dict]:
+    """A tanuló értesítései, a legújabb elöl: amit az admin küldött (ertesitesek.json) és ami a kóddal érkezik (hirek.json, "kinek": azonosítók vagy "mind")."""
+    try:
+        hirek = json.loads((Path(__file__).resolve().parent / "hirek.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        hirek = []
+    lista = [x for x in olvas_g("ertesitesek.json", []) if x.get("user") == slug]
+    lista += [h for h in hirek if h.get("kinek") == "mind" or slug in (h.get("kinek") or [])]
+    latta = set(olvas("ertesites_latta.json", []))
+    return sorted(({"id": x["id"], "ido": x["ido"], "szoveg": x["szoveg"], "latta": x["id"] in latta} for x in lista), key=lambda x: x["ido"], reverse=True)[:30]
+
+
+def ertesites_kuld(slug: str, szoveg: str) -> None:
+    with JELZES_ZAR:
+        lista = olvas_g("ertesitesek.json", [])
+        lista.append({"id": uuid.uuid4().hex[:8], "user": slug, "ido": datetime.now().isoformat(timespec="seconds"), "szoveg": szoveg})
+        ir_g("ertesitesek.json", lista[-2000:])
+
+
 def _visszajelzes_kornyezet(cid: str, idx) -> dict:
     """A szerver oldali környezet, amit a böngésző nem tud: verzió, példány, a tanfolyam és a lecke adatai (hibakereséshez és finomhangoláshoz)."""
     ki = {"peldany": CIMKE or "eles"}
@@ -2206,6 +2228,7 @@ def allapot() -> dict:
     return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "beallitasok": p["beallitasok"],
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
+            "ertesitesek": ertesitesek(aktualis()),
             "felhasznalo": {"az": aktualis(), **{k: v for k, v in (felh_meta(aktualis()) or {}).items() if k in ("nev", "emoji")}, "pin": bool((felh_meta(aktualis()) or {}).get("pin_hash")), "vendeg": aktualis() != ADMIN_FELH,
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
@@ -2642,7 +2665,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": str(e)}, 400)
         if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
             return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
-        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag"):
+        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag", "/api/admin/ertesites"):
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2748,6 +2771,17 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/visszajelzes":
                 e = visszajelzes_felvesz(str(adat.get("kategoria", "")), str(adat.get("szoveg", "")), adat.get("kontextus"))
                 return self.kuld({"ok": True, "id": e["id"]})
+            if u.path == "/api/ertesites/latta":
+                ir("ertesites_latta.json", [x["id"] for x in ertesitesek(aktualis())])
+                return self.kuld({"ok": True})
+            if u.path == "/api/admin/ertesites":
+                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
+                    return self.kuld({"hiba": "tiltott"}, 403)
+                sl, sz = str(adat.get("user", "")), str(adat.get("szoveg", "")).strip()[:ERTESITES_MAX]
+                if not felh_meta(sl) or not sz:
+                    return self.kuld({"hiba": "Ismeretlen tanuló vagy üres üzenet."}, 400)
+                ertesites_kuld(sl, sz)
+                return self.kuld({"ok": True})
             if u.path == "/api/admin/csomag":
                 if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
                     return self.kuld({"hiba": "tiltott"}, 403)
