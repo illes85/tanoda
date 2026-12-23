@@ -68,3 +68,13 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Lecke-mélyítés: témához igazított séma, tudásszinthez igazított nehézség, a tanuló hibáihoz igazítás, vegyes/meglepetés típusok (mind a négy).
 - **Ingyenes ízelítő:** 1 spontán (AI-val tervezett) tanfolyam, 5 lecke.
 - **Katalógus-leckék hangja:** jó minőségű (OpenAI) hang minden katalógus-leckén, ingyenesen is (előre legyártva).
+
+
+## Csomagok és keretek (2026-12-23, Illés döntése) – BEÉPÍTVE (szerver.py: CSOMAGOK)
+- **Ingyenes:** 3 saját (AI-val tervezett) tanfolyam, +1 havonta a regisztrációtól; tanfolyamonként 10 lecke; lecke-újragyártás havonta 3. Katalógus-tanfolyam korlátlan.
+- **Alapító tag:** a kétszerese (6 tanfolyam, +2 havonta, 20 lecke, 6 újragyártás).
+- **PRO:** tanfolyam- és leckeszám-határ nélkül, havi 30 saját AI-lecke, 10 újragyártás.
+- A napi/heti védőkorlátok (TANODA_VENDEG_NAPI, TANODA_VENDEG_HETI_LECKE) maradtak.
+- Csomagot az admin oldal Tanulók fülén lehet állítani; a számok környezeti változóval (TANODA_INGYEN_CEL stb.) módosíthatók.
+- A 2026-12-23 előtt indult saját tanfolyamokra nem vonatkozik a 10 leckés határ.
+- Fizetés-kezelés: még nincs.

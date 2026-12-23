@@ -374,6 +374,134 @@ def felh_korlat(slug: str | None = None) -> tuple[int, int]:
     return int(m.get("max_cel", VENDEG_CEL_MAX)), int(m.get("napi", VENDEG_NAPI))
 
 
+# ---- Csomagok (Illés döntése, 2026-12-23): ingyenes / alapító / pro. A számok környezeti változóval állíthatók.
+def _ek(nev: str, alap: int) -> int:
+    try:
+        return int(os.environ.get(nev, alap))
+    except ValueError:
+        return alap
+
+
+CSOMAGOK = {
+    "ingyenes": {"nev": "Ingyenes", "cel_alap": _ek("TANODA_INGYEN_CEL", 3), "cel_havi": _ek("TANODA_INGYEN_CEL_HAVI", 1),
+                 "lecke_per_cel": _ek("TANODA_INGYEN_LECKE", 10), "ujra_havi": _ek("TANODA_INGYEN_UJRA", 3), "havi_lecke": 0},
+    "alapito": {"nev": "Alapító tag", "cel_alap": _ek("TANODA_ALAPITO_CEL", 6), "cel_havi": _ek("TANODA_ALAPITO_CEL_HAVI", 2),
+                "lecke_per_cel": _ek("TANODA_ALAPITO_LECKE", 20), "ujra_havi": _ek("TANODA_ALAPITO_UJRA", 6), "havi_lecke": 0},
+    "pro": {"nev": "PRO", "cel_alap": 0, "cel_havi": 0, "lecke_per_cel": 0, "ujra_havi": _ek("TANODA_PRO_UJRA", 10),
+            "havi_lecke": _ek("TANODA_PRO_HAVI_LECKE", 30)},   # 0 = nincs korlát
+}
+KERET_KEZDET = "2026-12-23"   # az ennél korábban indult saját tanfolyamokra nem vonatkozik a tanfolyamonkénti lecke-határ
+KATALOGUS_CEL_MAX = 20   # katalógus-tanfolyamból egyszerre ennyi (csak észszerűségi határ: előre elkészített anyag)
+
+
+def csomag_kod(slug: str | None = None) -> str:
+    """A profil csomagja (meta.json „csomag”); az admin profilnak nincs korlátja (None)."""
+    slug = slug or aktualis()
+    if slug == ADMIN_FELH:
+        return ""
+    k = str((felh_meta(slug) or {}).get("csomag", "ingyenes"))
+    return k if k in CSOMAGOK else "ingyenes"
+
+
+def honapok_ota(datum: str) -> int:
+    try:
+        d = date.fromisoformat(str(datum)[:10])
+    except ValueError:
+        return 0
+    m = (ma().year - d.year) * 12 + ma().month - d.month - (1 if ma().day < d.day else 0)
+    return max(0, m)
+
+
+def sajat_cel_db(p: dict | None = None) -> int:
+    """Eddig létrehozott saját (AI-val tervezett) tanfolyamok száma; a törlés nem adja vissza a keretet."""
+    p = p or profil()
+    db = p["beallitasok"].get("sajat_cel_db")
+    if db is None:   # első használat: a meglévő (nem katalógus) tanfolyamokból indul
+        db = sum(1 for f in felh_dir().glob("cel_*.json") if not (olvas(f.name, {}) or {}).get("katalogus_id"))
+    return int(db)
+
+
+def keret_allapot(slug: str | None = None) -> dict:
+    """A felületnek és az adminnak: csomag, saját tanfolyamok (felhasznált/elérhető), havi újragyártás, PRO havi lecke."""
+    slug = slug or aktualis()
+    k = csomag_kod(slug)
+    if not k:
+        return {"csomag": "admin", "nev": "Admin", "korlatlan": True}
+    cs, p, m = CSOMAGOK[k], profil(), felh_meta(slug) or {}
+    ho = ma().strftime("%Y-%m")
+    uj = p["beallitasok"].get("ujra") or {}
+    hl = p["beallitasok"].get("havi_lecke") or {}
+    ki = {"csomag": k, "nev": cs["nev"], "lecke_per_cel": cs["lecke_per_cel"], "ujra_havi": cs["ujra_havi"],
+          "ujra_db": uj.get("db", 0) if uj.get("ho") == ho else 0, "havi_lecke": cs["havi_lecke"], "havi_lecke_db": hl.get("db", 0) if hl.get("ho") == ho else 0,
+          "cel_db": sajat_cel_db(p)}
+    ki["cel_max"] = cs["cel_alap"] + cs["cel_havi"] * honapok_ota(m.get("letrehozva", "")) if cs["cel_alap"] else 0
+    return ki
+
+
+def sajat_cel_engedely() -> None:
+    """Új saját tanfolyam előtt: elfogyott-e a keret (KeretHiba). Sikeres létrehozás után: sajat_cel_szamol()."""
+    k = keret_allapot()
+    if k.get("korlatlan") or not k["cel_max"]:
+        return
+    if k["cel_db"] >= k["cel_max"]:
+        cs = CSOMAGOK[k["csomag"]]
+        tovabb = f" Havonta +{cs['cel_havi']} új saját tanfolyam jár (a regisztrációd napjától számítva)." if cs["cel_havi"] else ""
+        raise KeretHiba(f"Elfogyott a saját tanfolyam-kereted ({k['cel_max']} db).{tovabb} A kész katalógus-tanfolyamok továbbra is szabadon felvehetők.")
+
+
+def sajat_cel_szamol() -> None:
+    p = profil()
+    p["beallitasok"]["sajat_cel_db"] = sajat_cel_db(p) + 1
+    ir("profil.json", p)
+
+
+def lecke_keret(cid: str, idx: int) -> None:
+    """Saját tanfolyamnál: tanfolyamonként legfeljebb N lecke, PRO-nál havi lecke-keret. A katalógus-tanfolyamra nem vonatkozik."""
+    k = csomag_kod()
+    if not k:
+        return
+    c = cel_olvas(cid) or {}
+    if c.get("katalogus_id") or str(idx) in c.get("leckek", {}):
+        return
+    cs = CSOMAGOK[k]
+    if str(c.get("letrehozva", "9"))[:10] < KERET_KEZDET:   # a keretek előtt indult tanfolyamokat nem vágjuk el félúton
+        cs = {**cs, "lecke_per_cel": 0}
+    if cs["lecke_per_cel"] and int(idx) >= cs["lecke_per_cel"]:
+        raise KeretHiba(f"A(z) {cs['nev']} csomagban egy saját tanfolyamban {cs['lecke_per_cel']} lecke készülhet – ezt a tanfolyamot végigvitted! 🎉")
+    if cs["havi_lecke"]:
+        p, ho = profil(), ma().strftime("%Y-%m")
+        h = p["beallitasok"].get("havi_lecke") or {}
+        if h.get("ho") != ho:
+            h = {"ho": ho, "db": 0}
+        if h["db"] >= cs["havi_lecke"]:
+            raise KeretHiba(f"Erre a hónapra elfogyott a {cs['havi_lecke']} saját AI-lecke. A katalógus-tanfolyamok továbbra is szabadon mennek.")
+        h["db"] += 1
+        p["beallitasok"]["havi_lecke"] = h
+        ir("profil.json", p)
+
+
+def ujra_keret() -> None:
+    """Lecke újragyártása: havi keret (KeretHiba, ha elfogyott)."""
+    k = csomag_kod()
+    if not k:
+        return
+    cs, p, ho = CSOMAGOK[k], profil(), ma().strftime("%Y-%m")
+    u = p["beallitasok"].get("ujra") or {}
+    if u.get("ho") != ho:
+        u = {"ho": ho, "db": 0}
+    if cs["ujra_havi"] and u["db"] >= cs["ujra_havi"]:
+        raise KeretHiba(f"Erre a hónapra elfogyott a lecke-újragyártás ({cs['ujra_havi']} db havonta). Jövő hónapban újra kérhetsz.")
+    u["db"] += 1
+    p["beallitasok"]["ujra"] = u
+    ir("profil.json", p)
+
+
+def tanfolyam_max_lecke() -> int:
+    """Új saját tanfolyam tervének legnagyobb hossza a csomag szerint (0 = nincs külön határ)."""
+    k = csomag_kod()
+    return CSOMAGOK[k]["lecke_per_cel"] if k else 0
+
+
 def heti_lecke_keret() -> None:
     """Vendégnél: heti legfeljebb VENDEG_HETI_LECKE lecke készülhet (KeretHiba, ha elfogyott). Az admin profilra nem vonatkozik."""
     if aktualis() == ADMIN_FELH:
@@ -694,8 +822,8 @@ def _katalogus_felvesz(kid: str) -> str:
         raise ValueError("Nincs ilyen tanfolyam a katalógusban.")
     if any(c.get("katalogus_id") == kid for c in cel_lista()):
         raise ValueError("Ez a tanfolyam már a tiéd.")
-    if aktualis() != ADMIN_FELH and len(cel_lista()) >= felh_korlat()[0]:
-        raise KeretHiba(f"Ezzel a profillal legfeljebb {felh_korlat()[0]} tanfolyamot vihetsz egyszerre. Törölhetsz egyet, hogy újat vegyél fel.")
+    if aktualis() != ADMIN_FELH and sum(1 for x in cel_lista() if x.get("katalogus_id")) >= KATALOGUS_CEL_MAX:
+        raise KeretHiba(f"Egyszerre legfeljebb {KATALOGUS_CEL_MAX} kész tanfolyamot vehetsz fel. Törölhetsz egyet, hogy újat vegyél fel.")
     cid = uuid.uuid4().hex[:8]
     leckek = {}
     for i, lk in t.get("leckek", {}).items():
@@ -1604,6 +1732,8 @@ def miniapp_keszit(cid: str, idx: int) -> None:
 def terv_keszit(cid: str) -> None:
     c = cel_olvas(cid)
     n = leckek_szama(c)
+    if tanfolyam_max_lecke():
+        n = min(n, tanfolyam_max_lecke())
     adat = claude_json(TERV_PROMPT.format(n=n, cim=c["cim"], cel=c["cel"], szint=c["szint"], perc=c["perc"], nap=c["nap_hetente"],
                                          hetek=c["hetek"], megjegyzes=c.get("megjegyzes") or "nincs"), MODELL, "medium", timeout=420)
     modulok = adat.get("modulok") or []
@@ -1958,6 +2088,7 @@ def munka_indit(tipus: str, cid: str, fn, *args, suly: int = 1) -> str:
         if m["tipus"] == tipus and m["cel"] == cid and m.get("args") == list(args) and m["allapot"] == "fut" and m.get("felh") == aktualis():
             return jid
     if tipus == "lecke":
+        lecke_keret(cid, args[0])   # csomag: tanfolyamonkénti / havi lecke-keret
         heti_lecke_keret()   # vendégnél heti korlát
     keret_fogyaszt(suly)   # vendégnél napi korlát (KeretHiba, ha elfogyott)
     jid, slug = uuid.uuid4().hex[:8], aktualis()
@@ -2056,7 +2187,7 @@ def allapot() -> dict:
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "felhasznalo": {"az": aktualis(), **{k: v for k, v in (felh_meta(aktualis()) or {}).items() if k in ("nev", "emoji")}, "pin": bool((felh_meta(aktualis()) or {}).get("pin_hash")), "vendeg": aktualis() != ADMIN_FELH,
-                             "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0]}, "lan": lan_url(),
+                             "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
             "celok": [cel_osszegzes(c) for c in cel_lista()], "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
@@ -2490,7 +2621,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": str(e)}, 400)
         if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
             return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
-        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag"):
+        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag"):
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2596,6 +2727,17 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/visszajelzes":
                 e = visszajelzes_felvesz(str(adat.get("kategoria", "")), str(adat.get("szoveg", "")), adat.get("kontextus"))
                 return self.kuld({"ok": True, "id": e["id"]})
+            if u.path == "/api/admin/csomag":
+                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
+                    return self.kuld({"hiba": "tiltott"}, 403)
+                sl, cs = str(adat.get("user", "")), str(adat.get("csomag", ""))
+                m = felh_meta(sl)
+                if not m or cs not in CSOMAGOK or sl == ADMIN_FELH:
+                    return self.kuld({"hiba": "Ismeretlen tanuló vagy csomag."}, 400)
+                m["csomag"] = cs
+                meta_ment(sl, m)
+                naplo("csomag_valtas", tanulo=sl, csomag=cs)
+                return self.kuld({"ok": True})
             if u.path == "/api/admin/jelentkezes":
                 if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
                     return self.kuld({"hiba": "tiltott"}, 403)
@@ -2662,11 +2804,10 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/villam_kesz":
                 return self.kuld(villam_kesz(adat.get("kr") if isinstance(adat.get("kr"), dict) else {}))
             if u.path == "/api/cel":
-                if aktualis() != ADMIN_FELH and len(cel_lista()) >= felh_korlat()[0]:
-                    return self.kuld({"hiba": f"Ezzel a profillal legfeljebb {felh_korlat()[0]} tanfolyamot vihetsz egyszerre. Törölhetsz egyet, hogy újat vegyél fel."}, 403)
                 cim = str(adat.get("cim", "")).strip()[:200]
                 if not cim:
                     return self.kuld({"hiba": "Írd be, mit szeretnél megtanulni."}, 400)
+                sajat_cel_engedely()
                 cid = uuid.uuid4().hex[:8]
                 c = {"id": cid, "cim": cim, "cel": str(adat.get("cel", "")).strip()[:500] or cim,
                      "szint": str(adat.get("szint", "kezdő"))[:100], "perc": max(5, min(int(adat.get("perc", 10)), 60)),
@@ -2675,7 +2816,9 @@ class Kezelo(BaseHTTPRequestHandler):
                      "allapot": "tervezes", "letrehozva": ma().isoformat(), "leckek": {}, "kartyak": {}, "anyagok": [],
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
                 ir(f"cel_{cid}.json", c)
-                return self.kuld({"id": cid, "munka": munka_indit("terv", cid, terv_keszit)})
+                jid = munka_indit("terv", cid, terv_keszit)
+                sajat_cel_szamol()
+                return self.kuld({"id": cid, "munka": jid})
             if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba|osszes_lecke|minifeladat|naplo)", u.path):
                 cid, mit = m.groups()
                 c = cel_olvas(cid)
@@ -2708,6 +2851,7 @@ class Kezelo(BaseHTTPRequestHandler):
                     lk = c.get("leckek", {}).get(str(idx))
                     if not lk or lk.get("kesz") or lk.get("folyamat"):
                         return self.kuld({"hiba": "Csak olyan lecke kérhető újra, amit még nem kezdtél el."}, 400)
+                    ujra_keret()
                     c["leckek"].pop(str(idx))
                     ir(f"cel_{cid}.json", c)
                     miniapp_fajl(cid, idx).unlink(missing_ok=True)
@@ -2746,6 +2890,9 @@ class Kezelo(BaseHTTPRequestHandler):
                     j = jelzes_felvesz(cid, int(adat.get("lecke", -1)), int(adat.get("gy", -1)), str(adat.get("valasz", "")))
                     return self.kuld({"ok": True, "id": j["id"]})
                 if mit == "bovit":
+                    mx = tanfolyam_max_lecke()
+                    if mx and not c.get("katalogus_id") and len(leckek_lista(c)) >= mx:
+                        return self.kuld({"hiba": f"Ebben a csomagban egy saját tanfolyam legfeljebb {mx} leckés. Indíthatsz helyette egy új tanfolyamot a folytatásra."}, 403)
                     hetek = max(2, min(int(adat.get("hetek", 4)), 8))
                     return self.kuld({"munka": munka_indit("bovit", cid, terv_bovit, hetek, str(adat.get("fokusz", ""))[:300])})
                 if mit == "anyag":
@@ -2884,7 +3031,7 @@ def admin_adatok(ora: int = 24) -> dict:
                 kesz += sum(1 for v in lk.values() if v.get("kesz"))
             gen_ossz += gen
             keret_p = (p.get("beallitasok") or {}).get("keret") or {}
-            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "vip": bool(m.get("vip")), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
+            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
                          "sorozat": p.get("sorozat", 0), "utolso_nap": p.get("utolso_nap") or "", "celok": len(celok), "leckek_kesz": kesz, "leckek_gen": gen,
                          "keret_ma": keret_p.get("db", 0) if keret_p.get("nap") == ma_s else 0, "napi_limit": m.get("napi") or felh_korlat()[1] if f["az"] != ADMIN_FELH else 0,
                          "usd": kk["user"].get(f["az"], 0.0),

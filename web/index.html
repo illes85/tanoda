@@ -422,7 +422,7 @@ function beallitasok(){const d=document.createElement("div");d.className="lap";d
   const emlBlokk=`   <label>🔔 Napi emlékeztető</label><div class="chipsor">${ech(true,"Be")}${ech(false,"Ki")}</div>
    <div class="sor" style="margin-top:8px;gap:8px"><span class="halvany">Ekkor szóljon:</span><input type="time" id="eido" value="${esc(Be.emlekezteto.ido)}" style="width:auto" onchange="Be.emlekezteto.ido=this.value;mentBe()"><button class="chip" style="border:0" onclick="emlProba(this)">Próba-értesítés</button></div>
    <div class="halvany" style="margin-top:4px">A telefonodra az ntfy alkalmazáson át jön, rákoppintva megnyílik a Kuko. Csak akkor szól, ha aznap még van tanulnivaló, naponta legfeljebb egyszer.</div>`;
-  const f=A.felhasznalo,prof=f?`<div class="sor" style="gap:10px;margin:8px 0 4px"><span style="font-size:2rem">${esc(f.emoji)}</span><div class="rug"><b>${esc(f.nev)}</b><div class="halvany">${f.vip?"⭐ VIP-profil – legfeljebb "+f.max_cel+" tanfolyam, külön haladás":f.vendeg?"Vendég-profil – külön haladás, napi AI-keret":"Tulajdonos-profil"}</div></div></div>
+  const f=A.felhasznalo,prof=f?`<div class="sor" style="gap:10px;margin:8px 0 4px"><span style="font-size:2rem">${esc(f.emoji)}</span><div class="rug"><b>${esc(f.nev)}</b><div class="halvany">${f.vip?"⭐ VIP-profil – legfeljebb "+f.max_cel+" tanfolyam, külön haladás":f.vendeg?(f.keret&&f.keret.nev?"🎟️ "+f.keret.nev+" csomag – külön haladás":"Vendég-profil – külön haladás, napi AI-keret"):"Tulajdonos-profil"}</div></div></div>
    <div class="sor" style="gap:8px"><button class="gomb masodlagos" style="padding:9px 12px;font-size:.92rem" onclick="profilValtas()">↔ Profilváltás</button><button class="gomb masodlagos" style="padding:9px 12px;font-size:.92rem" onclick="this.closest('.lap').remove();visszajelzesNyit()">💬 Visszajelzés</button><button class="gomb masodlagos" style="padding:9px 12px;font-size:.92rem" onclick="pinBeallit()">${f.pin?"🔒 PIN módosítása":"🔓 PIN beállítása"}</button></div>
    <div class="halvany" style="margin:6px 0 4px">Másik eszközről (ugyanazon a Wi-Fin) ezen a címen érhető el: <b>${esc(A.lan||"")}</b></div>`:"";
   d.innerHTML=`<div><h3>⚙️ Beállítások</h3>${prof}
@@ -491,9 +491,11 @@ async function fo(){SCR="fo";hReset();A=await api("/api/allapot");if(A._401)retu
 function maiKor(){Sor=A.celok.filter(c=>c.allapot==="kesz"&&c.mai!==null&&!c.mai_kesz).map(c=>c.id);const e=Sor.shift();if(e)inditLecke(e,"fo")}
 /* ---------- új tanulnivaló ---------- */
 const PELDAK=[["♟️","Sakk kezdőknek"],["🇬🇧","Angol társalgás"],["🇩🇪","Német alapok"],["🧮","Excel"],["🐍","Python programozás"],["🎸","Gitár"],["🧠","Soft skillek: tárgyalás"],["📈","Befektetés alapjai"]];
+function keretInfo(){const k=A.felhasznalo&&A.felhasznalo.keret;if(!k||k.korlatlan||!k.cel_max)return "";const marad=Math.max(0,k.cel_max-k.cel_db);
+  return `<div class="halvany" style="margin:-4px 0 8px">🎟️ ${esc(k.nev)} csomag: még <b>${marad}</b> saját tanfolyamot indíthatsz (${k.cel_db}/${k.cel_max}), tanfolyamonként ${k.lecke_per_cel} leckével. A kész katalógus-tanfolyamok korlátlanok.</div>`}
 function uj(){if(SCR==="fo")hPush();SCR="uj";let f={perc:10,nap_hetente:5,hetek:4,szint:"kezdő",emoji:"📘"};window._f=f;
   const csop=(k,ertekek,fmt)=>`<div class="chipsor">${ertekek.map(v=>`<button class="valaszt ${f[k]==v?"be":""}" data-k="${k}" data-v="${esc(v)}" onclick="vv(this)">${fmt(v)}</button>`).join("")}</div>`;
-  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button></div><h2>Új tanulnivaló</h2>
+  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button></div><h2>Új tanulnivaló</h2>${keretInfo()}
   <label>Mit szeretnél megtanulni?</label><input id="f_cim" placeholder="pl. Angol társalgás, Excel, gitározás…">
   <div class="chipsor" style="margin-top:8px">${PELDAK.map(p=>`<button class="valaszt" onclick="document.getElementById('f_cim').value='${p[1]}';window._f.emoji='${p[0]}'">${p[0]} ${p[1]}</button>`).join("")}</div>
   <label>Mi a célod? <span class="halvany">(mire kell, mit szeretnél tudni a végén)</span></label><textarea id="f_cel" rows="2" placeholder="pl. magabiztosan elbeszélgetni egy külföldi kollégával"></textarea>

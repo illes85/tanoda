@@ -248,11 +248,19 @@ def tanulok(D: dict, tok: str) -> str:
     for x in sorted(D["felh"], key=lambda x: x["utolso_nap"], reverse=True):
         mini = "".join(f'<i style="display:inline-block;width:6px;margin-right:1px;background:var(--s3);height:{max(2, min(18, v // 10))}px;vertical-align:bottom;border-radius:2px" title="{n}: {v} XP"></i>' for n, v in x["napi7"])
         keret_s = "korlátlan" if x["az"] == D["admin"] else f'{x["keret_ma"]}/{x["napi_limit"]}'
+        kr = x.get("keret") or {}
+        if kr.get("korlatlan"):
+            cs_s = "Admin"
+        else:
+            opc = "".join(f'<option value="{k}"{" selected" if kr.get("csomag") == k else ""}>{n}</option>' for k, n in (("ingyenes", "Ingyenes"), ("alapito", "Alapító tag"), ("pro", "PRO")))
+            cs_s = (f'<select onchange="csomag(\'{e(x["az"])}\',this.value)">{opc}</select>'
+                    f'<div class="kicsi">saját: {kr.get("cel_db", 0)}/{kr.get("cel_max") or "∞"} · újra: {kr.get("ujra_db", 0)}/{kr.get("ujra_havi") or "∞"}</div>')
         sorok.append(f'<tr><td>{e(x["emoji"])} <b>{e(x["nev"])}</b>{" <span class=cimke>VIP</span>" if x["vip"] else ""}<div class="kicsi">{e(x["az"])}</div></td>'
                      f'<td class="n">{x["szint"]}</td><td class="n">{x["xp"]}</td><td class="n">{x["sorozat"]}</td><td class="n">{x["celok"]}</td><td class="n">{x["leckek_kesz"]}/{x["leckek_gen"]}</td>'
-                     f'<td class="n">{keret_s}</td><td class="n">{usd(x["usd"])}</td><td>{e(x["utolso_nap"] or "–")}</td><td>{mini}</td></tr>')
+                     f'<td>{cs_s}</td><td class="n">{keret_s}</td><td class="n">{usd(x["usd"])}</td><td>{e(x["utolso_nap"] or "–")}</td><td>{mini}</td></tr>')
     return ('<div class="kart"><h2>Tanulók</h2><table><tr><th>Tanuló</th><th class="n">Szint</th><th class="n">XP</th><th class="n">Sorozat</th><th class="n">Tanfolyam</th><th class="n">Kész/elkészített lecke</th>'
-            '<th class="n">Mai AI-keret</th><th class="n">AI-költség</th><th>Utoljára</th><th>XP / 7 nap</th></tr>' + "".join(sorok) + '</table>'
+            '<th>Csomag</th><th class="n">Mai AI-keret</th><th class="n">AI-költség</th><th>Utoljára</th><th>XP / 7 nap</th></tr>' + "".join(sorok) + '</table>'
+            '<script>async function csomag(u,c){const r=await fetch("/api/admin/csomag",{method:"POST",headers:{"Content-Type":"application/json","X-Admin":new URLSearchParams(location.search).get("k")},body:JSON.stringify({user:u,csomag:c})});const j=await r.json().catch(()=>({}));alert(j.ok?"Csomag mentve.":(j.hiba||"Nem sikerült"));location.reload()}</script>'
             f'<p class="kicsi">A mai keret a napi generálási korlát. A tanulónkénti költség csak a bontás kezdete ({e(D["kolt"]["cimkes_kezdet"][:16] or "még nincs")}) óta mért hívásokat tartalmazza, ezért kisebb lehet az összköltségnél.</p></div>')
 
 
