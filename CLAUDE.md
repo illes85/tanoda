@@ -34,7 +34,7 @@ A tulajdonos Illés, **kezdő** a programozásban: magyarul, röviden, szakszó 
 Illés ötlete: később támogatási / bevételsegítő rendszer – de csak ha látjuk, hogy használja valaki. Nyilvánosságra tétel: egyelőre nincs (a terv az admin `kozos/tanoda-nyilvanossag-terv.md` fájljában van, kérd el Illéstől).
 
 ## Az admin-Claude elérése (2026-12-12, Illés kérése)
-- A nappaliban lévő szerver-laptop Claude-ja (ahol Illés saját rendszerei is futnak) a claude.ai/Claude-alkalmazásban **„🖥️ NAPPALI SZERVER LAPTOP – admin (itt futnak a saját rendszereim)”** nevű ülés (session_01T4AwhHr21gQtexfCTR44aY, `list_sessions`-ben „bridge” típus). Ha Illés átnevezi vagy újat nyit, a `list_sessions` + a „Szerveres laptop” / „NAPPALI SZERVER” szavak alapján keresd meg, és Illéstől kérdezd meg, melyik a jó.
+- A nappaliban lévő szerver-laptop Claude-ja (ahol Illés saját rendszerei is futnak) a claude.ai/Claude-alkalmazásban **„🖥️ NAPPALI SZERVER LAPTOP – admin (itt futnak a saját rendszereim)”** nevű ülés (session_01T4AwhK9rbep1GCmYW9CXTS (2026-12-23 óta; a régi, „leállt❌” jelű ülés megszűnt), `list_sessions`-ben „bridge” típus). Ha Illés átnevezi vagy újat nyit, a `list_sessions` + a „Szerveres laptop” / „NAPPALI SZERVER” szavak alapján keresd meg, és Illéstől kérdezd meg, melyik a jó.
 - Neki `send_message`-dzsel írhatsz, hogy **csak olvasson** (naplók, adat, `visszajelzesek.py lista mind`) – Illésnek nem kell közvetítenie. Ami a laptopon változtat (újraindítás, beállítás, kód), azt csak Illés jóváhagyásával kérd, és írd bele az üzenetbe, hogy magától ne cselekedjen.
 - Adatmappák: éles `~/apps/tanoda-adat`, teszt `~/apps/tanoda-teszt-adat` (a szkriptekhez `TANODA_ADAT=…` kell, különben üres mappát olvasnak).
 

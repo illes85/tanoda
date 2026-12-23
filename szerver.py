@@ -201,8 +201,9 @@ def kod_azonosit(kod: str) -> tuple[str, str] | None:
     kod = kod.strip()
     if MEGHIVO and hmac.compare_digest(kod.casefold().encode(), MEGHIVO.strip().casefold().encode()):   # kis/nagybetűre nem érzékeny (a telefon gyakran nagybetűvel kezdi)
         return "0", MEGHIVO
+    szemelyes = re.sub(r"[^A-Z0-9]", "", kod.upper())   # az üzenetből másolt kódba csúszott szóköz, pont, kötőjel nem számít
     for j in jelentkezesek():
-        if j.get("allapot") == "jovahagyva" and j.get("kod") and hmac.compare_digest(kod.upper().encode(), j["kod"].encode()):
+        if j.get("allapot") == "jovahagyva" and j.get("kod") and hmac.compare_digest(szemelyes.encode(), j["kod"].encode()):
             return j["id"], j["kod"]
     return None
 
@@ -239,6 +240,8 @@ def jelentkezes_dontes(jid: str, dontes: str) -> dict:
         j = next((x for x in lista if x.get("id") == jid), None)
         if not j or dontes not in ("jovahagy", "elutasit", "visszavon"):
             raise ValueError("nincs ilyen jelentkező / döntés")
+        if dontes == "jovahagy" and j.get("allapot") == "jovahagyva" and j.get("kod"):
+            return j   # dupla koppintás / régi lap: a már elküldött kód maradjon érvényes
         if dontes == "jovahagy":
             j["allapot"], j["kod"] = "jovahagyva", "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
         else:
@@ -2608,6 +2611,7 @@ class Kezelo(BaseHTTPRequestHandler):
             ok = kod_azonosit(str(self.torzs().get("kod", ""))) if KAPU else None
             if not ok:
                 PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
+                naplo("hibas_meghivokod", cim=self.headers.get("Host", "")[:60], probalkozas=hibak[0] + 1)   # a beírt kód nem kerül naplóba
                 return self.kuld({"hiba": "Hibás meghívókód."}, 403)
             PIN_HIBAK.pop(ip, None)
             self._fej = [("Set-Cookie", f"tanoda_h={meghivo_jel(*ok)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""))]
