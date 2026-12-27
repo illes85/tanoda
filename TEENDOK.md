@@ -107,5 +107,11 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Lecke közben (`KOZEL_LECKE`): 5 és 8 jó válasz után, két hiba után, és ha 2 percnél tovább volt távol; leckénként legfeljebb kétszer. Felolvasás / felvétel közben soha, beállításokban kikapcsolható. AI-hívás nincs.
 - Ötletek később: napszakhoz és ünnephez kötött szöveg, születésnap, a tananyaghoz illő vicc, Rexi saját hangja.
 
-## Szebb kabala (2026-12-27, Illés kérése) – KUTATÁS, a következő lépés
-- Utánanézni, hogyan lehetne szebb: finomabb bunda, jobb fények és árnyékok, részletesebb modell, kész vagy megrendelt modell. Képes példákkal, költséggel, telefonos sebességgel. Addig a kinézet nem változik.
+## Szebb kabala (2026-12-27, Illés kérése) – KUTATÁS KÉSZ, Illés döntésére vár
+- Képes javaslatok: https://claude.ai/artifact/V26izZRCGTBXKzHZEwBpLk . Az app kinézete addig nem változik.
+- Javasolt sorrend (mind ingyenes): 1. szebb szem + fény + rövid bunda a tesztre, gyenge telefonon a bunda magától kikapcsol; 2. új arc Blenderben (száj, szemhéj, szemöldök), előbb képeken; 3. kis iskolatáska.
+- A bunda próbakódja: `maskot/proba_bunda/` (rövid: 16 réteg, 0.075 hossz, 62 sűrűség). Videokártya nélkül kb. 15× annyi számítás, mint a mostani; valódi telefonon még nincs mérve.
+- Fizetős utak: Meshy AI 0–20 $/hó, kész modell kb. 5–56 $, 3D-s tervező kb. 2000–10 000 $.
+
+## Emlékeztető Illésnek: PIN (2026-12-27, ő kérte)
+- Illés állítson be PIN-t a saját profiljára (Beállítások → 🔓 PIN beállítása). Szólni neki a következő válaszok végén, amíg meg nem erősíti, és MINDENKÉPP a profilvédelem `main`-re küldése előtt.
