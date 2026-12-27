@@ -100,6 +100,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 7. **Később:** e-mailes vagy Google-belépés (lásd 7. pont), ha sokan leszünk.
 **Sorrend:** 1, 2 és 4 egyben, utána 5, majd 3 és 6.
 
-## Rexi közelről (2026-12-27, Illés ötlete)
-- KÉSZ a teszt ágon: tétlenségkor közel hajol, nézelődik, háromszor bekopog a kijelzőn, szól egyet (`kopogtat()`, `Kopog`). 45 mp, majd újabb 3 perc tétlenség után, utána csend; a lecke első oldalán 1 perccel később. Beállításokban kikapcsolható. Egyszerre csak egy helyen látszik a kabala.
-- TERV: a tanulás menetébe is kapcsolódjon be közelről: jó válaszsorozatnál, hiba után biztatva, visszatéréskor. Ritkán (leckénként 1–2), pár másodperc, koppintásra elmegy, gépelés és felolvasás közben soha. Kész mondatokból, AI-hívás nélkül.
+## Rexi közelről (2026-12-27, Illés ötlete) – KÉSZ a teszt ágon
+- Tétlenségkor (20 mp, majd újabb 1 és 3 perc, utána csend; a lecke első oldalán +40 mp) a kabala egészen közel jön. 14 jelenet (`KOZELROL`), nem ismétel, amíg mind sorra nem került: kopog, kukucskál, fejjel lefelé lóg, párába rajzol, orrát az üveghez nyomja, elbóbiskol, átszalad, letörli a kijelzőt, grimaszol, titkot súg, viccel, szívet küld, pacsit kér, csikizhető.
+- Lecke közben (`KOZEL_LECKE`): 5 és 8 jó válasz után, két hiba után, és ha 2 percnél tovább volt távol; leckénként legfeljebb kétszer. Felolvasás / felvétel közben soha, beállításokban kikapcsolható. AI-hívás nincs.
+- Ötletek később: napszakhoz és ünnephez kötött szöveg, születésnap, a tananyaghoz illő vicc, Rexi saját hangja.
