@@ -17,7 +17,7 @@ const P = {
   beszel:  { hL: [-0.54, 0.34, 0.86], hR: [0.54, 0.34, 0.86], bk: [0, 0.3, 0.97], bkR: [-0.5, 0, 0], szem: 0.95, sy: 0.02, ssz: 0, mosoly: 1, nyit: 0, nx: 0, ny: -0.2, fRx: 0.08, fRz: 0, tRx: 0, farok: 1.2 },
   orul:    { hL: [-1.3, 1.45, 0.4], hR: [1.3, 1.45, 0.4], bk: [0, 0.2, 1.0], bkR: [-0.2, 0, 0], szem: 0.58, sy: 0.1, ssz: -0.12, mosoly: 1, nyit: 1, nx: 0, ny: 0.1, fRx: -0.12, fRz: 0, tRx: -0.05, farok: 3 },
   szomoru: { hL: [-0.42, 0.3, 0.8], hR: [0.42, 0.3, 0.8], bk: [0, 0.3, 0.9], bkR: [-0.25, 0, 0], szem: 0.82, sy: -0.03, ssz: 0.45, mosoly: -1, nyit: 0, nx: 0, ny: -0.55, fRx: 0.3, fRz: 0, tRx: 0.12, farok: 0.15 },
-  gondol:  { hL: [-0.58, -0.1, 0.84], hR: [0.5, 0.75, 0.84], bk: [-0.5, -0.05, 0.92], bkR: [-0.1, 0.45, 0.15], szem: 1, sy: 0.05, ssz: 0.14, mosoly: 0.2, nyit: 0, nx: 0.7, ny: 0.6, fRx: 0, fRz: -0.16, tRx: 0, farok: 0.5 },
+  gondol:  { hL: [-0.7, -0.1, 0.92], hR: [0.5, 0.75, 0.84], bk: [-0.56, -0.05, 1.06], bkR: [-0.1, -0.22, 0.15], szem: 1, sy: 0.05, ssz: 0.14, mosoly: 0.2, nyit: 0, nx: 0.7, ny: 0.6, fRx: 0, fRz: -0.16, tRx: 0, farok: 0.5 },
   tanit:   { hL: [-0.5, -0.1, 0.86], hR: [1.1, 1.0, 1.0], bk: [-0.5, -0.05, 0.92], bkR: [-0.1, 0.5, 0], szem: 1, sy: 0.04, ssz: 0, mosoly: 1, nyit: 0.3, nx: 0.35, ny: 0, fRx: -0.03, fRz: 0.1, tRx: 0, farok: 1.4 },
   figyel:  { hL: [-0.5, -0.1, 0.86], hR: [1.12, 1.0, 0.3], bk: [-0.5, -0.05, 0.92], bkR: [-0.1, 0.5, 0], szem: 1.12, sy: 0.06, ssz: 0, mosoly: 0.3, nyit: 0.25, nx: 0.3, ny: 0.05, fRx: 0, fRz: -0.2, tRx: 0, farok: 0.7 },
   alszik:  { hL: [-0.5, -0.25, 0.7], hR: [0.5, -0.25, 0.7], bk: [0, -0.2, 0.85], bkR: [0.2, 0, 0], szem: 0.06, sy: -0.03, ssz: 0, mosoly: 0.5, nyit: 0, nx: 0, ny: 0, fRx: 0.32, fRz: 0, tRx: 0.08, farok: 0.2 },
@@ -72,7 +72,7 @@ export function epitDino(anyag) {
   const bor = barsony(SZ.bor), borSotet = barsony(SZ.sotet), has = barsony("#fff0c4", { sheenColor: new THREE.Color("#fff6d8") });
   const narancs = anyag("#ff8a1f"), feher = anyag("#ffffff", { roughness: 0.12, clearcoat: 1 }), tinta = anyag("#16233a", { roughness: 0.15, clearcoat: 1 });
   const keret = anyag("#33406b", { roughness: 0.25, metalness: 0.25 });
-  const D = { g, kar: [], lab: [], szem: [], szemoldok: [], regi: [] };
+  const D = { bundas: [bor, borSotet], bundak: [], g, kar: [], lab: [], szem: [], szemoldok: [], regi: [] };
 
   // lábak és nagy lábfejek
   for (const s of [-1, 1]) {
@@ -103,14 +103,15 @@ export function epitDino(anyag) {
   for (const s of [-1, 1]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), tinta); n.position.set(s * 0.15, -0.12, 1.22); fej.add(n); }
   [[0, 1.0, -0.05, 0.2], [0, 0.88, -0.42, 0.22], [0, 0.62, -0.72, 0.18]].forEach(([x, y, z, m], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(m * 0.75, m * 1.6, 12), narancs); c.position.set(x, y, z); c.rotation.x = -0.35 - i * 0.45; fej.add(c); });
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), new THREE.MeshBasicMaterial({ color: "#ff7fa3", transparent: true, opacity: 0.7 })); p.scale.set(1.2, 0.72, 0.2); p.position.set(s * 0.72, -0.18, 0.66); p.rotation.y = s * 0.7; fej.add(p); }
+  const iriszAnyag = irisz(anyag);
   // szemek, pupillák, csillanás; a szemüveg külön csoport (fel tudja tolni a homlokára)
   D.szemuveg = new THREE.Group(); fej.add(D.szemuveg);
   for (const s of [-1, 1]) {
     const cs = new THREE.Group(); cs.position.set(s * 0.45, 0.3, 0.8);
     const fe = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 24), feher); fe.scale.set(1.05, 1.15, 0.5); cs.add(fe);
     const pup = new THREE.Group(); pup.position.z = 0.09; cs.add(pup);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.225, 24, 18), anyag("#6b3d1c", { roughness: 0.25, clearcoat: 1 })); iris.scale.set(1, 1.05, 0.5); pup.add(iris);
-    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), tinta); pu.scale.set(1, 1.05, 0.5); pu.position.z = 0.035; pup.add(pu);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.245, 40, 30), iriszAnyag); iris.scale.set(1, 1.05, 0.5); pup.add(iris);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), tinta); pu.scale.set(1, 1.05, 0.5); pu.position.z = 0.08; pup.add(pu);
     const hej = new THREE.Mesh(new THREE.SphereGeometry(0.345, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.15), barsony(SZ.hej)); hej.scale.set(1.05, 1.15, 0.56); hej.rotation.x = 0.05; cs.add(hej);
     const k = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k.position.set(0.075, 0.085, 0.08); pup.add(k);
     const k2 = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k2.position.set(-0.06, -0.05, 0.075); pup.add(k2);
@@ -232,9 +233,12 @@ function betoltModell(D, terkep, anyag) {
       }
       geo.applyMatrix4(m.matrixWorld); geo.computeVertexNormals();   // világ (a modell a talajon áll, mint a dínó)
       geo.applyMatrix4(nyug);   // a csoport nyugalmi helyzetének inverze (a betöltéskor már mozoghat)
-      const uj = new THREE.Mesh(geo, anyag); cs.add(uj);
+      const uj = new THREE.Mesh(geo, anyag); cs.add(uj); bundaRa(D, uj, nev);
       for (const r of regi) r.visible = false;
     }
+    const karok = []; D.g.traverse((o) => { if (o.isMesh && o.visible && D.bundas.includes(o.material)) karok.push(o); });   // karok, kezek
+    karok.forEach((o) => bundaRa(D, o, "kar"));
+    D.g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = o.receiveShadow = true; });
     D.modell = true;
   }, undefined, (e) => console.warn("Rexi-modell nem töltődött be, marad az egyszerű forma:", e));
 }
@@ -362,4 +366,51 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   p.dSzf = sima(p.dSzf || 0, szemFel, k * 0.8); D.szemuveg.position.set(0, p.dSzf * 0.5, -p.dSzf * 0.24); D.szemuveg.rotation.x = -p.dSzf * 0.5;
   D.szalag.rotation.z = Math.sin(ossz * 2.1) * 0.08; D.szalag.scale.y = 1 + 0.08 * Math.sin(ossz * 3);
   D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45;
+}
+
+// Rövid, szálas bunda „héjakkal”: ugyanaz a felület több, egyre nagyobb és egyre ritkább rétegben (példányosítva, egyetlen rajzolási hívás).
+// A rétegek száma menet közben állítható (BUNDA_N), így gyengébb eszközön könnyíthető vagy elhagyható.
+const BUNDA_MAX = 16, BUNDA_HOSSZ = 0.075, BUNDA_SURU = 62, BUNDA_N = { value: BUNDA_MAX };
+export function bundaBeallit(D, n) { BUNDA_N.value = Math.max(1, n); for (const b of D.bundak) { b.visible = n > 0; b.count = Math.max(1, n); } }
+function bundaRa(D, mesh, nev) {
+  const m0 = mesh.material, L = BUNDA_HOSSZ * (nev === "kar" || nev.startsWith("Lab") ? 0.7 : 1);
+  const m = new THREE.MeshPhysicalMaterial({ color: m0.color, vertexColors: m0.vertexColors, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.5, sheenColor: m0.sheenColor });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uBundaN = BUNDA_N;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uBundaN; varying vec3 vP; varying float vH; varying vec3 vN0; varying float vMk;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+vP = position; vN0 = normal; vH = float(gl_InstanceID + 1) / uBundaN;
+float hs = ${L.toFixed(4)} * (0.8 + 0.35 * sin(position.x * 5.0 + 1.0) * sin(position.y * 6.0) * sin(position.z * 5.0 + 2.0));
+float mk = 1.0;
+#ifdef USE_COLOR   // csak a zöld (és a törzsön a krémszínű has) szőrös; a tarajok, karmok simák maradnak
+  vec3 cc = color.rgb; float zold = smoothstep(0.02, 0.12, cc.g - cc.r), krem = smoothstep(0.12, 0.25, cc.b) * step(0.3, cc.r) * ${nev === "Torzs" ? "1.0" : "0.0"}; mk = max(zold, krem);
+#endif
+${nev === "Fej" ? `float sz = min(length((position - vec3(0.45, 0.28, 0.85)) * vec3(1.0, 0.95, 0.7)), length((position - vec3(-0.45, 0.28, 0.85)) * vec3(1.0, 0.95, 0.7)));   // a szem és a száj körül rövidebb
+mk *= mix(0.12, 1.0, smoothstep(0.36, 0.62, sz)); mk *= mix(0.1, 1.0, smoothstep(0.2, 0.52, length((position - vec3(0.0, -0.25, 1.2)) * vec3(0.8, 1.0, 1.0)))); mk = position.z > 0.9 ? min(mk, 0.55) : mk;` : ""}
+vMk = mk; hs *= mk; transformed += normal * hs * vH + vec3(0.0, -1.0, 0.12) * hs * 0.75 * vH * vH;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vP; varying float vH; varying vec3 vN0; varying float vMk;
+vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+if (vMk < 0.05) discard;
+vec3 q = vP * ${BUNDA_SURU.toFixed(1)}; vec3 ci = floor(q - 0.5), cf = q - ci; float legj = 9.0; vec3 azon = vec3(0.0);
+for (int i = 0; i < 8; i++) { vec3 o = vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2)); vec3 r = h33(ci + o); vec3 d = o + 0.15 + 0.7 * r - cf; d -= vN0 * dot(d, vN0) * 0.85; float dd = dot(d, d); if (dd < legj) { legj = dd; azon = r; } }
+float mag = 0.5 + 0.5 * azon.x; if (vH > mag) discard; float sug = 0.62 * (1.0 - pow(vH / mag, 1.6)); if (sqrt(legj) > sug + 0.05) discard;
+diffuseColor.rgb *= mix(mix(1.0, 0.62, vMk), 1.16, vH) * (0.93 + 0.14 * azon.y);`)
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + (azon - 0.5) * 0.38);");
+  };
+  m.customProgramCacheKey = () => "bunda_" + (nev === "Fej" || nev === "Torzs" ? nev : "") + L.toFixed(4);
+  const im = new THREE.InstancedMesh(mesh.geometry, m, BUNDA_MAX), I = new THREE.Matrix4(); for (let i = 0; i < BUNDA_MAX; i++) im.setMatrixAt(i, I);
+  im.frustumCulled = false; im.visible = false; im.receiveShadow = true; mesh.add(im); D.bundak.push(im);
+}
+
+// Szivárványhártya: sugaras minta, sötét perem, alul derengő fény
+function irisz(anyag) {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  const g = x.createRadialGradient(128, 128, 30, 128, 128, 126); g.addColorStop(0, "#3a1c0a"); g.addColorStop(0.45, "#8a4a1c"); g.addColorStop(0.8, "#b8691f"); g.addColorStop(0.93, "#5a2c10"); g.addColorStop(1, "#1d0d05"); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 150; i++) { const a = Math.random() * 6.283, r1 = 55 + Math.random() * 20, r2 = 85 + Math.random() * 30; x.strokeStyle = Math.random() < 0.55 ? "rgba(255,196,110,.22)" : "rgba(50,20,5,.25)"; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); x.moveTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); x.lineTo(128 + Math.cos(a) * r2, 128 + Math.sin(a) * r2); x.stroke(); }
+  const al = x.createRadialGradient(128, 205, 5, 128, 190, 80); al.addColorStop(0, "rgba(255,205,120,.75)"); al.addColorStop(1, "rgba(255,205,120,0)"); x.fillStyle = al; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = anyag("#ffffff", { roughness: 0.15, clearcoat: 1, map: t });
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv = position.xy / 0.49 + 0.5;"); }; m.customProgramCacheKey = () => "irisz"; return m;
 }

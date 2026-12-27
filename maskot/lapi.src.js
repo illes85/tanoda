@@ -4,11 +4,11 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { epitDino, dinoFrissit, rexiSzin } from "./dino.js";
+import { epitDino, dinoFrissit, rexiSzin, bundaBeallit } from "./dino.js";
 
 const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
-const KEPKOCKA_MS = 1000 / 30;
-let R = null, scene, camera, lapi, dino, resz, arnyek, gondolPontok, konnyek, kesz = false;
+const KEPKOCKA_MS = 1000 / 30 - 4;   // 30 kép/mp; a ráhagyás miatt a kijelző időzítésének apró ingadozása nem hagy ki képkockát
+let R = null, fenyek, fenyTipus = "", scene, camera, lapi, dino, resz, arnyek, gondolPontok, konnyek, kesz = false;
 const peldanyok = new Set();
 const mutato = { x: 0, y: 0, aktiv: false };
 
@@ -112,11 +112,14 @@ function inicializal() {
   const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
   camera = new THREE.PerspectiveCamera(27, 1, 0.1, 50); camera.position.set(0.1, 2.0, 8.2); camera.lookAt(0, 1.58, 0);
   const kulcs = new THREE.DirectionalLight("#fff1dd", 2.1); kulcs.position.set(-3.5, 6, 5); scene.add(kulcs);
-  scene.add(new THREE.HemisphereLight("#f4fbff", "#c9b89a", 0.55));   // lágy égbolt/talaj kitöltő fény: puhább árnyékok
+  Object.assign(kulcs.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2, near: 1, far: 16 }); kulcs.shadow.mapSize.set(1024, 1024);
+  Object.assign(kulcs.shadow, { radius: 7, bias: -0.0008, normalBias: 0.05, intensity: 0.55 }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+  const eg = new THREE.HemisphereLight("#f4fbff", "#c9b89a", 0.55); scene.add(eg);   // lágy égbolt/talaj kitöltő fény: puhább árnyékok
   const tolto = new THREE.DirectionalLight("#bcd6ff", 0.7); tolto.position.set(4, 2, 4); scene.add(tolto);
   const pereme = new THREE.DirectionalLight("#9affc4", 1.6); pereme.position.set(3, 4, -5); scene.add(pereme);
+  fenyek = { kulcs, eg, tolto, pereme };
   const m = epit(); lapi = m.g; resz = m.resz; scene.add(lapi);
-  dino = epitDino(anyag); dinoSzin = rexiSzin(); scene.add(dino.g);
+  szintIndul(); ujDino();
   kesz = true;
 }
 
@@ -198,39 +201,85 @@ function lapiKocka(p, ido, dt) {
   p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, 0, w, h);
 }
 
-function masol(p, rect) {
+function masol(p, rect, o) {
   const w = Math.round(rect.width * Math.min(2, devicePixelRatio || 1)), h = Math.round(rect.height * Math.min(2, devicePixelRatio || 1));
   if (p.vaszon.width !== w || p.vaszon.height !== h) { p.vaszon.width = w; p.vaszon.height = h; }
-  p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, 0, w, h);
+  p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, MERET - o, o, o, 0, 0, w, h);
 }
 
 // a kabala fajtája az oldal beállításából jön: <html data-kabala="dino|lapi"> (alap: dínó)
 const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.45, 9.9], [0, 2.05, 0]] };
 let dinoSzin = "";
+function ujDino() { dino = epitDino(anyag); dinoSzin = rexiSzin(); scene.add(dino.g); }
+// Rexi melegebb, árnyékos fényt kap; Lapié változatlan
+function fenyBe(tipus) {
+  const f = fenyek, d = tipus === "dino", a = d && SZINTEK[szint].arnyek; if (fenyTipus === tipus + a) return; fenyTipus = tipus + a;
+  scene.environmentIntensity = d ? 0.42 : 0.5; f.kulcs.intensity = d ? 2.7 : 2.1; f.kulcs.castShadow = a; f.tolto.intensity = d ? 0.45 : 0.7;
+  f.eg.color.set(d ? "#e9f4ff" : "#f4fbff"); f.eg.groundColor.set(d ? "#ffd9a8" : "#c9b89a"); f.pereme.color.set(d ? "#fff2c4" : "#9affc4"); f.pereme.intensity = d ? 3 : 1.6;
+}
+
+// ----------------------------------------------------------------------------------- megjelenítési szint: ha akadozik, magától egyszerűbb képre vált
+const SZINTEK = [{ bunda: 0, arnyek: false, meret: 400 }, { bunda: 0, arnyek: true, meret: 560 }, { bunda: 8, arnyek: true, meret: 560 }, { bunda: 16, arnyek: true, meret: 720 }];
+const SZINT_KULCS = "tanoda_k3d", UJRA_MS = 3 * 86400e3;   // 3 nap után újra megpróbálja a szebbet (lehet, hogy csak épp el volt foglalva az eszköz)
+let szint = 3, ablak = [], lassuAblak = 0, nagyonLassu = 0, turelem = 0;
+function szintIndul() {
+  let ment = null; try { ment = JSON.parse(localStorage[SZINT_KULCS] || "null"); } catch (e) {}
+  if (ment && SZINTEK[ment.szint] && Date.now() - ment.ido < UJRA_MS) szint = ment.szint;
+  else {
+    const gl = R.getContext(), inf = gl.getExtension("WEBGL_debug_renderer_info"), nev = String((inf && gl.getParameter(inf.UNMASKED_RENDERER_WEBGL)) || "");
+    szint = /swiftshader|llvmpipe|software|basic render/i.test(nev) ? 0 : (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ? 1 : 3;   // nincs videokártya / nagyon gyenge eszköz
+  }
+  szintKi();
+}
+function szintKi() { ablak = []; lassuAblak = nagyonLassu = 0; turelem = 6; window.__rexiSzint = szint; window.dispatchEvent(new CustomEvent("rexi-szint", { detail: szint })); }
+function szintre(n, ment = true) { szint = Math.max(0, Math.min(3, n)); if (ment) try { localStorage[SZINT_KULCS] = JSON.stringify({ szint, ido: Date.now() }); } catch (e) {} szintKi(); }
+window.rexiSzintUjra = () => { try { delete localStorage[SZINT_KULCS]; } catch (e) {} szintre(3, false); };
+// koz: két egymás utáni kirajzolt képkocka távolsága (ms); a kívánt 33 helyett tartósan 42 fölött már szemmel látható az akadozás
+function szintMer(koz) {
+  if (szint === 0 || window.__rexiSzintFix) return;   // __rexiSzintFix: csak próbához
+  if (turelem > 0) { turelem--; return; }   // váltás és betöltés utáni első képkockák nem számítanak
+  nagyonLassu = koz > 140 ? nagyonLassu + 1 : 0;
+  if (nagyonLassu >= 4) return szintre(szint - 2);
+  ablak.push(Math.min(koz, 200)); if (ablak.length < 40) return;
+  const atlag = ablak.reduce((a, b) => a + b, 0) / ablak.length; ablak = [];
+  lassuAblak = atlag > 42 ? lassuAblak + 1 : 0;
+  if (lassuAblak >= 3) szintre(szint - 1);   // kb. 7 mp tartós akadozás után
+}
 function kepkocka(p, ido, dt) {
   // ha a felhasználó másik Rexi-színt választott, a dínót az új színnel újraépítjük
-  if (kesz && dinoSzin !== rexiSzin()) { scene.remove(dino.g); dino = epitDino(anyag); dinoSzin = rexiSzin(); scene.add(dino.g); }
+  if (kesz && dinoSzin !== rexiSzin()) { scene.remove(dino.g); dino.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); if (o.isInstancedMesh) o.dispose(); } }); ujDino(); }
   const tipus = document.documentElement.dataset.kabala === "lapi" ? "lapi" : "dino";
   lapi.visible = tipus === "lapi"; dino.g.visible = tipus === "dino";
   const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); camera.lookAt(...nez);
+  fenyBe(tipus);
   if (tipus === "lapi") return lapiKocka(p, ido, dt);
-  const rect = p.el.getBoundingClientRect();
+  const rect = p.el.getBoundingClientRect(), S = SZINTEK[szint], kell = Math.max(rect.width, rect.height) * Math.min(2, devicePixelRatio || 1);
+  if (dino.modell && !dino.fordit) {   // a bunda csak akkor jelenik meg, amikor a videokártya előkészült rá (nincs beragadás)
+    const D = dino; D.fordit = "megy"; bundaBeallit(D, 0);
+    if (S.bunda) R.compileAsync(D.g, camera, scene).catch(() => {}).then(() => { D.fordit = "kesz"; turelem = 6; }); else D.fordit = "kesz";
+  }
+  bundaBeallit(dino, dino.fordit === "kesz" ? (kell < 200 ? Math.min(8, S.bunda) : S.bunda) : 0);   // kicsiben kevesebb réteg is elég
+  const oldal = Math.round(Math.min(MERET, S.meret, Math.max(160, kell * 1.15)));   // csak akkora képet számolunk, amekkora látszik
   dinoFrissit(dino, p, ido, dt, mutato, rect);
-  R.render(scene, camera);
-  masol(p, rect);
+  R.setViewport(0, 0, oldal, oldal); R.render(scene, camera); R.setViewport(0, 0, MERET, MERET);
+  masol(p, rect, oldal);
 }
 
-let utolso = 0, futVan = false;
+let utolso = 0, futVan = false, elozoRajz = false;
 function hurok(ido) {
   if (!document.hidden && ido - utolso >= KEPKOCKA_MS) {
-    const dt = Math.min(0.1, (ido - utolso) / 1000); utolso = ido;
+    const koz = ido - utolso, dt = Math.min(0.1, koz / 1000); utolso = ido; let rajzolt = false;
     for (const p of [...peldanyok]) {
       if (!p.el.isConnected) { peldanyok.delete(p); continue; }
       const r = p.el.getBoundingClientRect();
       if (r.width < 2 || r.bottom < -50 || r.top > innerHeight + 50) continue;
-      kepkocka(p, ido, dt);
+      if (p.el.checkVisibility && !p.el.checkVisibility({ visibilityProperty: true })) continue;   // elrejtett kabalát nem számolunk
+      kepkocka(p, ido, dt); rajzolt = true;
     }
+    if (rajzolt && elozoRajz && koz < 1500 && document.documentElement.dataset.kabala !== "lapi") szintMer(koz);
+    elozoRajz = rajzolt;
   }
+  if (document.hidden) elozoRajz = false;
   requestAnimationFrame(hurok);
 }
 

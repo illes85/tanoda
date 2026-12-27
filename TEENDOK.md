@@ -107,11 +107,10 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Lecke közben (`KOZEL_LECKE`): 5 és 8 jó válasz után, két hiba után, és ha 2 percnél tovább volt távol; leckénként legfeljebb kétszer. Felolvasás / felvétel közben soha, beállításokban kikapcsolható. AI-hívás nincs.
 - Ötletek később: napszakhoz és ünnephez kötött szöveg, születésnap, a tananyaghoz illő vicc, Rexi saját hangja.
 
-## Szebb kabala (2026-12-27, Illés kérése) – KUTATÁS KÉSZ, Illés döntésére vár
-- Képes javaslatok: https://claude.ai/artifact/V26izZRCGTBXKzHZEwBpLk . Az app kinézete addig nem változik.
-- Javasolt sorrend (mind ingyenes): 1. szebb szem + fény + rövid bunda a tesztre, gyenge telefonon a bunda magától kikapcsol; 2. új arc Blenderben (száj, szemhéj, szemöldök), előbb képeken; 3. kis iskolatáska.
-- A bunda próbakódja: `maskot/proba_bunda/` (rövid: 16 réteg, 0.075 hossz, 62 sűrűség). Videokártya nélkül kb. 15× annyi számítás, mint a mostani; valódi telefonon még nincs mérve.
-- Fizetős utak: Meshy AI 0–20 $/hó, kész modell kb. 5–56 $, 3D-s tervező kb. 2000–10 000 $.
+## Szebb kabala (2026-12-27, Illés kérése) – 1. lépés KÉSZ a teszt ágon
+- Illés a 2-es változatot választotta (rövid, bársonyos bunda, szebb szem, lágyabb fény). Egyelőre csak ingyenes megoldások; fizetős út csak akkor, ha ez kevés. Képes javaslatok: https://claude.ai/artifact/V26izZRCGTBXKzHZEwBpLk
+- **Automatikus egyszerűsítés** (`maskot/lapi.src.js`, `SZINTEK`): 3 = teljes bunda, 2 = könnyített bunda, 1 = sima, árnyékkal, 0 = sima, kisebb kép. Kb. 7 mp tartós akadozásra egy szinttel lejjebb, nagyon lassúnál rögtön kettővel; videokártya nélkül 0-ról indul. Az eszköz megjegyzi, 3 nap után újra próbálja a szebbet. Beállítások → Rexi színe alatt látszik, melyik szint megy, és kézzel is újrapróbálható.
+- **Még kell:** kipróbálni valódi telefonon (szép-e, akadozik-e, melegszik-e). Utána: 2. új arc Blenderben (száj, szemhéj, szemöldök), előbb képeken; 3. kis iskolatáska.
 
 ## Emlékeztető Illésnek: PIN (2026-12-27, ő kérte)
 - Illés állítson be PIN-t a saját profiljára (Beállítások → 🔓 PIN beállítása). Szólni neki a következő válaszok végén, amíg meg nem erősíti, és MINDENKÉPP a profilvédelem `main`-re küldése előtt.
