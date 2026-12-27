@@ -88,8 +88,10 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Hétfőtől számolt hetenként 3 új jelentkező azonnal bejut és saját kódot kap (`TANODA_HETI_SZABAD`, 0 = kikapcsolva); utána a régi, jóváhagyásos út. Egy helyről (IP) hetente egy. A teszt és az éles külön számol.
 - Az így bejutott tanuló az internet felől csak a SAJÁT profilját látja és nyitja meg (`meta.json` „kapu”), és egy profilja lehet. Profilok felső határa 12 → 40 (`TANODA_PROFIL_MAX`).
 
-## Profilok biztonságos kezelése (2026-12-27, Illés kérése) – TERV, jóváhagyásra vár
-**Mai gyenge pontok:** (1) a közös vagy kézzel adott kóddal belépő minden profil nevét látja; (2) a PIN nélküli profilba bárki beléphet közülük; (3) a hibás PIN-eket csak hálózati cím szerint számoljuk, és egy sikeres saját belépés nullázza; (4) elveszett eszközt nem lehet kiléptetni; (5) a tanuló nem tudja maga letölteni vagy töröltetni az adatait.
+## Profilok biztonságos kezelése (2026-12-27, Illés kérése) – 1., 2. és 4. pont KÉSZ a teszt ágon, a többi terv
+**Kész (2026-12-27):** az internet felől csak az eszközön már belépett profilok látszanak (aláírt `tanoda_e` süti); belépés új eszközön saját kóddal vagy név + PIN-nel; „Másik tanuló”, „levétel az eszközről”; admin Tanulók fül: „🔑 Kód” a meglévő profilhoz; a már belépett régi tanulók kódja magától összekapcsolódik a profiljukkal; PIN-próbák címenként és profilonként számolva, a tulajdonos értesítést kap; gyenge PIN tiltva. Itthoni hálózaton / tailneten továbbra is minden profil látszik.
+**Eltérés a tervtől:** közös eszközön a PIN-t csak ajánljuk; a közös kód még él (kivezetése: ha mindenkinek van saját kódja); az admin profil ismert eszközön PIN nélkül is nyitható, ezért Illés állítson be PIN-t.
+**A kiinduló gyenge pontok:** (1) a közös vagy kézzel adott kóddal belépő minden profil nevét látja; (2) a PIN nélküli profilba bárki beléphet közülük; (3) a hibás PIN-eket csak hálózati cím szerint számoljuk, és egy sikeres saját belépés nullázza; (4) elveszett eszközt nem lehet kiléptetni; (5) a tanuló nem tudja maga letölteni vagy töröltetni az adatait.
 **Elv (Illés):** elsősorban mindenki csak a saját profilját látja; közös eszközön többen is kényelmesen tanulhatnak.
 1. **Csak a sajátját látja:** a személyes kód a kulcs a saját profilhoz. A mostani tanulók profilját az admin köti össze a kódjukkal; a közös kód kivezetése. Az admin profil az internet felől csak PIN-nel.
 2. **Közös eszköz:** az eszköz megjegyzi, kik léptek be rajta a saját kódjukkal; a „Ki tanul?” oldalon csak ők látszanak. „＋ Másik tanuló ezen az eszközön”: a saját kódjával vagy új profillal. Ha többen vannak, mindenkinek PIN kell a váltáshoz. „Levétel erről az eszközről”: a profil és a haladás megmarad.
@@ -98,9 +100,12 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 5. **Elveszett eszköz, elfelejtett PIN / kód:** „Kilépés minden eszközről”; az admin Tanulók fülén PIN-törlés és új kód.
 6. **Adatkezelés:** rövid, érthető tájékoztató, saját adat letöltése, profil törlése (30 napig visszaállítható). Gyerek profilhoz szülői hozzájárulás.
 7. **Később:** e-mailes vagy Google-belépés (lásd 7. pont), ha sokan leszünk.
-**Sorrend:** 1, 2 és 4 egyben, utána 5, majd 3 és 6.
+**Következő:** 5, majd 3 és 6.
 
 ## Rexi közelről (2026-12-27, Illés ötlete) – KÉSZ a teszt ágon
 - Tétlenségkor (20 mp, majd újabb 1 és 3 perc, utána csend; a lecke első oldalán +40 mp) a kabala egészen közel jön. 14 jelenet (`KOZELROL`), nem ismétel, amíg mind sorra nem került: kopog, kukucskál, fejjel lefelé lóg, párába rajzol, orrát az üveghez nyomja, elbóbiskol, átszalad, letörli a kijelzőt, grimaszol, titkot súg, viccel, szívet küld, pacsit kér, csikizhető.
 - Lecke közben (`KOZEL_LECKE`): 5 és 8 jó válasz után, két hiba után, és ha 2 percnél tovább volt távol; leckénként legfeljebb kétszer. Felolvasás / felvétel közben soha, beállításokban kikapcsolható. AI-hívás nincs.
 - Ötletek később: napszakhoz és ünnephez kötött szöveg, születésnap, a tananyaghoz illő vicc, Rexi saját hangja.
+
+## Szebb kabala (2026-12-27, Illés kérése) – KUTATÁS, a következő lépés
+- Utánanézni, hogyan lehetne szebb: finomabb bunda, jobb fények és árnyékok, részletesebb modell, kész vagy megrendelt modell. Képes példákkal, költséggel, telefonos sebességgel. Addig a kinézet nem változik.

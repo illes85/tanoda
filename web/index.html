@@ -154,7 +154,7 @@ html.k3d-nincs .csira svg{visibility:visible}   /* a csíra csak akkor látszik,
 .buborek{background:var(--kartya);border:2px solid var(--vonal);border-radius:16px;border-bottom-left-radius:4px;padding:8px 12px;font-weight:700;font-size:.95rem;animation:pop2 .3s both;min-height:38px}
 .kopogo{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden}
 .kopogo .kf{position:absolute;left:0;top:0;transform-origin:50% 50%;transition:transform .6s cubic-bezier(.3,1.3,.5,1);will-change:transform}
-.csira{transition:opacity .25s}body.kozelrol .csira{opacity:0;pointer-events:none}body.kozelrol .kopogo .csira{opacity:1}
+.csira{transition:opacity .25s,visibility 0s}body.kozelrol .csira{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}body.kozelrol .kopogo .csira{opacity:1;visibility:visible}
 .kopogo .csira{width:100%!important;height:100%!important;margin:0!important}
 .kopogo .kb{position:absolute;left:50%;transform:translateX(-50%) scale(0);background:var(--kartya);color:var(--szoveg,inherit);border:2px solid var(--zold);border-radius:18px;padding:10px 16px;font-weight:800;font-size:1.1rem;text-align:center;width:max-content;max-width:86vw;transition:transform .25s;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:3}.kopogo .kb.van{transform:translateX(-50%) scale(1)}.kopogo.ki .kb,.kopogo.ki .para,.kopogo.ki .kpacsi{opacity:0;transition:opacity .2s}
 .kopogo .kor{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25);animation:kopkor .5s ease-out forwards}@keyframes kopkor{to{transform:scale(4.5);opacity:0}}
@@ -223,6 +223,7 @@ html,body{overflow-x:clip}
 .legenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .tippabra{font-size:.82rem;color:var(--halvany);margin:-4px 2px 6px}
 .par.tipp{border-color:var(--arany);animation:jopuls .7s 3;background:color-mix(in srgb,var(--arany) 18%,var(--kartya))}
+.levesz{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--halvany,#789);font-size:.95rem;padding:0;cursor:pointer}
 .profilok{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:16px 0}
 .profil{background:var(--kartya);border:2px solid var(--vonal);border-bottom-width:4px;border-radius:16px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;animation:pop2 .4s both}
 .profil .pe{font-size:2.3rem}.profil:active{transform:translateY(2px)}
@@ -508,9 +509,23 @@ async function emlProba(b){b.disabled=true;const r=await api("/api/emlekezteto/p
 async function belepes(){document.querySelector("#lj")?.remove();try{Felolv.stop()}catch(e){}
   const r=await fetch("/api/profilok").then(x=>x.json()).catch(()=>({profilok:[]}));
   const app=$("#app");app.classList.remove("szeles");
-  app.innerHTML=`<div class="kozep" style="margin-top:18px">${CSIRA("nagy2")}<h2>Ki tanul?</h2><p class="halvany">Válassz profilt, vagy hozz létre újat – mindenkinek külön a haladása és a tanfolyamai.</p></div>
-   <div class="profilok">${(r.profilok||[]).map(p=>`<button class="profil" onclick="profilValaszt('${esc(p.az)}',${p.pin})"><span class="pe">${esc(p.emoji)}</span><b>${esc(p.nev)}</b>${p.pin?'<span class="halvany">🔒</span>':""}</button>`).join("")}
-   ${r.uj===false?"":`<button class="profil" onclick="ujProfil()"><span class="pe">＋</span><b>Új profil</b></button>`}</div>`}
+  window._pr=r;const pl=r.profilok||[],sajat=!!r.sajat;if(sajat&&!pl.length)return masikTanulo();
+  app.innerHTML=`<div class="kozep" style="margin-top:18px">${CSIRA("nagy2")}<h2>Ki tanul?</h2><p class="halvany">${sajat?"Itt csak azok látszanak, akik ezen az eszközön már beléptek.":"Válassz profilt, vagy hozz létre újat – mindenkinek külön a haladása és a tanfolyamai."}</p></div>
+   <div class="profilok">${pl.map(p=>`<div style="position:relative;display:grid"><button class="profil" onclick="profilValaszt('${esc(p.az)}',${p.pin})"><span class="pe">${esc(p.emoji)}</span><b>${esc(p.nev)}</b>${p.pin?'<span class="halvany">🔒</span>':""}</button>${sajat?`<button class="levesz" title="Levétel erről az eszközről" aria-label="${esc(p.nev)} levétele erről az eszközről" onclick="profilLevesz('${esc(p.az)}')">✕</button>`:""}</div>`).join("")}
+   <button class="profil" onclick="${sajat?"masikTanulo()":"ujProfil()"}"><span class="pe">＋</span><b>${sajat?"Másik tanuló":"Új profil"}</b></button></div>
+   ${sajat&&pl.length>1&&pl.some(p=>!p.pin)?`<p class="halvany kozep">🔓 Többen használjátok ezt az eszközt: akinél nincs lakat, annak a profiljába bárki beléphet itt. PIN-t a beállításokban lehet megadni.</p>`:""}`}
+/* Az internet felől: saját kód, név + PIN, új profil, vagy (ha a kódhoz már van profil) új tanuló jelentkezése */
+function masikTanulo(){const r=window._pr||{},van=(r.profilok||[]).length;
+  $("#app").innerHTML=`${van?'<button class="chip" style="border:0" onclick="belepes()">← Vissza</button>':`<div class="kozep" style="margin-top:18px">${CSIRA("nagy2")}</div>`}<h2>${van?"Másik tanuló ezen az eszközön":"Szia! Ki tanul?"}</h2>
+   ${r.uj?`<div class="kartya"><b>🌱 Új vagyok itt</b><button class="gomb" style="margin-top:10px" onclick="ujProfil()">Új profilt készítek</button></div>`:""}
+   <div class="kartya"><b>🔑 Már van profilom</b><label>A saját kódom</label><input id="mt_kod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 betű és szám"><button class="gomb ${r.uj?"masodlagos":""}" style="margin-top:10px" onclick="kodBelep()">Belépek a kódommal</button>
+    <label style="margin-top:16px">Vagy a nevem és a PIN-em</label><input id="mt_nev" maxlength="24" autocomplete="off" placeholder="A profilom neve"><input id="mt_pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" style="margin-top:8px"><button class="gomb masodlagos" style="margin-top:10px" onclick="nevBelep()">Belépek névvel</button></div>
+   ${r.uj?"":`<div class="kartya" id="mt_uj"><b>🌱 Új tanuló, még nincs kódja</b><input id="mt_ujnev" maxlength="40" autocomplete="off" placeholder="A neve" style="margin-top:8px"><button class="gomb masodlagos" style="margin-top:10px" onclick="ujJelentkezik()">Kódot kérek</button></div>`}`}
+async function kodBelep(){const r=await api("/api/meghivo",{kod:$("#mt_kod").value});if(r.ok)location.reload();else toast(r.hiba||"Hibás kód")}
+async function nevBelep(){const r=await api("/api/belep",{belepnev:$("#mt_nev").value,pin:szam0($("#mt_pin").value.trim())});if(r.ok)location.reload();else toast(r.hiba||"Nem sikerült")}
+async function ujJelentkezik(){const r=await api("/api/jelentkezes",{nev:$("#mt_ujnev").value});if(!r.ok){toast(r.hiba||"Nem sikerült");return}
+  $("#mt_uj").innerHTML=r.kod?`<b>Kész! Ez az új tanuló saját kódja:</b><p style="font-size:1.8rem;font-weight:800;letter-spacing:4px;margin:8px 0">${esc(r.kod)}</p><p>Írjátok fel, ezzel tud más eszközről is belépni.</p><button class="gomb" onclick="location.reload()">Felírtuk, tovább</button>`:"<b>Köszönjük! 💚</b><p>A jelentkezés megérkezett. Ha jóváhagytuk, a kapott kódot itt lehet beírni.</p>"}
+async function profilLevesz(az){const p=(window._pr.profilok||[]).find(x=>x.az===az);if(!confirm(`Levegyük erről az eszközről: ${p?p.nev:az}? A haladás megmarad. ${p&&p.pin?"Visszalépni a saját kóddal vagy névvel és PIN-nel lehet.":"Visszalépni csak a saját kóddal lehet!"}`))return;const r=await api("/api/eszkoz/levesz",{az});if(r.ok)location.reload();else toast(r.hiba||"Nem sikerült")}
 document.addEventListener("input",e=>{const i=e.target;if(i.tagName==="INPUT"&&(i.inputMode==="numeric"||i.type==="number")){const v=szam0(i.value);if(v!==i.value&&/^\d+$/.test(i.value))i.value=v}});
 const szam0=s=>/^\d+$/.test(s)?(s.replace(/^0+(?=\d)/,"")):s;
 async function profilValaszt(az,pin){let p="";if(pin){p=prompt("A profil PIN-kódja:");if(p===null)return;p=szam0(p.trim())}

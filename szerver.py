@@ -168,20 +168,58 @@ SLUG_RE = re.compile(r"[a-z0-9-]{2,24}")
 EMOJIK = ["🧑", "👩", "👨", "🧒", "👧", "👦", "🧓", "🦊", "🐼", "🐯", "🦉", "🐸", "🚀", "🌟", "🎸", "📚"]
 PROFIL_MAX = int(os.environ.get("TANODA_PROFIL_MAX", "40"))
 HETI_SZABAD = int(os.environ.get("TANODA_HETI_SZABAD", "3"))   # hetente (hétfőtől) ennyi új ember jöhet be kód nélkül; 0 = kikapcsolva
-PIN_HIBAK: dict[str, list] = {}   # ip → [hibák száma, utolsó hiba ideje]
+PIN_HIBAK: dict[str, list] = {}   # kulcs (cím, cím|profil, profil…) → [hibák száma, utolsó hiba ideje]
 
 
-def hiba_szam(ip: str) -> list:
-    """[hibák száma, utolsó hiba ideje]; 10 perc után tiszta lappal indul, hogy a lejárt tiltás után egyetlen elírás ne tiltson újra."""
+HIBA_ZAR = threading.Lock()
+
+
+def pin_probak(kulcsok: list[tuple[str, int, int]]) -> str:
+    """PIN-próba előtt: minden (kulcs, határ, ablak mp) számlálót előre növel (így párhuzamos próbálkozással sem kerülhető meg).
+    Üres = mehet; különben a hibaüzenet. Sikeres PIN után a hívó a saját profilhoz tartozó számlálót törli, a közöset csak visszaveszi."""
+    with HIBA_ZAR:
+        for k, hatar, ablak in kulcsok:
+            h = hiba_szam(k, ablak)
+            if h[0] >= hatar:
+                return f"Túl sok hibás PIN. Próbáld újra {tiltas_perc(h, ablak)} perc múlva."
+        for k, _, ablak in kulcsok:
+            PIN_HIBAK[k] = [hiba_szam(k, ablak)[0] + 1, time.time()]
+    return ""
+
+
+def pin_siker(kulcsok: list[tuple[str, int, int]]) -> None:
+    with HIBA_ZAR:
+        for k, *_ in kulcsok:
+            if k.startswith("ossz:"):   # a hálózati cím közös számlálója: a saját sikeres belépés nem nullázza a mások PIN-jére tett próbákat
+                if k in PIN_HIBAK:
+                    PIN_HIBAK[k][0] = max(0, PIN_HIBAK[k][0] - 1)
+            else:
+                PIN_HIBAK.pop(k, None)
+
+
+def gyenge_pin(pin: str) -> bool:
+    lep = {int(b) - int(a) for a, b in zip(pin, pin[1:])}
+    return lep in ({0}, {1}, {-1}) or (len(pin) % 2 == 0 and pin == pin[:2] * (len(pin) // 2))
+
+
+def pin_ellenoriz(pin: str) -> None:
+    if not re.fullmatch(r"\d{4,8}", pin):
+        raise ValueError("A PIN 4-8 számjegy legyen.")
+    if gyenge_pin(pin):
+        raise ValueError("Ez a PIN túl könnyen kitalálható (pl. 1234, 1111, 1212). Válassz másikat.")
+
+
+def hiba_szam(ip: str, ablak: int = 600) -> list:
+    """[hibák száma, utolsó hiba ideje]; az ablak (10 perc) után tiszta lappal indul, hogy a lejárt tiltás után egyetlen elírás ne tiltson újra."""
     h = PIN_HIBAK.get(ip, [0, 0])
-    if time.time() - h[1] >= 600:
+    if time.time() - h[1] >= ablak:
         PIN_HIBAK.pop(ip, None)
         return [0, 0]
     return h
 
 
-def tiltas_perc(h: list) -> int:
-    return max(1, int((600 - (time.time() - h[1])) // 60) + 1)
+def tiltas_perc(h: list, ablak: int = 600) -> int:
+    return max(1, int((ablak - (time.time() - h[1])) // 60) + 1)
 
 
 
@@ -332,6 +370,34 @@ if(r.kod){$("lap").innerHTML='<h2>Bent vagy! Ez a te saját kódod:</h2><p style
 $("jh").className=r.ok?"h o":"h";$("jh").textContent=r.ok?"Köszönöm! Hamarosan jelentkezem a kóddal.":(r.hiba||"Nem sikerült.")}</script>"""
 
 
+def kapu_profilok(azon: str) -> list[str]:
+    """Az adott személyes kódhoz (jelentkezés-azonosítóhoz) kötött profil(ok)."""
+    return [f["az"] for f in felh_lista() if (felh_meta(f["az"]) or {}).get("kapu") == azon] if azon and azon != "0" else []
+
+
+def profil_kod(slug: str) -> str:
+    """Admin: a profil személyes kódja (ha nincs vagy visszavonták, új készül és a profilhoz kötődik)."""
+    m = felh_meta(slug)
+    if not m:
+        raise ValueError("Nincs ilyen tanuló.")
+    if slug == ADMIN_FELH and not m.get("pin_hash"):
+        raise ValueError("Az admin profilhoz előbb állíts be PIN-t, különben a kód önmagában beengedne.")
+    if m.get("kapu") and (k := suti_kod(m["kapu"])):
+        return k
+    with JELENT_ZAR:
+        lista = jelentkezesek()
+        j = {"id": uuid.uuid4().hex[:8], "ido": datetime.now().isoformat(timespec="seconds"), "nev": m["nev"], "elerhetoseg": "",
+             "uzenet": f"(kód a meglévő „{slug}” profilhoz)", "allapot": "jovahagyva", "kod": uj_kod()}
+        ir_g("jelentkezesek.json", (lista + [j])[-300:])
+        m["kapu"] = j["id"]
+        meta_ment(slug, m)
+    return j["kod"]
+
+
+def eszkoz_alair(ertek: str) -> str:
+    return ertek + "." + hmac.new(titok(), f"eszkoz|{ertek}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
 def suti_alair(slug: str) -> str:
     return slug + "." + hmac.new(titok(), slug.encode(), hashlib.sha256).hexdigest()[:24]
 
@@ -402,8 +468,7 @@ def felh_letrehoz(nev: str, emoji: str, pin: str, kapu: str = "") -> str:
     if kapu:
         meta["kapu"] = kapu   # a kód nélkül bejutott tanuló jelentkezés-azonosítója: a profilt csak ő látja az internet felől
     if pin:
-        if not re.fullmatch(r"\d{4,8}", pin):
-            raise ValueError("A PIN 4-8 számjegy legyen.")
+        pin_ellenoriz(pin)
         meta["so"] = uuid.uuid4().hex
         meta["pin_hash"] = pin_hash(pin_norm(pin), meta["so"])
     meta_ment(slug, meta)
@@ -2556,16 +2621,57 @@ class Kezelo(BaseHTTPRequestHandler):
         kod = suti_kod(azon) if re.fullmatch(r"[a-f0-9]{1,8}", azon) else None
         return bool(kod) and hmac.compare_digest(v.value, meghivo_jel(azon, kod))
 
-    def auto_kapu(self) -> str:
-        """Ha a látogató kód nélkül (heti szabad helyen) jutott be: a jelentkezés azonosítója. Ő csak a saját profilját láthatja. Egyébként üres."""
-        if not KAPU or not self.kulso():
-            return ""
+    def suti(self, nev: str) -> str:
         try:
-            v = SimpleCookie(self.headers.get("Cookie", "")).get("tanoda_h")
+            v = SimpleCookie(self.headers.get("Cookie", "")).get(nev)
         except Exception:  # noqa: BLE001
             return ""
-        azon = (v.value if v else "").partition(".")[0]
-        return azon if any(x["id"] == azon and x.get("auto") for x in ervenyes_jelentkezesek()) else ""
+        return v.value if v else ""
+
+    def kapu_azon(self) -> str | None:
+        """None: nincs korlátozás (házi hálózat / tailnet). Egyébként a kapun használt kód azonosítója („0” = közös kód)."""
+        if not KAPU or not self.kulso():
+            return None
+        return self.suti("tanoda_h").partition(".")[0] or "0"   # a hozzaferes() már ellenőrizte az aláírást
+
+    def eszkoz(self) -> list[str] | None:
+        """Az ezen az eszközön már belépett profilok (aláírt süti); None, ha még nincs ilyen süti."""
+        ertek = self.suti("tanoda_e").rpartition(".")[0]
+        if not ertek or not hmac.compare_digest(self.suti("tanoda_e").encode(), eszkoz_alair(ertek).encode()):
+            return None
+        return [x for x in ertek.split("~") if SLUG_RE.fullmatch(x)]
+
+    def lathato(self) -> list[str]:
+        """Az internet felől csak azok a profilok látszanak, amelyekkel ezen az eszközön már beléptek (visszavont kódúak nem)."""
+        lista = self.eszkoz()
+        if lista is None:
+            lista = kapu_profilok(self.kapu_azon() or "")
+        if (u := self.azonosit()) and u not in lista:
+            lista = lista + [u]
+        return [x for x in lista if self.profil_el(x)]
+
+    @staticmethod
+    def profil_el(slug: str) -> bool:
+        m = felh_meta(slug)
+        return bool(m) and (not m.get("kapu") or suti_kod(m["kapu"]) is not None)
+
+    def eszkoz_be(self, lista: list[str]) -> None:
+        self.suti_ki("tanoda_e", eszkoz_alair("~" + "~".join(lista[-8:])))
+
+    def kapcsol(self, slug: str) -> None:
+        """Belépett tanuló: az eszköz megjegyzi, és ha saját kóddal jött, a (még kötetlen) profilja a kódjához kötődik."""
+        azon = self.kapu_azon()
+        if azon is None:
+            return
+        lista = self.eszkoz()
+        if lista is None or slug not in lista:
+            self.eszkoz_be([x for x in self.lathato() if x != slug] + [slug])
+        if azon != "0" and slug != ADMIN_FELH and not (felh_meta(slug) or {}).get("kapu"):
+            with JELENT_ZAR:
+                m = felh_meta(slug) or {}
+                if m and not m.get("kapu") and not kapu_profilok(azon):
+                    m["kapu"] = azon
+                    meta_ment(slug, m)
 
     def azonosit(self) -> str | None:
         """A kérés felhasználója az aláírt sütiből (csak létező profil)."""
@@ -2574,15 +2680,19 @@ class Kezelo(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001
             return None
         slug = suti_slug(v.value) if v else None
-        return slug if slug and felh_meta(slug) else None
+        if not slug or not felh_meta(slug):
+            return None
+        return slug if self.kapu_azon() is None or self.profil_el(slug) else None
+
+    def suti_ki(self, nev: str, ertek: str, elettartam: int = 31536000) -> None:
+        biztonsagos = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+        self._fej = getattr(self, "_fej", []) + [("Set-Cookie", f"{nev}={ertek}; Path=/; Max-Age={elettartam}; HttpOnly; SameSite=Lax{biztonsagos}")]
 
     def kapu_suti(self, azon: str, kod: str) -> None:
-        self._fej = [("Set-Cookie", f"tanoda_h={meghivo_jel(azon, kod)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""))]
+        self.suti_ki("tanoda_h", meghivo_jel(azon, kod))
 
     def suti_be(self, slug: str | None) -> None:
-        biztonsagos = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
-        ertek = suti_alair(slug) if slug else ""
-        self._fej = [("Set-Cookie", f"tanoda_u={ertek}; Path=/; Max-Age={31536000 if slug else 0}; HttpOnly; SameSite=Lax{biztonsagos}")]
+        self.suti_ki("tanoda_u", suti_alair(slug) if slug else "", 31536000 if slug else 0)
 
     def torzs(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
@@ -2650,15 +2760,17 @@ class Kezelo(BaseHTTPRequestHandler):
                     oldal = admin_dash.oldal(of, admin_adatok(max(1, min(ora, 168))), admin_token(), max(1, min(ora, 168)))
                 return self.kuld(oldal.encode(), tipus="text/html; charset=utf-8")
             if u.path == "/api/profilok":
-                lista, ak = felh_lista(), self.auto_kapu()
-                if ak:
-                    lista = [f for f in lista if (felh_meta(f["az"]) or {}).get("kapu") == ak]
-                return self.kuld({"profilok": lista, "max": PROFIL_MAX, "uj": not (ak and lista)})
+                azon = self.kapu_azon()
+                if azon is None:
+                    return self.kuld({"profilok": felh_lista(), "max": PROFIL_MAX, "uj": True})
+                lat = self.lathato()
+                return self.kuld({"profilok": [f for f in felh_lista() if f["az"] in lat], "max": PROFIL_MAX, "uj": not kapu_profilok(azon), "sajat": True})
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
             _T.slug = slug
             if u.path == "/api/allapot":
+                self.kapcsol(slug)   # a már belépett régi tanulók eszköze és kódja is magától összekapcsolódik
                 return self.kuld(allapot())
             if u.path == "/api/villam":
                 return self.kuld(villam_kerdesek())
@@ -2722,7 +2834,10 @@ class Kezelo(BaseHTTPRequestHandler):
                 naplo("hibas_meghivokod", cim=self.headers.get("Host", "")[:60], probalkozas=hibak[0] + 1)   # a beírt kód nem kerül naplóba
                 return self.kuld({"hiba": "Hibás meghívókód."}, 403)
             PIN_HIBAK.pop(ip, None)
+            regi = self.lathato() if self.hozzaferes() else (self.eszkoz() or [])
             self.kapu_suti(*ok)
+            if self.kulso() and (sajat := kapu_profilok(ok[0])):   # a kód a kulcs a saját profilhoz: megjelenik ezen az eszközön
+                self.eszkoz_be([x for x in regi if x not in sajat] + sajat)
             return self.kuld({"ok": True})
         if u.path == "/api/jelentkezes" and KAPU:
             try:
@@ -2736,7 +2851,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": str(e)}, 400)
         if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
             return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
-        if u.path not in ("/api/belep", "/api/kilep", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag", "/api/admin/ertesites"):
+        if u.path not in ("/api/belep", "/api/kilep", "/api/eszkoz/levesz", "/api/admin/kod", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag", "/api/admin/ertesites"):
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2757,38 +2872,68 @@ class Kezelo(BaseHTTPRequestHandler):
         adat = self.torzs()
         try:
             if u.path == "/api/belep":
-                ip = self.kliens_ip()
-                hibak = hiba_szam(ip)
-                if hibak[0] >= 5:
-                    return self.kuld({"hiba": f"Túl sok hibás PIN. Próbáld újra {tiltas_perc(hibak)} perc múlva."}, 429)
-                ak = self.auto_kapu()
-                if adat.get("az"):
-                    meta = felh_meta(str(adat["az"]))
-                    if not meta or (ak and meta.get("kapu") != ak):
-                        return self.kuld({"hiba": "Nincs ilyen profil."}, 404)
-                    if not pin_jo(meta, str(adat.get("pin", ""))):
-                        PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
-                        return self.kuld({"hiba": "Hibás PIN.", "pin": True}, 403)
-                    PIN_HIBAK.pop(ip, None)
-                    slug_be = str(adat["az"])
+                ip, azon = self.kliens_ip(), self.kapu_azon()
+                rossz = {"hiba": "Hibás PIN.", "pin": True}
+                if adat.get("az") or adat.get("belepnev"):
+                    if adat.get("az"):   # profil a listából: az internet felől csak az eszközön ismert profil
+                        jeloltek = [str(adat["az"])]
+                        if not felh_meta(jeloltek[0]) or (azon is not None and jeloltek[0] not in self.lathato()):
+                            return self.kuld({"hiba": "Nincs ilyen profil."}, 404)
+                        kulcsok = [(f"ossz:{ip}", 20, 600), (f"{ip}|{jeloltek[0]}", 5, 600)] if (felh_meta(jeloltek[0]) or {}).get("pin_hash") else []
+                    else:   # új eszközön: név + PIN (PIN nélküli profil így nem nyitható; nem áruljuk el, létezik-e a név)
+                        nev = " ".join(str(adat["belepnev"]).split()).casefold()
+                        jeloltek = [f["az"] for f in felh_lista() if f["pin"] and f["nev"].casefold() == nev and self.profil_el(f["az"])][:3]
+                        rossz = {"hiba": "Nem jó a név vagy a PIN. (PIN nélküli profilhoz a saját kódod kell.)", "pin": True}
+                        kulcsok = [(f"ossz:{ip}", 20, 600), (f"nev:{ip}", 5, 600)] + [(f"profil:{x}", 10, 3600) for x in jeloltek]
+                    if hiba := pin_probak(kulcsok):
+                        return self.kuld({"hiba": hiba}, 429)
+                    pin = str(adat.get("pin", ""))[:12]
+                    if not jeloltek:
+                        pin_hash(pin, "x")   # ugyanannyi ideig tart, mint egy létező névnél
+                    slug_be = next((x for x in jeloltek if pin_jo(felh_meta(x) or {"pin_hash": "x", "so": "x"}, pin)), None)
+                    if not slug_be:
+                        for x in jeloltek:
+                            if PIN_HIBAK.get(f"profil:{x}", [0])[0] == 10:
+                                ertesites_kuld(x, "Valaki többször rossz PIN-nel próbált belépni a profilodba egy másik eszközről. Ha nem te voltál, válassz új, nehezebb PIN-t a beállításokban.")
+                        return self.kuld(rossz, 403)
+                    pin_siker(kulcsok)
                 else:
                     with JELENT_ZAR:
-                        if ak and any((felh_meta(f["az"]) or {}).get("kapu") == ak for f in felh_lista()):
-                            return self.kuld({"hiba": "Ehhez a kódhoz már van profilod. Frissítsd az oldalt, és válaszd azt."}, 400)
-                        slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")), ak)
+                        if azon is not None and kapu_profilok(azon):
+                            return self.kuld({"hiba": "Ehhez a kódhoz már van profil. Új tanulónak saját kód kell."}, 400)
+                        slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")), azon if azon and azon != "0" else "")
+                self.kapcsol(slug_be)
                 self.suti_be(slug_be)
                 return self.kuld({"ok": True, "az": slug_be})
+            if u.path == "/api/eszkoz/levesz":   # a profil és a haladása megmarad, csak ezen az eszközön nem látszik többé
+                az, azon = str(adat.get("az", "")), self.kapu_azon()
+                if azon is None:
+                    return self.kuld({"hiba": "Itthoni hálózaton minden profil látszik."}, 400)
+                marad = [x for x in self.lathato() if x != az]
+                self.eszkoz_be(marad)
+                if self.azonosit() == az:
+                    self.suti_be(None)
+                if not marad and azon != "0":   # utolsó profil: az eszköz a kaput is elfelejti (pl. közös gép)
+                    self.suti_ki("tanoda_h", "", 0)
+                return self.kuld({"ok": True})
             if u.path == "/api/kilep":
                 self.suti_be(None)
                 return self.kuld({"ok": True})
             if u.path == "/api/pin":
                 meta = felh_meta(aktualis())
-                if meta.get("pin_hash") and not pin_jo(meta, str(adat.get("regi", ""))):
-                    return self.kuld({"hiba": "A jelenlegi PIN hibás."}, 403)
+                if meta.get("pin_hash"):
+                    kulcsok = [(f"csere:{aktualis()}", 5, 600)]
+                    if hiba := pin_probak(kulcsok):
+                        return self.kuld({"hiba": hiba}, 429)
+                    if not pin_jo(meta, str(adat.get("regi", ""))[:12]):
+                        return self.kuld({"hiba": "A jelenlegi PIN hibás."}, 403)
+                    pin_siker(kulcsok)
                 uj = str(adat.get("uj", ""))
                 if uj:
-                    if not re.fullmatch(r"\d{4,8}", uj):
-                        return self.kuld({"hiba": "A PIN 4-8 számjegy legyen."}, 400)
+                    try:
+                        pin_ellenoriz(uj)
+                    except ValueError as ex:
+                        return self.kuld({"hiba": str(ex)}, 400)
                     meta["so"] = uuid.uuid4().hex
                     meta["pin_hash"] = pin_hash(pin_norm(uj), meta["so"])
                 else:
@@ -2857,6 +3002,13 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": "Ismeretlen tanuló vagy üres üzenet."}, 400)
                 ertesites_kuld(sl, sz)
                 return self.kuld({"ok": True})
+            if u.path == "/api/admin/kod":
+                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
+                    return self.kuld({"hiba": "tiltott"}, 403)
+                try:
+                    return self.kuld({"ok": True, "kod": profil_kod(str(adat.get("user", "")))})
+                except ValueError as ex:
+                    return self.kuld({"hiba": str(ex)}, 400)
             if u.path == "/api/admin/csomag":
                 if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
                     return self.kuld({"hiba": "tiltott"}, 403)
