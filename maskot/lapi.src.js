@@ -145,7 +145,7 @@ function ujPeldany(el) {
   return p;
 }
 
-const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle" };   // a dínó új állapotai Lapinál
+const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
 function lapiKocka(p, ido, dt) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }
@@ -158,6 +158,7 @@ function lapiKocka(p, ido, dt) {
     cel.kar = 2.3 + Math.sin(ossz * 14) * 0.25;
   } else if (a === "szomoru") { cel.ferde = Math.sin(t * 9) * 0.03 * Math.max(0, 1 - t); }
   else if (a === "beszel") { cel.nyit = 0.12 + 0.62 * Math.abs(Math.sin(ossz * 9.3)) * (0.6 + 0.4 * Math.sin(ossz * 3.1)); cel.elore = Math.sin(ossz * 4) * 0.02; }
+  if (el.dataset.a === "kopog") { const u = t - 0.3; if (u >= 0 && u < 1.05) cel.kar = 0.5 + 0.9 * Math.pow(Math.sin(Math.PI * ((u % 0.35) / 0.35)), 2); }   // kopogás a kijelzőn
   // pislogás
   p.pislog -= dt; if (p.pislog <= 0) { p.pislogT = 0; p.pislog = 2.5 + Math.random() * 3; }
   let pis = 1; if (p.pislogT >= 0) { p.pislogT += dt; pis = Math.max(0.05, Math.abs(1 - Math.sin(Math.min(1, p.pislogT / 0.16) * Math.PI))); if (p.pislogT > 0.16) p.pislogT = -1; }

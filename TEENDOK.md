@@ -83,3 +83,23 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Az admin ajándékot adhat egy vagy több tanulónak (pl. +1 saját tanfolyam, extra leckék vagy újragyártás, pár nap PRO, kitűző, Rexi-kiegészítő); a tanuló az appban kedves üzenettel kapja meg.
 - A rendszer javaslatokat tesz az adminnak: szokások (hosszú sorozat, visszatérés szünet után, elfogyó keret, befejezett tanfolyam), aktualitások, ünnepek (karácsony, névnap, tanévkezdés). A döntés mindig az adminé.
 - A javaslatot kód adja szabályokból, nem AI-hívás. Építés csak Illés jelzésére.
+
+## Belépés kód nélkül, heti 3 új tanuló (2026-12-27, Illés kérése) – KÉSZ a teszt ágon
+- Hétfőtől számolt hetenként 3 új jelentkező azonnal bejut és saját kódot kap (`TANODA_HETI_SZABAD`, 0 = kikapcsolva); utána a régi, jóváhagyásos út. Egy helyről (IP) hetente egy. A teszt és az éles külön számol.
+- Az így bejutott tanuló az internet felől csak a SAJÁT profilját látja és nyitja meg (`meta.json` „kapu”), és egy profilja lehet. Profilok felső határa 12 → 40 (`TANODA_PROFIL_MAX`).
+
+## Profilok biztonságos kezelése (2026-12-27, Illés kérése) – TERV, jóváhagyásra vár
+**Mai gyenge pontok:** (1) a közös vagy kézzel adott kóddal belépő minden profil nevét látja; (2) a PIN nélküli profilba bárki beléphet közülük; (3) a hibás PIN-eket csak hálózati cím szerint számoljuk, és egy sikeres saját belépés nullázza; (4) elveszett eszközt nem lehet kiléptetni; (5) a tanuló nem tudja maga letölteni vagy töröltetni az adatait.
+**Elv (Illés):** elsősorban mindenki csak a saját profilját látja; közös eszközön többen is kényelmesen tanulhatnak.
+1. **Csak a sajátját látja:** a személyes kód a kulcs a saját profilhoz. A mostani tanulók profilját az admin köti össze a kódjukkal; a közös kód kivezetése. Az admin profil az internet felől csak PIN-nel.
+2. **Közös eszköz:** az eszköz megjegyzi, kik léptek be rajta a saját kódjukkal; a „Ki tanul?” oldalon csak ők látszanak. „＋ Másik tanuló ezen az eszközön”: a saját kódjával vagy új profillal. Ha többen vannak, mindenkinek PIN kell a váltáshoz. „Levétel erről az eszközről”: a profil és a haladás megmarad.
+3. **Család:** egy kód alá több profil (szülő + gyerekek); a szülő kezeli a gyerekek PIN-jét. Az admin engedélyezi, hogy a csomagok kereteit ne lehessen így kijátszani.
+4. **PIN-védelem:** profilonként is számolt hibák, saját belépés nem nullázza a másokét; gyenge PIN (1234, 0000) tiltása.
+5. **Elveszett eszköz, elfelejtett PIN / kód:** „Kilépés minden eszközről”; az admin Tanulók fülén PIN-törlés és új kód.
+6. **Adatkezelés:** rövid, érthető tájékoztató, saját adat letöltése, profil törlése (30 napig visszaállítható). Gyerek profilhoz szülői hozzájárulás.
+7. **Később:** e-mailes vagy Google-belépés (lásd 7. pont), ha sokan leszünk.
+**Sorrend:** 1, 2 és 4 egyben, utána 5, majd 3 és 6.
+
+## Rexi közelről (2026-12-27, Illés ötlete)
+- KÉSZ a teszt ágon: tétlenségkor közel hajol, nézelődik, háromszor bekopog a kijelzőn, szól egyet (`kopogtat()`, `Kopog`). 45 mp, majd újabb 3 perc tétlenség után, utána csend; a lecke első oldalán 1 perccel később. Beállításokban kikapcsolható. Egyszerre csak egy helyen látszik a kabala.
+- TERV: a tanulás menetébe is kapcsolódjon be közelről: jó válaszsorozatnál, hiba után biztatva, visszatéréskor. Ritkán (leckénként 1–2), pár másodperc, koppintásra elmegy, gépelés és felolvasás közben soha. Kész mondatokból, AI-hívás nélkül.

@@ -166,6 +166,8 @@ def ir_g(nev: str, adat) -> None:
 # ---------------------------------------------------------------------------------------------------- profilok (nincs jelszó: házi hálózat; opcionális PIN)
 SLUG_RE = re.compile(r"[a-z0-9-]{2,24}")
 EMOJIK = ["🧑", "👩", "👨", "🧒", "👧", "👦", "🧓", "🦊", "🐼", "🐯", "🦉", "🐸", "🚀", "🌟", "🎸", "📚"]
+PROFIL_MAX = int(os.environ.get("TANODA_PROFIL_MAX", "40"))
+HETI_SZABAD = int(os.environ.get("TANODA_HETI_SZABAD", "3"))   # hetente (hétfőtől) ennyi új ember jöhet be kód nélkül; 0 = kikapcsolva
 PIN_HIBAK: dict[str, list] = {}   # ip → [hibák száma, utolsó hiba ideje]
 
 
@@ -247,7 +249,28 @@ def suti_kod(azon: str) -> str | None:
     return j.get("kod") if j else None
 
 
-def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str) -> None:
+def het_jel(d: date) -> str:
+    return "%d-%02d" % d.isocalendar()[:2]
+
+
+def szabad_helyek(lista: list[dict] | None = None) -> int:
+    """Hány új ember jöhet még be ezen a héten kód nélkül (a visszavont is számít; teli profillistánál 0)."""
+    lista = jelentkezesek() if lista is None else lista
+    het = het_jel(date.today())
+    db = sum(1 for x in lista if x.get("auto") == het)
+    # akinek már van helye, de még nem hozott létre profilt, annak is maradjon
+    var = len({x["id"] for x in lista if x.get("auto") and x.get("allapot") == "jovahagyva"} - {(felh_meta(f["az"]) or {}).get("kapu") for f in felh_lista()})
+    return max(0, min(HETI_SZABAD - db, PROFIL_MAX - len(felh_lista()) - var))
+
+
+def kapu_oldal() -> bytes:
+    n = szabad_helyek()
+    return KAPU_OLDAL.replace("%SZABAD%", f"🎉 Ezen a héten még {n} új tanuló kód nélkül, azonnal beléphet." if n else
+                              "Erre a hétre betelt a kód nélküli belépés. Jelentkezz, és ha jóváhagyom, kapsz egy kódot.").encode()
+
+
+def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str) -> dict | None:
+    """Új jelentkező. Ha van még heti szabad hely, azonnal személyes kódot kap (ezt adja vissza), különben jóváhagyásra vár (None)."""
     nev, elerhetoseg, uzenet = " ".join(str(nev).split())[:40], str(elerhetoseg).strip()[:80], str(uzenet).strip()[:300]
     if len(nev) < 2:
         raise ValueError("Írd be a neved (legalább 2 betű).")
@@ -258,10 +281,21 @@ def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str) -> Non
         lista = jelentkezesek()
         if sum(1 for x in lista if x.get("allapot") == "uj") >= 60:
             raise ValueError("Most sok a jelentkező, kérlek próbáld később.")
-        lista.append({"id": uuid.uuid4().hex[:8], "ido": datetime.now().isoformat(timespec="seconds"), "nev": nev, "elerhetoseg": elerhetoseg,
-                      "uzenet": uzenet, "allapot": "uj", "kod": ""})
+        uj = {"id": uuid.uuid4().hex[:8], "ido": datetime.now().isoformat(timespec="seconds"), "nev": nev, "elerhetoseg": elerhetoseg,
+              "uzenet": uzenet, "allapot": "uj", "kod": ""}
+        het = het_jel(date.today())
+        jel = hmac.new(titok(), f"ip|{ip}".encode(), hashlib.sha256).hexdigest()[:16]   # maga az IP-cím nem kerül mentésre
+        # egy helyről hetente egy ember, hogy valaki ne vihesse el egyedül az összes helyet
+        if szabad_helyek(lista) > 0 and not any(x.get("auto") == het and x.get("ip_jel") == jel for x in lista):
+            uj.update(allapot="jovahagyva", kod=uj_kod(), auto=het, ip_jel=jel)
+        lista.append(uj)
         ir_g("jelentkezesek.json", lista[-300:])
     JELENT_IP[ip] = mosta + [time.time()]
+    return uj if uj["kod"] else None
+
+
+def uj_kod() -> str:
+    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
 
 
 def jelentkezes_dontes(jid: str, dontes: str) -> dict:
@@ -274,7 +308,7 @@ def jelentkezes_dontes(jid: str, dontes: str) -> dict:
         if dontes == "jovahagy" and j.get("allapot") == "jovahagyva" and j.get("kod"):
             return j   # dupla koppintás / régi lap: a már elküldött kód maradjon érvényes
         if dontes == "jovahagy":
-            j["allapot"], j["kod"] = "jovahagyva", "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+            j["allapot"], j["kod"] = "jovahagyva", uj_kod()
         else:
             j["allapot"] = "elutasitva" if dontes == "elutasit" else "visszavonva"
             j["kod"] = ""
@@ -286,14 +320,15 @@ KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="
 <style>body{font-family:system-ui,sans-serif;background:#0e1a14;color:#eaf5ee;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}
 main{max-width:360px;width:100%}h1{margin:0 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{color:#93b0a0;margin:4px 0}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font:inherit;margin-top:10px}
 button{background:#2fd16b;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}.h{min-height:1.2em;color:#ff8d8d}.o{color:#2fd16b}</style>
-<main><h1>🦉 Kuko</h1><p>Zárt kísérleti oldal: meghívóval lehet használni. Kipróbálnád? Jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>
+<main><h1>🦉 Kuko</h1><p>Kísérleti tanulóoldal. %SZABAD%</p><div id=lap>
 <h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h></div></form>
-<h2>Jelentkezem</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
+<h2>Még nincs kódom</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
 <textarea id=uz rows=3 maxlength=300 placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button class=m>Jelentkezem</button><div class=h id=jh></div></form>
-<p>A megadott adatot csak a jóváhagyáshoz használom.</p></main>
+<p>A megadott adatot csak a belépésedhez és a kapcsolattartáshoz használom.</p></div></main>
 <script>const $=i=>document.getElementById(i),P=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba"}));
 async function k(e){e.preventDefault();const r=await P("/api/meghivo",{kod:$("kod").value});if(r.ok)location.reload();else $("h").textContent=r.hiba||"Hibás kód."}
 async function j(e){e.preventDefault();const r=await P("/api/jelentkezes",{nev:$("nev").value,elerhetoseg:$("el").value,uzenet:$("uz").value});
+if(r.kod){$("lap").innerHTML='<h2>Bent vagy! Ez a te saját kódod:</h2><p style="font-size:2rem;font-weight:800;letter-spacing:4px;color:#2fd16b" id=sk></p><p><b>Írd fel vagy mentsd el!</b> Ezzel tudsz másik telefonról vagy gépről is belépni a saját profilodba. Ne add oda másnak.</p><button onclick="location.reload()">Felírtam, kezdjük!</button>';$("sk").textContent=r.kod;return}
 $("jh").className=r.ok?"h o":"h";$("jh").textContent=r.ok?"Köszönöm! Hamarosan jelentkezem a kóddal.":(r.hiba||"Nem sikerült.")}</script>"""
 
 
@@ -353,17 +388,19 @@ def meta_ment(slug: str, meta: dict) -> None:
         (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def felh_letrehoz(nev: str, emoji: str, pin: str) -> str:
+def felh_letrehoz(nev: str, emoji: str, pin: str, kapu: str = "") -> str:
     nev = " ".join(str(nev).split())[:24]
     if len(nev) < 2:
         raise ValueError("Írj be legalább 2 betűs nevet.")
-    if len(felh_lista()) >= 12:
-        raise ValueError("Elértük a profilok maximális számát (12).")
+    if len(felh_lista()) >= PROFIL_MAX:
+        raise ValueError(f"Elértük a profilok maximális számát ({PROFIL_MAX}).")
     alap = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", nev).encode("ascii", "ignore").decode().lower()).strip("-")[:20] or "u" + uuid.uuid4().hex[:4]
     slug, i = alap if len(alap) >= 2 else alap + "x", 2
     while (felh_dir(slug) / "meta.json").exists() or slug == ADMIN_FELH:   # az „illes” az adminé (a migráció hozza létre)
         slug, i = f"{alap}-{i}", i + 1
     meta = {"nev": nev, "emoji": emoji if emoji in EMOJIK else "🧑", "letrehozva": ma().isoformat()}
+    if kapu:
+        meta["kapu"] = kapu   # a kód nélkül bejutott tanuló jelentkezés-azonosítója: a profilt csak ő látja az internet felől
     if pin:
         if not re.fullmatch(r"\d{4,8}", pin):
             raise ValueError("A PIN 4-8 számjegy legyen.")
@@ -2519,6 +2556,17 @@ class Kezelo(BaseHTTPRequestHandler):
         kod = suti_kod(azon) if re.fullmatch(r"[a-f0-9]{1,8}", azon) else None
         return bool(kod) and hmac.compare_digest(v.value, meghivo_jel(azon, kod))
 
+    def auto_kapu(self) -> str:
+        """Ha a látogató kód nélkül (heti szabad helyen) jutott be: a jelentkezés azonosítója. Ő csak a saját profilját láthatja. Egyébként üres."""
+        if not KAPU or not self.kulso():
+            return ""
+        try:
+            v = SimpleCookie(self.headers.get("Cookie", "")).get("tanoda_h")
+        except Exception:  # noqa: BLE001
+            return ""
+        azon = (v.value if v else "").partition(".")[0]
+        return azon if any(x["id"] == azon and x.get("auto") for x in ervenyes_jelentkezesek()) else ""
+
     def azonosit(self) -> str | None:
         """A kérés felhasználója az aláírt sütiből (csak létező profil)."""
         try:
@@ -2527,6 +2575,9 @@ class Kezelo(BaseHTTPRequestHandler):
             return None
         slug = suti_slug(v.value) if v else None
         return slug if slug and felh_meta(slug) else None
+
+    def kapu_suti(self, azon: str, kod: str) -> None:
+        self._fej = [("Set-Cookie", f"tanoda_h={meghivo_jel(azon, kod)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""))]
 
     def suti_be(self, slug: str | None) -> None:
         biztonsagos = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
@@ -2555,7 +2606,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
             if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/ikon.svg", "/admin"):
                 if u.path in ("/", "/index.html"):
-                    return self.kuld(KAPU_OLDAL.encode(), tipus="text/html; charset=utf-8")
+                    return self.kuld(kapu_oldal(), tipus="text/html; charset=utf-8")
                 return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
             if u.path == "/" or u.path == "/index.html":
                 lap = (WEB / "index.html").read_bytes()
@@ -2599,7 +2650,10 @@ class Kezelo(BaseHTTPRequestHandler):
                     oldal = admin_dash.oldal(of, admin_adatok(max(1, min(ora, 168))), admin_token(), max(1, min(ora, 168)))
                 return self.kuld(oldal.encode(), tipus="text/html; charset=utf-8")
             if u.path == "/api/profilok":
-                return self.kuld({"profilok": felh_lista(), "max": 12})
+                lista, ak = felh_lista(), self.auto_kapu()
+                if ak:
+                    lista = [f for f in lista if (felh_meta(f["az"]) or {}).get("kapu") == ak]
+                return self.kuld({"profilok": lista, "max": PROFIL_MAX, "uj": not (ak and lista)})
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2668,12 +2722,15 @@ class Kezelo(BaseHTTPRequestHandler):
                 naplo("hibas_meghivokod", cim=self.headers.get("Host", "")[:60], probalkozas=hibak[0] + 1)   # a beírt kód nem kerül naplóba
                 return self.kuld({"hiba": "Hibás meghívókód."}, 403)
             PIN_HIBAK.pop(ip, None)
-            self._fej = [("Set-Cookie", f"tanoda_h={meghivo_jel(*ok)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""))]
+            self.kapu_suti(*ok)
             return self.kuld({"ok": True})
         if u.path == "/api/jelentkezes" and KAPU:
             try:
                 a = self.torzs()
-                jelentkezes_felvesz(a.get("nev", ""), a.get("elerhetoseg", ""), a.get("uzenet", ""), self.kliens_ip())
+                j = jelentkezes_felvesz(a.get("nev", ""), a.get("elerhetoseg", ""), a.get("uzenet", ""), self.kliens_ip())
+                if j:
+                    self.kapu_suti(j["id"], j["kod"])
+                    return self.kuld({"ok": True, "kod": j["kod"]})
                 return self.kuld({"ok": True})
             except ValueError as e:
                 return self.kuld({"hiba": str(e)}, 400)
@@ -2704,9 +2761,10 @@ class Kezelo(BaseHTTPRequestHandler):
                 hibak = hiba_szam(ip)
                 if hibak[0] >= 5:
                     return self.kuld({"hiba": f"Túl sok hibás PIN. Próbáld újra {tiltas_perc(hibak)} perc múlva."}, 429)
+                ak = self.auto_kapu()
                 if adat.get("az"):
                     meta = felh_meta(str(adat["az"]))
-                    if not meta:
+                    if not meta or (ak and meta.get("kapu") != ak):
                         return self.kuld({"hiba": "Nincs ilyen profil."}, 404)
                     if not pin_jo(meta, str(adat.get("pin", ""))):
                         PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
@@ -2714,7 +2772,10 @@ class Kezelo(BaseHTTPRequestHandler):
                     PIN_HIBAK.pop(ip, None)
                     slug_be = str(adat["az"])
                 else:
-                    slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")))
+                    with JELENT_ZAR:
+                        if ak and any((felh_meta(f["az"]) or {}).get("kapu") == ak for f in felh_lista()):
+                            return self.kuld({"hiba": "Ehhez a kódhoz már van profilod. Frissítsd az oldalt, és válaszd azt."}, 400)
+                        slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")), ak)
                 self.suti_be(slug_be)
                 return self.kuld({"ok": True, "az": slug_be})
             if u.path == "/api/kilep":
@@ -2737,7 +2798,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"ok": True})
             if u.path == "/api/beallitas":
                 p = profil()
-                for k, t in (("sfx", bool), ("auto", bool), ("nemit", bool)):
+                for k, t in (("sfx", bool), ("auto", bool), ("nemit", bool), ("kopog", bool)):
                     if k in adat:
                         p["beallitasok"][k] = bool(adat[k])
                 if adat.get("motor") in ("auto", "szerver", "bongeszo"):
@@ -3303,13 +3364,13 @@ def admin_jelentkezok_oldal(mind: bool) -> str:
             gomb = f'<p>Személyes kód (küldd el neki, a teszt és az éles oldalon is jó): <b style="font-size:1.3em;letter-spacing:2px">{e(x["kod"])}</b></p><button class="r" onclick="d(\'{x["id"]}\',\'visszavon\')">⛔ Visszavonom</button>'
         else:
             gomb = ""
-        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}</span>
+        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}{" · kód nélkül jött" if x.get("auto") else ""}</span>
 <p>Elérhetőség: {e(x.get("elerhetoseg") or "—")}</p><p style="white-space:pre-wrap">{e(x.get("uzenet") or "")}</p>{gomb}</div>''')
     return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – jelentkezők</title>
 <style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f2f8f4;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
 .k.jovahagyva{{border-color:#22b85c}}.k.elutasitva,.k.visszavonva{{border-color:#999;opacity:.7}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}p{{margin:.35em 0}}
 button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#22b85c}}button.r{{background:#e0443e}}</style>
-<h2>🙋 Kuko – jelentkezők</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <a href="?k={tok}&oldal=vissza">💬 Visszajelzések</a> · <b>🙋 Jelentkezők</b> · <a href="?k={tok}&oldal=jelentkezok">Aktív</a> · <a href="?k={tok}&oldal=jelentkezok&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs jelentkező.</p>"}
+<h2>🙋 Kuko – jelentkezők</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <a href="?k={tok}&oldal=vissza">💬 Visszajelzések</a> · <b>🙋 Jelentkezők</b> · <a href="?k={tok}&oldal=jelentkezok">Aktív</a> · <a href="?k={tok}&oldal=jelentkezok&mind=1">Mind</a> · {len(lista)} tétel</p><p>Kód nélküli belépés: ezen a héten még <b>{szabad_helyek()}</b> szabad hely (heti {HETI_SZABAD}).</p>{"".join(kartyak) or "<p>Nincs jelentkező.</p>"}
 <script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/jelentkezes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,dontes:x}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
 
 

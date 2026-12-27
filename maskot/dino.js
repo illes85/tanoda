@@ -50,6 +50,9 @@ P.meghajol = ujP("idle", { hL: [-0.7, 0.3, 0.7], hR: [0.7, 0.3, 0.7], szem: 0.6,
 P.uff = ujP("idle", { hL: [-0.5, -0.1, 0.86], hR: [0.6, 1.5, 0.88], szem: 0.4, mosoly: 0.2, nyit: 0.3, ssz: 0.2, fRx: 0.15, farok: 0.4 });
 P.hegyez = ujP("idle", { mosoly: 0.3, szem: 0.62, farok: 0.8 });
 P.kuncog = ujP("idle", { mosoly: 1, szem: 0.5, nyit: 0.25, farok: 1.8 });
+// „Bekopog a kijelzőn” (tétlenségkor, közelről): előbb kíváncsian bámul, aztán az öklével háromszor a képernyőre koppint
+P.bamul = ujP("idle", { szem: 1.18, sy: 0.07, mosoly: 0.35, fRx: 0.04, tRx: 0.1, farok: 0.8 });
+P.kopog = ujP("idle", { hR: [0.62, 1.15, 1.0], szem: 1.1, sy: 0.08, mosoly: 1, nyit: 0.1, fRz: 0.08, tRx: 0.08, farok: 2 });
 export const DINO_ALLAPOTOK = Object.keys(P);
 
 // Rexi színváltozatai: bunda, sötétebb (láb) és a szemhéj színe; a Blender-test a /rexi_<név>.glb-ből jön
@@ -299,6 +302,8 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   else if (a === "bocsi") { const d = Math.max(0, 1 - t / 2); fy = Math.sin(t * 5) * 0.12 * d; roll = Math.sin(t * 5) * 0.04 * d; }
   else if (a === "uff") { cel.hR[0] = 0.6 + Math.sin(ossz * 3) * 0.25; cel.nyit = 0.15 + Math.max(0, Math.sin(t * 2)) * 0.3; cel.tRx = 0.06 * Math.sin(t * 2); }
   else if (a === "hegyez") hegyezMozg(ossz, 1);
+  else if (a === "bamul") { fy = Math.sin(t * 2.2) * 0.22; cel.fRz = Math.sin(t * 1.6) * 0.16; cel.nx = Math.sin(t * 2.2) * 0.6; }
+  else if (a === "kopog") { const u = t - 0.3, e = u >= 0 && u < 1.05 ? Math.pow(Math.sin(Math.PI * ((u % 0.35) / 0.35)), 2) : 0; cel.hR[2] = 1.0 + e * 0.75; cel.hR[1] = 1.15 + e * 0.1; }
   else if (a === "kuncog") { roll = Math.sin(ossz * 28) * 0.035; cel.fRz = Math.sin(ossz * 28) * 0.03; cel.hL[1] += Math.sin(ossz * 28) * 0.05; }
   else if (a === "meghajol") { const u = Math.min(1, t / 1.5); cel.tRx = Math.sin(Math.PI * u) * 0.55; cel.fRx = Math.sin(Math.PI * u) * 0.25; }
   else if (a === "buszke") { nyom = -0.1 + Math.sin(ossz * 1.6) * 0.03; cel.tRx = -0.1 + Math.sin(ossz * 1.6) * 0.02; }
