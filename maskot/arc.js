@@ -121,7 +121,7 @@ export function arcEpit(D, geo, anyag, SZ, regi) {
   for (const o of D.szemuveg.children) { const x = Math.abs(o.position.x); o.position.y += A.szemY - 0.3; o.position.z += 0.1; if (x > 0.3 && x < 0.6) { o.position.x = Math.sign(o.position.x) * A.szemX; o.scale.setScalar(0.95); } }
 
   const kiemel = (x, y, d) => { let z = 0; for (const e of [-0.08, -0.04, 0, 0.04, 0.08]) z += (zH(x + e, y) + zH(x, y + e)) / 10; const a = x / 1.08, b = y / 0.9, l = Math.hypot(a, b, z); return [x + a / l * d, y + b / l * d, z + z / l * d]; };   // a gömbölyű fejre merőlegesen emeli ki, így a bunda sehol nem nyeli el
-  const szo = D.szemoldok.map(() => { const o = cso(20, 10, szoA); F.add(o); return o; });
+  const szo = D.szemoldok.map(() => { const o = cso(20, 10, szoA); F.add(o); return o; }); D.szoUj = szo;
   const szoRajz = (i, dy, forg) => { const s = i ? 1 : -1; szo[i].userData.rajz((t) => { const u = 2 * t - 1, x = s * (A.szemX + u * A.szoH), y = A.szoY + dy + A.szoIv * (1 - u * u) - u * forg * 0.15 + (i ? A.szoFel : 0); return kiemel(x, y, 0.09); }, (t) => A.szoR * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.12 + t * 0.85)), 0.7))); };
 
   let szajK = "", szoK = ["", ""];   // csak akkor rajzolunk újra, ha tényleg változott

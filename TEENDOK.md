@@ -128,3 +128,8 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Lecke közben oldalról hajol be. Bármilyen koppintásra fél másodpercen belül eltűnik. Lapi is tudja.
 - **Még kell:** kipróbálni valódi telefonon (simán mozog-e, hallatszik-e a kopogás).
 - **Ritka poén (Illés ötlete, 2026-12-29) – KÉSZ a teszt ágon:** kopogás közben „bereped” az üveg, megijed, letagadja, majd ragasztószalaggal foltozza; a végén kiderül, hogy vicc volt. Legalább 6 nap telik el két ilyen között, lecke közben soha. A teszt oldalon a Beállításokban külön gombbal kipróbálható (`RITKA.repedes`).
+
+## Lexi iskolatáskája (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- Hajtókás hátizsák zsebbel, csatokkal, kulaccsal, vonalzóval, a Kuko levelével; a pánt végigfut a mellkasán. Forrás: `maskot/taska.js` (a modellbe sütött régi, dobozforma táskát kivágja).
+- Beállítások → 🎒 Az iskolatáskája: piros, kék, sárga, lila, vagy nincs rajta. Köszönéskor és közelről néha megfordul, és megmutatja.
+- Lapin nincs táska.

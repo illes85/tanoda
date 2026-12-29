@@ -1,5 +1,6 @@
 // Rexi, a Tanoda 3D dínó-kabalája: szemüveges, könyves kis dínó, akinek a tanulás a mindene. (Bársonyos, mentazöld bunda, nagy szemek; a test formái a Blender-modellből jönnek: /rexi.glb, ha nem töltődik be, marad az egyszerű forma.)
 // A lapi.src.js hívja: epitDino() építi a modellt, dinoFrissit() állítja be az aktuális pózt (állapot: data-a).
+import { regiTaskaKi, taskaEpit, taskaFrissit } from "./taska.js";
 import { UVEG } from "./szinpad.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -37,6 +38,7 @@ P.razza = ujP("szomoru", { mosoly: 0.3, ssz: 0.2, ny: 0, farok: 0.4 });
 P.bator = ujP("idle", { hR: [0.95, 1.25, 0.75], hL: [-0.5, 0.0, 0.84], sy: -0.04, ssz: -0.2, mosoly: 1, nyit: 0.2, fRx: -0.08, farok: 2 });
 P.nyujtozik = ujP("idle", { hL: [-1.0, 1.55, 0.2], hR: [1.0, 1.55, 0.2], szem: 0.35, mosoly: 0.4, nyit: 1, fRx: -0.35, tRx: -0.12, farok: 0.8 });
 P.szalutal = ujP("idle", { hR: [0.62, 1.45, 0.75], mosoly: 1, sy: -0.03, ssz: -0.15, fRx: -0.06, farok: 1.4 });
+P.taska = ujP("orul", { hL: [-1.0, 0.45, 0.35], hR: [1.0, 0.45, 0.35], szem: 1.02, nyit: 0.35, farok: 2.4 });   // megfordul, és megmutatja a táskáját
 P.ijed = ujP("idle", { hL: [-0.62, 1.0, 0.85], hR: [0.62, 1.0, 0.85], szem: 1.34, sy: 0.16, ssz: 0.16, mosoly: -0.5, nyit: 1, fRx: -0.06, farok: 0.3 });
 P.csodalkozik = ujP("idle", { hL: [-0.85, 0.75, 0.75], hR: [0.85, 0.75, 0.75], szem: 1.28, sy: 0.12, ssz: -0.05, mosoly: 0, nyit: 1, fRx: -0.1, farok: 1.8 });
 // Újabb mozgáscsomagok: érzelmek és helyzetek (az idő-függő mozgást a dinoFrissit adja hozzá)
@@ -247,7 +249,8 @@ function betoltModell(D, terkep, anyag, arcAnyag) {
       geo.applyMatrix4(m.matrixWorld); geo.computeVertexNormals();   // világ (a modell a talajon áll, mint a dínó)
       geo.applyMatrix4(nyug);   // a csoport nyugalmi helyzetének inverze (a betöltéskor már mozoghat)
       if (nev === "Fej") { arcFormaz(geo); fejGeo = geo; }
-      const uj = new THREE.Mesh(geo, anyag); cs.add(uj); bundaRa(D, uj, nev);
+      if (nev === "Torzs") regiTaskaKi(geo);
+      const uj = new THREE.Mesh(geo, anyag); cs.add(uj); if (nev === "Torzs") D.taska = taskaEpit(cs, uj, arcAnyag); bundaRa(D, uj, nev);
       for (const r of regi) r.visible = false;
     }
     if (fejGeo) D.arc = arcEpit(D, fejGeo, arcAnyag, REXI_SZINEK[rexiSzin()], D.regiArc);
@@ -302,6 +305,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   else if (a === "bator") { const e = Math.max(0, Math.sin(t * 7)) * Math.max(0, 1 - t / 1.4); cel.hR[1] += e * 0.28; nyom = 0.25 * e; ugras = 0.05 * e; }
   else if (a === "nyujtozik") { const e = Math.min(1, t / 0.8); cel.nyit = 0.2 + 0.8 * Math.sin(Math.min(1, t / 1.6) * Math.PI); cel.fRx = -0.05 - 0.3 * e; cel.szem = 0.9 - 0.55 * Math.sin(Math.min(1, t / 1.6) * Math.PI); }
   else if (a === "szalutal") { cel.hR[0] += Math.sin(t * 9) * 0.04 * Math.max(0, 1 - t / 0.5); }
+  else if (a === "taska") { const be = Math.min(1, t / 0.55), ki = Math.max(0, Math.min(1, (t - 2.1) / 0.6)), e = be * be * (3 - 2 * be) - ki * ki * (3 - 2 * ki); gyaw = e * 2.45; if (!st) { roll = Math.sin(t * 9) * 0.07 * e; ugras = Math.abs(Math.sin(t * 9)) * 0.05 * e; } cel.fRz = 0; }
   else if (a === "ijed") { roll = Math.sin(ossz * 46) * 0.018 * Math.max(0.25, 1 - t / 1.6); cel.szem = 1.34 + Math.sin(ossz * 20) * 0.02; }   // reszket
   else if (a === "csodalkozik") { nyom = -0.12 * Math.max(0, 1 - t / 0.35); ugras = 0.05 * Math.max(0, 1 - t / 0.25); cel.szem = 1.28 + Math.sin(ossz * 14) * 0.03; }   // a szeme végigfut a soron
   // --- új mozgáscsomagok: időfüggő mozgás (ringás, tánc, grimasz, érzelmek) és a tétlen állapot apró, véletlenszerű mozdulatai
@@ -375,6 +379,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   D.szemoldok.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.y = 0.86 + Q.sy + (a === "gondol" && s === -1 ? 0.08 : 0); b.rotation.z = Math.PI / 2 + (s === -1 ? 1 : -1) * Q.ssz; });
   D.mosoly.scale.y = Q.mosoly; D.mosoly.position.y = Q.mosoly < 0 ? -0.12 : 0; D.mosoly.visible = Q.nyit < 0.2;
   D.szaj.scale.y = Math.max(0.001, Q.nyit); D.szaj.visible = Q.nyit > 0.04;
+  if (D.szoUj) { const elol = Math.cos(D.g.rotation.y + D.fej.rotation.y) > -0.25; D.szoUj.forEach((o) => (o.visible = elol)); }   // hátulról ne lebegjen a szemöldöke
   if (D.arc) D.arc({ mosoly: Q.mosoly, nyit: Q.nyit, szem: D.szem.map((x) => x.csoport.scale.y), szoY: D.szemoldok.map((b) => b.position.y - 0.86), szoForg: D.szemoldok.map((b, i) => (b.rotation.z - Math.PI / 2) * (i ? -1 : 1)) });
   // karok + könyv
   const hL = V(...Q.hL), hR = V(...Q.hR);
@@ -385,6 +390,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
     for (const [h, k, w] of [[hL, st.kL, st.kLw], [hR, st.kR, st.kRw]]) if (w > 0.01) h.lerp(D.torzs.worldToLocal(V(...k)), Math.min(1, w));
   }
   karBeallit(D.kar[0], VALL_L, hL, st ? 6 : 1.12, st ? st.kLw : 0); karBeallit(D.kar[1], VALL_R, hR, st ? 6 : 1.12, st ? st.kRw : 0);
+  if (D.taska) taskaFrissit(D.taska, dt, st ? st.y + ugras : ugras, roll);
   D.kar.forEach((k, i) => { if (st) { k.g.updateWorldMatrix(true, false); mancsBeallit(k, i ? st.kRw : st.kLw, (i ? st.kR : st.kL)[2], UVEG, i && st.okol, i && st.tar); } else { k.mancs.quaternion.identity(); k.mancs.scale.setScalar(1); k.mancs.userData.parna.visible = false; } });
   D.konyv.visible = !st || a === "olvas";
   D.konyv.position.set(Q.bk[0], Q.bk[1] + konyvDobas * 0.32, Q.bk[2] + 0.2);

@@ -304,7 +304,8 @@ let A=null;
 const Be=Object.assign({kabala:"dino",sfx:true,auto:true,nemit:false,kopog:true,motor:"auto",seb:1,huHang:"anna",enHang:"heart",bHu:"",bEn:"",emlekezteto:{be:false,ido:"18:00"}},JSON.parse(localStorage.tanoda_be||"{}"));
 document.documentElement.dataset.kabala=Be.kabala==="lapi"?"lapi":"dino";
 const REXI_SZINEK=[["elenk","Élénkzöld","#14b36b"],["smaragd","Smaragd","#17995a"],["oliva","Olíva","#86b83c"],["menta","Menta","#4fd69c"]];
-const rexiSzinBe=()=>{document.documentElement.dataset.rexiszin=REXI_SZINEK.some(x=>x[0]===Be.rexiSzin)?Be.rexiSzin:"elenk"};rexiSzinBe();
+const TASKA_SZINEK=[["piros","Piros","#e0393f"],["kek","Kék","#3d6be8"],["sarga","Sárga","#ffc02e"],["lila","Lila","#9a5be0"],["nincs","Nincs rajta","transparent"]];
+const rexiSzinBe=()=>{document.documentElement.dataset.taska=TASKA_SZINEK.some(x=>x[0]===Be.taska)?Be.taska:"piros";document.documentElement.dataset.rexiszin=REXI_SZINEK.some(x=>x[0]===Be.rexiSzin)?Be.rexiSzin:"elenk"};rexiSzinBe();
 const DNEV=()=>dinoNevTiszta(Be.dinoNev)||"Lexi",dinoNevTiszta=x=>String(x||"").replace(/[^\p{L} -]/gu,"").replace(/\s+/g," ").trim().slice(0,16);   // a dínó neve: alapból Lexi, a tanuló átkeresztelheti
 const KNEV=()=>Be.kabala==="lapi"?"Lapi":DNEV();
 const mentBe=()=>{localStorage.tanoda_be=JSON.stringify(Be);return fetch("/api/beallitas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Be)}).catch(()=>{})};
@@ -366,12 +367,12 @@ const CSIRA=(k="",a="idle")=>`<div class="csira ${k}" data-a="${a}"><svg viewBox
 <path class="szaj-orul" d="M40 69Q50 84 60 69Z" fill="#12301f"/><ellipse class="szaj-ny" cx="50" cy="73" rx="6" ry="4" fill="#12301f"/>
 <path class="szaj-szomoru" d="M43 77Q50 70 57 77" fill="none" stroke="#12301f" stroke-width="3.2" stroke-linecap="round"/>
 <text class="zzz" x="70" y="38" font-size="16" fill="#93b0a0" font-weight="800">z</text><text class="gondol" x="70" y="34" font-size="16" fill="#93b0a0" font-weight="800">…</text></g></svg></div>`;
-function csiraA(allapot,ms=0){document.querySelectorAll(".csira:not(.kz)").forEach(e=>{e.dataset.a="idle";void e.offsetWidth;e.dataset.a=allapot;e.dataset.n=String(performance.now())});
+function csiraA(allapot,ms=0){if(allapot==="taska"&&(Be.taska==="nincs"||Be.kabala==="lapi"))allapot="integet";document.querySelectorAll(".csira:not(.kz)").forEach(e=>{e.dataset.a="idle";void e.offsetWidth;e.dataset.a=allapot;e.dataset.n=String(performance.now())});
   if(ms)setTimeout(()=>document.querySelectorAll(".csira:not(.kz)").forEach(e=>{if(e.dataset.a===allapot)e.dataset.a=Felolv.beszel?"beszel":"idle"}),ms)}
 /* A kabala gesztusai a tanulás mozzanataihoz: több változat közül sorsol, a szintre/sorozatra/nehézségre is figyel */
 const KAB_ESEMENY={
-  koszon:[["integet",2200],["szeret",2400],["nyujtozik",2200],["billeg",2000]],
-  lecke_indul:[["integet",1800],["bator",1600],["izgul",1800]],
+  koszon:[["integet",2200],["taska",2900],["szeret",2400],["nyujtozik",2200],["billeg",2000]],
+  lecke_indul:[["taska",2900],["integet",1800],["bator",1600],["izgul",1800]],
   helyes:[["orul",900],["bolint",900],["tapsol",1100],["kacsint",1400],["billeg",1200]],
   sorozat3:[["tapsol",1300],["buszke",1600],["kacsint",1400]],
   sorozat5:[["tancol",1800],["oromtanc",1900],["edz",1600]],
@@ -386,7 +387,7 @@ const KAB_ESEMENY={
   kituzo:[["csodalkozik",1500],["buszke",2000],["meghajol",2200]],
   sorozat_nap:[["szalutal",2200],["edz",1800]],
 };
-const GESZT_HANG={kacsint:"csiling",kuncog:"kuncog",oromtanc:"yay",billeg:"boing",bocsi:"jaj",szeret:"puszi",meghajol:"yay",izgul:"hmm",figura:"nevet",buszke:"csiling",orul:"pop",tapsol:"pop",forog:"boing",uff:"hmm",csodalkozik:"hmm"};
+const GESZT_HANG={kacsint:"csiling",kuncog:"kuncog",oromtanc:"yay",billeg:"boing",bocsi:"jaj",szeret:"puszi",meghajol:"yay",izgul:"hmm",figura:"nevet",buszke:"csiling",orul:"pop",tapsol:"pop",forog:"boing",taska:"pop",uff:"hmm",csodalkozik:"hmm"};
 function kabala(esemeny){const l=KAB_ESEMENY[esemeny];if(!l)return;const [a,ms]=l[Math.random()*l.length|0];csiraA(a,ms);const h=GESZT_HANG[a];if(h&&sfx[h]&&Math.random()<.75)setTimeout(()=>sfx[h](),120);if(KOZEL_LECKE[esemeny]&&kLecke()&&!document.querySelector("#lj .be-anim h2"))setTimeout(()=>kozelLecke(esemeny),900)}
 function buborek(t){const b=$("#bub");if(b){b.textContent=t;b.style.animation="none";void b.offsetWidth;b.style.animation=""}}
 /* A kabala közelről: tétlenségkor (Kopog) magától odajön, és sokféleképpen „társalog”; lecke közben ritkán, röviden kapcsolódik be.
@@ -400,8 +401,8 @@ const Kopog={utolso:Date.now(),db:0,el:null,idok:[],vedve:0,
   figyel(){const olvas=typeof L!=="undefined"&&L&&document.querySelector("#lj")&&L.i===0?40000:0;   // a lecke első, olvasós oldalán türelmesebb
     if(this.db<this.VAR.length&&Date.now()-this.utolso>this.VAR[this.db]+olvas&&this.szabad()){this.db++;kopogtat()}},
   /* zsákból húz: amíg mindegyik sorra nem került, nem ismétel (az oldal újratöltése után sem) */
-  kovetkezo(){let z=[];try{z=JSON.parse(localStorage.kabala_zsak||"[]")}catch(e){}z=z.filter(n=>KOZELROL[n]);
-    if(!z.length){z=Object.keys(KOZELROL).filter(n=>n!==this.elozo);for(let i=z.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[z[i],z[j]]=[z[j],z[i]]}}
+  kovetkezo(){let z=[];try{z=JSON.parse(localStorage.kabala_zsak||"[]")}catch(e){}const jo=n=>KOZELROL[n]&&(n!=="taska"||Be.kabala!=="lapi"&&Be.taska!=="nincs");z=z.filter(jo);
+    if(!z.length){z=Object.keys(KOZELROL).filter(n=>n!==this.elozo&&jo(n));for(let i=z.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[z[i],z[j]]=[z[j],z[i]]}}
     const n=z.pop();this.elozo=n;try{localStorage.kabala_zsak=JSON.stringify(z)}catch(e){}return n},
   vege(){const e=this.el;if(!e)return;this.el=null;this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
 /* A 3D-kabala jelzi, mikor ér a keze, lába valamihez: a hang, a rezgés és a kis hullám így pontosan a mozdulattal egyszerre szól */
@@ -467,6 +468,8 @@ const KOZELROL={
   /* leül az asztal szélére, lógázza a lábát, és viccet mesél */
   vicc(s){const v=veletlen([["Miért visz a dínó létrát az iskolába?","Mert felső tagozatos akar lenni! 🤣"],["Mit mond a nulla a nyolcasnak?","De szép az öved! 🤣"],["Miért szomorú a matekkönyv?","Mert tele van problémákkal! 🤣"],["Mi a dínó kedvenc tantárgya?","A töri! Abban ő is szerepel! 🦕"]]);
     s.elo(true);s.m("leul");s.ki(()=>s.szol(v[0]),-100);s.var(2500);s.ki(()=>{s.poz("gondol");sfx.hmm()});s.var(1000);s.ki(()=>{s.poz("kuncog");s.szol(v[1]);sfx.nevet()});s.m("vihog");s.vege(2600)},
+  /* megfordul, és eldicsekszik az iskolatáskájával */
+  taska(s){s.elo(true);s.ki(()=>s.szol(veletlen(["Láttad már a táskámat? 🎒","Nézd, mi van a hátamon! 🎒"])));s.var(1300);s.ki(()=>{s.csend();sfx.csiling()},700);s.m("mutatja");s.ki(()=>{s.poz("buszke");s.szol(veletlen(["Ebben hordom a sok tudást! 📚","Van benne könyv, ceruza… meg egy kis nasi 🍪","Tele van! Mégis fér bele még tudás 😄"]))},-250);s.vege(3000)},
   /* örömében felugrik, és szíveket küld */
   szivet(s){s.elo(true);s.ki(()=>s.poz("szeret"));s.m("ugrik");[0,600,1200].forEach(t=>s.ki(()=>{sfx.puszi();const [x,y]=s.vet(0,3,-.8);szikra(x,y,6,["💚","❤️","💛"])},t));s.m("kihajol",{m:.7});s.ki(()=>s.szol(kSzia("Csak úgy jöttem, %. Jó, hogy vagy! 💚","Csak úgy jöttem. Jó, hogy vagy! 💚")),-400);s.vege(3200)},
   /* az üveghez teszi a tenyerét: tényleg bele lehet csapni */
@@ -614,6 +617,7 @@ function beallitasok(){const d=document.createElement("div");d.className="lap";d
    <button class="gomb masodlagos" id="kopogmutat" style="margin-top:8px" onclick="this.closest('.lap').remove();setTimeout(()=>kopogtat(Kopog.kovetkezo()),250)">👀 Mutasd a bekopogást!</button>${A.cimke?`<button class="gomb masodlagos" id="repedmutat" style="margin-top:8px" onclick="this.closest('.lap').remove();setTimeout(()=>kopogtat('repedes'),250)">💥 A ritka poén (csak a teszt oldalon)</button>`:""}
    <label for="dinonev">✏️ A dínó neve</label><div class="sor" style="gap:8px"><input id="dinonev" maxlength="16" value="${esc(DNEV())}" style="width:auto;flex:1;min-width:0" onkeydown="if(event.key==='Enter')dinoNevMent()"><button class="gomb masodlagos" style="padding:9px 14px;width:auto" onclick="dinoNevMent()">Átkeresztelem</button></div>
    <label>🎨 A dínó színe <span class="halvany">(a bundája)</span></label><div class="chipsor">${REXI_SZINEK.map(([v,n,c])=>`<button class="valaszt ${(Be.rexiSzin||"elenk")===v?"be":""}" onclick="rexiSzinValaszt('${v}')"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};vertical-align:-2px;margin-right:6px"></span>${n}</button>`).join("")}</div>
+   <label>🎒 Az iskolatáskája</label><div class="chipsor">${TASKA_SZINEK.map(([v,n,c])=>`<button class="valaszt ${(Be.taska||"piros")===v?"be":""}" onclick="taskaValaszt('${v}')"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c};vertical-align:-2px;margin-right:6px${v==="nincs"?";border:2px dashed #999;box-sizing:border-box":""}"></span>${n}</button>`).join("")}</div>
    <div class="halvany" style="margin-top:4px" id="rexiszint">${rexiSzintSzoveg()}</div>
    <label>🗯️ A dínó hangja <span class="halvany">(néha megszólal)</span></label><div class="chipsor"><button class="valaszt ${!Be.rexiHang?"be":""}" onclick="rexiValaszt('')">Néma</button>${REXI_HANGOK.map(([v,n])=>`<button class="valaszt ${Be.rexiHang===v?"be":""}" onclick="rexiValaszt('${v}')">${n}</button>`).join("")}</div>
    <div class="halvany" style="margin-top:4px" id="reximinta" aria-live="polite">Koppints egyre, és meghallgathatod.</div>
@@ -767,6 +771,7 @@ let _kf=false;
 function rexiSzintSzoveg(){const n=window.__rexiSzint;if(n==null)return "";if(n===3)return `✨ ${esc(DNEV())} ezen az eszközön a legszebb, bundás képével látszik. Ha akadozna, magától egyszerűbbre vált.`;
  return `${n===2?esc(DNEV())+" ezen az eszközön könnyített bundával látszik, hogy ne akadozzon.":esc(DNEV())+" ezen az eszközön sima, bunda nélküli képpel látszik, hogy ne akadozzon."} <button class="link" onclick="rexiSzintUjra()">✨ Próbáljuk újra a szebbet</button>`}
 addEventListener("rexi-szint",()=>{const d=document.getElementById("rexiszint");if(d)d.innerHTML=rexiSzintSzoveg()});
+function taskaValaszt(v){Be.taska=v;rexiSzinBe();mentBe();document.querySelectorAll("button.valaszt").forEach(x=>{const o=x.getAttribute("onclick")||"";if(/taskaValaszt/.test(o))x.classList.toggle("be",o===`taskaValaszt('${v}')`)});csiraA(v==="nincs"?"billeg":"taska",v==="nincs"?1400:2900)}
 function rexiSzinValaszt(v){Be.rexiSzin=v;rexiSzinBe();mentBe();document.querySelectorAll("button.valaszt").forEach(x=>{if(/rexiSzinValaszt/.test(x.getAttribute("onclick")||""))x.classList.toggle("be",x.getAttribute("onclick")===`rexiSzinValaszt('${v}')`)});csiraA('orul',1200)}
 function rexiValaszt(v){Be.rexiHang=v;mentBe();document.querySelectorAll("button.valaszt").forEach(x=>{if(/rexiValaszt/.test(x.getAttribute("onclick")||""))x.classList.toggle("be",x.getAttribute("onclick")===`rexiValaszt('${v}')`)});
   const ki=t=>{const d=document.getElementById("reximinta");if(d)d.textContent=t};

@@ -2981,6 +2981,8 @@ class Kezelo(BaseHTTPRequestHandler):
                     p["beallitasok"]["motor"] = adat["motor"]
                 if adat.get("kabala") in ("dino", "lapi"):
                     p["beallitasok"]["kabala"] = adat["kabala"]
+                if adat.get("taska") in ("piros", "kek", "sarga", "lila", "nincs"):
+                    p["beallitasok"]["taska"] = adat["taska"]
                 if adat.get("rexiSzin") in ("elenk", "smaragd", "oliva", "menta"):
                     p["beallitasok"]["rexiSzin"] = adat["rexiSzin"]
                 for k, ok in (("huHang", HU_HANGOK), ("enHang", EN_HANGOK)):
