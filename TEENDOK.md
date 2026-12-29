@@ -150,6 +150,14 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Az anyagok (vászon, bőr, kötött gyapjú, fonat, bársony, réz) a `maskot/anyagok.js`-ben, a darabok a `maskot/kiegeszito.js`-ben, a táska a `maskot/taska.js`-ben. A kis képek: `web/kieg.webp` (sorrendje = `KIEGESZITOK`).
 - Új tananyagnál a kabala a táskájából húzza elő a könyvét; leckekészítés közben keresgél, kotorászik, töpreng, jegyzetel, ceruzát hegyez.
 
+## Prémium és játékpénzes extrák (2026-12-29, Illés ötlete) – KÉSŐBBRE, még nincs építve
+- **Illés kérése:** a fizetős prémium csomagban legyenek extra kiegészítők „meg egyebek”, **vagy** játékpénzért lehessen venni őket. Ez a jóval bővebb AI-hozzáférés **mellé** jár, ami a prémium fő értéke marad (lásd: Csomagok és keretek).
+- A mostani ruhatár (állomásért és csillagért járó darabok) mindenkinek ingyen megmarad.
+- **Javaslat, Illés még nem döntött róla:** a játékpénzt tanulással lehessen gyűjteni (lecke, küldetés, sorozat), valódi pénzért ne lehessen venni; az extrák csak díszek legyenek, a tanulásban ne adjanak előnyt; mindig látszódjon előre, mi mennyibe kerül (nincs meglepetésdoboz).
+- Ötletek az „egyebekre”: Lexi szobájának berendezése, évszakos ruhatár, különleges jelenetek, bundaszínek, könyvborítók.
+- **Eldöntendő:** a játékpénz neve; mi csak prémium, és mi vehető játékpénzért is; megmaradnak-e a prémium darabok, ha valaki lemondja az előfizetést.
+- Összefügg: Ajándékok a felhasználóknak (az admin kiegészítőt és játékpénzt is adhatna). Feltétele: fizetés beépítése.
+
 ## Stílus-irányelv (2026-12-29, Illés döntése)
 - Célközönség: elsősorban felnőttek, másodsorban diákok; **nem óvodások**. Visszafogott, érett színek, igényes anyagok; kerülni az élénk alapszíneket és a műanyag-játék hatást. A kabala kedves és humoros maradhat.
 
