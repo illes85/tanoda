@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { epitDino, dinoFrissit, rexiSzin, bundaBeallit } from "./dino.js";
-import { Szinpad, asztalEpit, kameraBe, foltBe } from "./szinpad.js";
+import { Szinpad, asztalEpit, kameraBe, foltBe, peremArany, peremTol } from "./szinpad.js";
 
 const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
 const KEPKOCKA_MS = 1000 / 30 - 4;   // 30 kép/mp; a ráhagyás miatt a kijelző időzítésének apró ingadozása nem hagy ki képkockát
@@ -230,13 +230,14 @@ function lapiSzinpad(l, r, st, ugras) {
 /* Közeli jelenet: a kabala eleme színpad (data-szin = asztal | felul | oldal), saját kamerával; a mozdulatokat az elem „mozdulat” sora adja */
 function szinpadKocka(p, ido, dt, tipus) {
   const rect = p.el.getBoundingClientRect(), cw = p.el.clientWidth, ch = p.el.clientHeight, S = SZINTEK[szint]; if (cw < 2 || ch < 2) return;
-  if (!p.szin) p.szin = new Szinpad(tipus, (mi, v) => { const [x, y] = window.KabalaSzin.vetit(cw, ch, ...v), q = p.el.getBoundingClientRect(); window.dispatchEvent(new CustomEvent("kabala-erint", { detail: { mi, x: q.left + x, y: q.top + y } })); });
+  if (!p.szin) p.szin = new Szinpad(tipus, (mi, v) => { const [x, y] = window.KabalaSzin.vetit(cw, ch, ...v), q = p.el.getBoundingClientRect(); window.dispatchEvent(new CustomEvent("kabala-erint", { detail: { mi, x: q.left + x, y: q.top + y + (p.tol || 0) } })); });
   const sor = p.el.mozdulat || []; while (sor.length) { const [nev, o] = sor.shift(); p.szin.mozdul(nev, o || {}, ido); }
   const st = p.szin.lep(ido, dt);
   // a rajzolt kép mérete: legfeljebb kétszeres sűrűség, a megjelenítési szinthez illő képpontszámmal
   const suru = Math.min(2, devicePixelRatio || 1, Math.sqrt((S.meret * S.meret * 1.5) / (cw * ch))), w = Math.round(cw * suru), h = Math.round(ch * suru);
   if (!szinpadon || R.domElement.width !== w || R.domElement.height !== h) { R.setSize(w, h, false); vMagas = h; szinpadon = true; }
-  kameraBe(camera, w, h); asztal.visible = p.el.dataset.szin === "asztal"; foltBe(asztal, st, tipus === "dino" && S.arnyek ? 0.55 : 1);
+  const peremen = p.el.dataset.szin === "asztal", ar = peremen ? peremArany(st) : 0; p.tol = peremen ? peremTol(cw, ch, ar) : 0;
+  kameraBe(camera, w, h, p.tol * h / ch); asztal.visible = p.el.dataset.szin === "asztal"; foltBe(asztal, st, tipus === "dino" && S.arnyek ? 0.55 : 1);
   const f = fenyek.kulcs; f.position.set(-3.5 + st.x, 6, 5); f.target.position.set(st.x, 0, 0);
   const rajz = () => { R.setViewport(0, 0, w, h); R.render(scene, camera); if (p.vaszon.width !== w || p.vaszon.height !== h) { p.vaszon.width = w; p.vaszon.height = h; } p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, 0, w, h); };
   if (tipus === "lapi") return lapiKocka(p, ido, dt, st, rajz);

@@ -103,8 +103,8 @@ const M = {
   sug: { h: 1.9, f(u, c, k, o, g) { const v = Math.max(0, u - 1.1); hajol(v, c, k, { m: 0.95, x: 0.3 }, g); if (v === 0) c.fx = 0; c.fy = kf(u, [[0, 0], [0.2, -0.5], [0.45, -0.5], [0.7, 0.5], [0.95, 0.5], [1.25, 0.12]]); c.nx = kf(u, [[0, 0], [0.12, -1], [0.45, -1], [0.58, 1], [0.95, 1], [1.2, 0]]); c.gug = kf(u, [[0, 0], [0.2, 0.3], [1, 0.3], [1.5, 0.15]]); c.dol += kf(u, [[1.1, 0], [1.6, -0.1]]);
       c.kL = kf(u, [[1, [k.x - g.kez, 1.3, 0.2]], [1.5, [k.x - 0.35, g.all + 0.5, 1.75]]]); c.kLw = kf(u, [[1, 0], [1.3, 1]]); } },
   // odapattan és leül az asztal szélére, a lábát lógázza
-  leul: { h: 1.0, f(u, c, k, o, g) { const l = g.all < 1 ? 0.15 : 0; c.y = kf(u, [[0, k.y], [0.22, 0], [0.45, 0.4, "lassu"], [0.7, -0.27 - l, "gyors"]]); c.z = kf(u, [[0.2, k.z], [0.7, -0.12]]); c.gug = kf(u, [[0, k.gug], [0.2, 0.7], [0.4, -0.15], [0.68, 0], [0.76, 0.5], [1, 0.05]]); for (const n of ["dol", "dont", "hajl", "yaw", "fx", "fy", "fz"]) c[n] = kf(u, [[0, k[n]], [0.4, 0]]); c.kLw = c.kRw = kf(u, [[0, Math.max(k.kLw, k.kRw)], [0.2, 0]]);
-      const be = kf(u, [[0.3, 0], [0.68, 1]]), w = Math.max(0, u - 0.8); c.lL = [0, 0, (-0.8 + Math.sin(w * 4.4) * 0.34) * be]; c.lR = [0, 0, (-0.8 + Math.sin(w * 4.4 + 2.6) * 0.34) * be]; if (u > 1) { c.dol = Math.sin(w * 2.2) * 0.035; c.fz = -Math.sin(w * 2.2) * 0.07; } }, e: () => [[0.72, "huppan"]] },
+  leul: { h: 1.0, f(u, c, k, o, g) { const l = g.all < 1 ? 0.15 : 0; c.y = kf(u, [[0, k.y], [0.22, 0], [0.45, 0.4, "lassu"], [0.7, -0.27 - l, "gyors"]]); c.z = kf(u, [[0.2, k.z], [0.7, -0.95]]); c.gug = kf(u, [[0, k.gug], [0.2, 0.7], [0.4, -0.15], [0.68, 0], [0.76, 0.5], [1, 0.05]]); for (const n of ["dol", "dont", "hajl", "yaw", "fx", "fy", "fz"]) c[n] = kf(u, [[0, k[n]], [0.4, 0]]); c.kLw = c.kRw = kf(u, [[0, Math.max(k.kLw, k.kRw)], [0.2, 0]]);
+      const be = kf(u, [[0.3, 0], [0.68, 1]]), w = Math.max(0, u - 0.8); c.lL = [0, 0, (-1.38 + Math.sin(w * 4.4) * 0.2) * be]; c.lR = [0, 0, (-1.38 + Math.sin(w * 4.4 + 2.6) * 0.2) * be]; if (u > 1) { c.dol = Math.sin(w * 2.2) * 0.035; c.fz = -Math.sin(w * 2.2) * 0.07; } }, e: () => [[0.72, "huppan"]] },
   // örömében felugrik
   ugrik: { h: 0.95, f(u, c, k, o) { const m = o.m || 0.75; c.gug = kf(u, [[0, k.gug], [0.2, 0.9], [0.34, -0.3], [0.62, 0], [0.7, 0.9], [0.95, 0]]); c.y = kf(u, [[0.18, 0], [0.42, m, "lassu"], [0.66, 0, "gyors"]]); for (const n of ["dol", "dont", "hajl", "yaw", "fy", "fz"]) c[n] = kf(u, [[0, k[n]], [0.3, 0]]); c.fx = kf(u, [[0, k.fx], [0.2, 0.15], [0.42, -0.2], [0.7, 0.18], [0.95, 0]]); c.z = kf(u, [[0, k.z], [0.4, Math.min(k.z, -0.5)]]); c.kLw = c.kRw = kf(u, [[0, Math.max(k.kLw, k.kRw)], [0.2, 0]]); const l = kf(u, [[0.2, 0], [0.42, 0.5], [0.64, 0]]); c.lL = [0, 0, l]; c.lR = [0, 0, -l * 0.6]; }, e: () => [[0.68, "dobb"]] },
   // hátat fordít, megrázza a táskáját, a válla fölött visszanéz, aztán visszafordul
@@ -113,7 +113,7 @@ const M = {
   // tenyerét az üvegre teszi (pacsi): kicsit hívogatóan mozgatja
   tenyer: { h: 0.8, f(u, c, k, o, g) { hajol(u, c, k, { m: 0.8, x: -0.35 }, g); const w = u > 0.8 ? Math.sin((u - 0.8) * 5) : 0; c.kR = kf(u, [[0, [k.x + g.kez, 1.2, 0.3]], [0.35, [k.x + 1.25, 2.4, 1]], [0.55, [k.x + 0.9, 2.1, UVEG]]]); c.kR[1] += w * 0.05; c.kR[2] -= Math.max(0, w) * 0.3; c.kRw = kf(u, [[0, k.kRw], [0.2, 1]]); c.fz = kf(u, [[0, k.fz], [0.6, 0.12]]) + w * 0.03; }, e: () => [[0.56, "uveg", "kR"]] },
   // csiklandozzák: ültében összehúzza magát, kapálózik a lábával, ide-oda dől
-  vihog: { h: 1.3, f(u, c, k) { const e = kf(u, [[0, 0], [0.12, 1], [0.9, 1], [1.3, 0]]); c.dol = Math.sin(u * 17) * 0.12 * e; c.fz = -Math.sin(u * 17 - 0.8) * 0.16 * e; c.gug = (0.35 + 0.25 * Math.sin(u * 23)) * e; c.fx = -0.22 * e; const l = Math.sin(u * 4.4) * 0.3 * (1 - e), r = Math.sin(u * 19) * 0.55 * e; c.lL = [0, 0, -0.8 + r + l]; c.lR = [0, 0, -0.8 - r - l]; } },
+  vihog: { h: 1.3, f(u, c, k) { const e = kf(u, [[0, 0], [0.12, 1], [0.9, 1], [1.3, 0]]); c.dol = Math.sin(u * 17) * 0.12 * e; c.fz = -Math.sin(u * 17 - 0.8) * 0.16 * e; c.gug = (0.35 + 0.25 * Math.sin(u * 23)) * e; c.fx = -0.22 * e; const l = Math.sin(u * 4.4) * 0.3 * (1 - e), r = Math.sin(u * 19) * 0.55 * e; c.lL = [0, 0, -1.38 + r * 0.6 + l * 0.6]; c.lR = [0, 0, -1.38 - r * 0.6 - l * 0.6]; } },
   // megzavarták: azonnal eltűnik
   gyors: { h: 0.3, f(u, c, k, o, g) { const fej = Math.abs(k.dol) > 2; c.y = fej ? kf(u, [[0, k.y], [0.28, k.y + 4.6, "gyors"]]) : kf(u, [[0, k.y], [0.28, -g.teteje, "gyors"]]); c.z = fej ? k.z : Math.min(k.z, kf(u, [[0, k.z], [0.12, HZ - 1.2]])); c.kLw = c.kRw = kf(u, [[0, 1], [0.1, 0]]) * Math.max(k.kLw, k.kRw); } },
   // hátraugrik az asztal mögé, és a végén még kiint a mancsával
@@ -155,16 +155,20 @@ export class Szinpad {
 // ----------------------------------------------------------------------------------- a színpad kelléke: láthatatlan asztal (takar és árnyékot fog fel; a képét a weboldal rajzolja)
 export function asztalEpit() {
   const g = new THREE.Group();
-  const takaro = new THREE.Mesh(new THREE.BoxGeometry(80, 12, -HZ), new THREE.MeshBasicMaterial({ colorWrite: false })); takaro.position.set(0, -6.012, HZ / 2); takaro.renderOrder = -10; g.add(takaro);
-  const lap = new THREE.Mesh(new THREE.PlaneGeometry(80, -HZ), new THREE.ShadowMaterial({ opacity: 0.34 })); lap.rotation.x = -Math.PI / 2; lap.position.set(0, -0.004, HZ / 2); lap.receiveShadow = true; g.add(lap);
+// takaró nincs: a képernyő alsó széle maga vágja el, ami a perem alatt van
+  const lap = new THREE.Mesh(new THREE.PlaneGeometry(80, -HZ), new THREE.ShadowMaterial({ opacity: 0.2 })); lap.rotation.x = -Math.PI / 2; lap.position.set(0, -0.004, HZ / 2); lap.receiveShadow = true; g.add(lap);
   // puha folt a talpa alatt: az asztal lapján marad, akármerre dől
-  const cv = document.createElement("canvas"); cv.width = cv.height = 64; const x = cv.getContext("2d"), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(40,20,5,.6)"); gr.addColorStop(1, "rgba(40,20,5,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const cv = document.createElement("canvas"); cv.width = cv.height = 64; const x = cv.getContext("2d"), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(20,40,30,.5)"); gr.addColorStop(1, "rgba(20,40,30,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const folt = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); folt.rotation.x = -Math.PI / 2; g.add(folt); g.userData.folt = folt;
   g.visible = false; return g;
 }
 export function foltBe(asztal, a, erosseg) { const f = asztal.userData.folt, m = Math.max(0, a.y); f.visible = a.z > HZ + 0.2 && a.y > -0.6; f.position.set(a.x, 0.004, Math.min(-0.66, a.z + 0.1)); f.scale.setScalar(Math.max(0.4, 1 - m * 0.35)); f.material.opacity = Math.max(0, 1 - m * 0.9) * erosseg; }
-export function kameraBe(camera, w, h) { camera.fov = FOV; camera.aspect = w / h; camera.position.set(0, KAM_Y, KAM_Z); camera.lookAt(0, NEZ_Y, 0); camera.updateProjectionMatrix(); }
+// A perem a képernyő alsó széle: a képet úgy toljuk lejjebb, hogy leselkedéskor a hátsó, állva az elülső vonal essen oda (arany: 0 = mögötte, 1 = rajta áll)
+const Z_ALL = -0.3;
+export const peremArany = (a) => lagy(Math.max(0, Math.min(1, (a.z - HZ - 0.1) / 0.9))) + Math.max(0, Math.min(0.5, a.z + 0.9)) * 0.7;   // előrehajolva a lábfeje előrébb csúszik
+export const peremTol = (w, h, arany) => h * 0.984 - vetit(w, h, 0, 0, HZ + (Z_ALL - HZ) * arany)[1];
+export function kameraBe(camera, w, h, tol = 0) { if (tol) camera.setViewOffset(w, h, 0, -tol, w, h); else camera.clearViewOffset(); camera.fov = FOV; camera.aspect = w / h; camera.position.set(0, KAM_Y, KAM_Z); camera.lookAt(0, NEZ_Y, 0); camera.updateProjectionMatrix(); }
 export { HZ, UVEG };
 const idoH = (nev, o = {}, fajta = "dino", honnan = {}) => { const m = M[nev], S = {}; return m ? (typeof m.h === "function" ? m.h(o, { ...ALAP(), ...honnan }, TEST[fajta] || TEST.dino, S) : m.h) : 0; };
 // a weboldal ezzel tervezi meg a jelenetet: mozdulatok hossza, világ ↔ képernyő átszámítás
-if (typeof window !== "undefined") window.KabalaSzin = { ido: idoH, vetit, uvegre, HZ, UVEG };
+if (typeof window !== "undefined") window.KabalaSzin = { ido: idoH, vetit, uvegre, tol: (w, h) => peremTol(w, h, peremArany({ z: -0.5 })), HZ, UVEG };
