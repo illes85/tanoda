@@ -1450,7 +1450,7 @@ def _visszajelzes_kornyezet(cid: str, idx) -> dict:
     """A szerver oldali környezet, amit a böngésző nem tud: verzió, példány, a tanfolyam és a lecke adatai (hibakereséshez és finomhangoláshoz)."""
     ki = {"peldany": CIMKE or "eles"}
     try:
-        ki["verzio"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=3).stdout.strip()
+        ki["verzio"] = valtozat()
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -1544,6 +1544,15 @@ def hang_kiserlet_be() -> bool:
 
 
 REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imre~rexi_a")   # a dínókabala választható hangjai (hang~hangulat); a hangminta a felületen hallgatható meg
+REXI_MINTA = "Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt!"   # ugyanaz, mint a web/index.html REXI_SOROK.minta sora
+
+
+def rexi_mintak() -> None:
+    """Induláskor, háttérben elkészíti az öt hangmintát, hogy a beállításokban koppintásra azonnal szóljanak."""
+    for v in REXI_HANGOK:
+        if isinstance(hiba := tts_fajl(REXI_MINTA, "hu", v, hatter=True), str):
+            naplo("tts_hiba", hang="hu", valtozat=v, szoveg="(hangminta)", hiba=hiba[:300])
+            return
 
 
 HANG_ALAP = {"en": "heart", "hu": "anna~vidam"}   # amíg egy hangra kevés az értékelés, ez marad az alap
@@ -1618,6 +1627,12 @@ def hangvaltozat(cid: str, idx: int) -> dict | None:
         with IRAS_ZAR:
             HV_FAJL.write_text(json.dumps(tar, ensure_ascii=False), encoding="utf-8")
         return hv
+
+
+def hangkeszito_kesz() -> bool:
+    """Van-e itt felolvasó (a felhőben, próbánál nincs)."""
+    import hangkeszito
+    return Path(hangkeszito.PIPER).exists()
 
 
 _TTS_SURGOS = 0   # hány, éppen tanulás közben kért hang vár a gyártásra: a háttér-előgyártás addig szünetel
@@ -2337,11 +2352,25 @@ def cel_osszegzes(c: dict) -> dict:
             "het": het_sor(c, b), "folyamat": folyamat_info(c), "perc": c.get("perc", 10), "kovetkezo_cim": (leckek_lista(c)[b["kovetkezo"]]["cim"] if b["kovetkezo"] is not None and ls else "")}
 
 
+_VALTOZAT: str | None = None
+
+
+def valtozat() -> str:
+    """A futó változat jele (induláskor rögzül): a beállítások alján látszik, és ebből veszi észre a nyitva hagyott lap, hogy frissült az app."""
+    global _VALTOZAT
+    if _VALTOZAT is None:
+        try:
+            _VALTOZAT = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=3).stdout.strip()
+        except Exception:  # noqa: BLE001
+            _VALTOZAT = ""
+    return _VALTOZAT
+
+
 def allapot() -> dict:
     p = profil()
     sz = szint_adat(p["xp"])
     mai = p["napi"].get(ma().isoformat(), {"xp": 0, "leckek": 0})
-    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "beallitasok": p["beallitasok"],
+    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "valtozat": valtozat(), "cimke": bool(CIMKE), "beallitasok": p["beallitasok"],
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "ertesitesek": ertesitesek(aktualis()),
@@ -2802,16 +2831,16 @@ class Kezelo(BaseHTTPRequestHandler):
                                  {"allapot": "ismeretlen"}, 200 if j else 404)
             if u.path == "/api/tts":
                 q = parse_qs(u.query)
-                return self.tts(q.get("t", [""])[0], q.get("h", ["en"])[0], q.get("v", [""])[0])
+                return self.tts(q.get("t", [""])[0], q.get("h", ["en"])[0], q.get("v", [""])[0], hatter=q.get("hatter", [""])[0] == "1")
         except Exception as e:  # noqa: BLE001
             return self.kuld({"hiba": str(e)[:300]}, 500)
         self.kuld({"hiba": "nincs ilyen oldal"}, 404)
 
-    def tts(self, szoveg: str, h: str = "en", v: str = "") -> None:
+    def tts(self, szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> None:
         szoveg = szoveg.strip()[:300]
         if not szoveg or (h != "hu" and h not in hangcsomag.NYELVEK):
             return self.kuld({"hiba": "üres"}, 400)
-        f = tts_fajl(szoveg, h, v)
+        f = tts_fajl(szoveg, h, v, hatter=hatter)
         if isinstance(f, str):
             naplo("tts_hiba", hang=h, valtozat=v, szoveg=szoveg[:120], hiba=f[:300])   # így kiderül, melyik mondatot nem tudta felolvasni
             return self.kuld({"hiba": f}, 500)
@@ -2955,6 +2984,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 for k, ok in (("huHang", HU_HANGOK), ("enHang", EN_HANGOK)):
                     if adat.get(k) in ok:
                         p["beallitasok"][k] = adat[k]
+                if isinstance(adat.get("dinoNev"), str) and (nev := " ".join(re.sub(r"[^\w -]|[\d_]", "", adat["dinoNev"]).split())[:16]):
+                    p["beallitasok"]["dinoNev"] = nev   # a tanuló átkeresztelheti a dínót
                 if adat.get("rexiHang") in REXI_HANGOK or adat.get("rexiHang") == "":
                     p["beallitasok"]["rexiHang"] = adat["rexiHang"]
                 for k in ("bHu", "bEn"):
@@ -3530,6 +3561,9 @@ def main() -> None:
     migral()
     threading.Thread(target=emlekezteto_figyelo, daemon=True).start()
     admin_dash.mintavetel_indit(ADAT)
+    valtozat()   # a frissítés utáni állapot rögzítése
+    if hangkeszito_kesz():
+        threading.Thread(target=rexi_mintak, daemon=True).start()
     srv = ThreadingHTTPServer((BIND, PORT), Kezelo)
     print(f"Tanoda fut: http://{BIND}:{PORT} (házi hálózat: {lan_url()})", flush=True)
     srv.serve_forever()
