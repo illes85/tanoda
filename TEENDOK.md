@@ -138,4 +138,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Telefonon alul, nagy képernyőn bal oldalt: **Ma** (a mai lecke egy nagy gombbal, mai cél, küldetések állása), **Tanulás** (saját tanfolyamok, új kérése, kész tanfolyamok), **Játék** (villámkör, küldetések, szint, sorozat, kitűzők), **Lexi** (a szobája: trükkök, név, szín, táska, hang, bekopogás), **Én** (profil, „Ki tanul ezen az eszközön?”, hangok, PIN, csomag, visszajelzés, kilépés).
 - A profil neve és jele utólag is átírható (`/api/profilom`). A telefon „vissza” gombja a Ma fülre visz, onnan lép ki.
 - A közeli kabalajeleneteknél nincs asztal: a képernyő alsó pereme az, amire felmászik (`peremTol` a `maskot/szinpad.js`-ben).
-- **Ötlet a folytatásra:** a tanfolyam leckéi kanyargó úton, térképként, amin Lexi áll az aktuális leckénél; megnyerhető kiegészítők Lexi szobájába (sapka, sál, új táska).
+- **Ötlet a folytatásra:** megnyerhető kiegészítők Lexi szobájába (sapka, sál, új táska), például az ösvény állomásaiért.
+
+## Tanulóösvény (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- A tanfolyam oldalán a leckék kanyargós úton vannak, modulonként színes „állomással”, a végén a célkarikával. A kabala a soron következő leckénél áll, és új lecke után odasétál (`osvenyRajz` a `web/index.html`-ben).
+- Kész lecke 1–3 csillagot kap (100% = 3, 70% felett 2), újrajátszható, a csillag javítható, de nem romlik (`legjobb` a leckénél; az első `eredmeny` külön marad a tervezéshez).
+- Lecke végén a „Tovább az ösvényen” gomb az ösvényre visz akkor is, ha a Ma fülről indult.

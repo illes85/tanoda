@@ -758,7 +758,7 @@ def lecke_sorszamoz(c):
 
 # ---------------------------------------------------------------------------------------------------- előre elkészített tanfolyamok (katalógus)
 KATALOGUS = ADAT / "katalogus"
-LECKE_SAJAT = ("kesz", "kesz_nap", "eredmeny", "folyamat", "nehezseg")   # a tanuló saját haladása: a sablonba nem kerül
+LECKE_SAJAT = ("kesz", "kesz_nap", "eredmeny", "legjobb", "folyamat", "nehezseg")   # a tanuló saját haladása: a sablonba nem kerül
 
 
 def katalogus_ok(kid: str) -> bool:
@@ -2563,6 +2563,10 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
             cid_ = kartya_id(k["elol"])
             c.setdefault("kartyak", {}).setdefault(cid_, {"elol": k["elol"], "hatul": k["hatul"], "doboz": 1, "hibak": 0,
                                                           "kovetkezo": (mai + timedelta(days=1)).isoformat()})
+    # az ösvény csillagai: újrajátszva javítható, de nem romolhat (az első eredmény külön marad a tervezéshez)
+    regi = lk.get("legjobb") or lk.get("eredmeny")
+    if not regi or arany > regi["helyes"] / max(1, regi["osszes"]):
+        lk["legjobb"] = {"helyes": helyes, "osszes": ossz}
     visszatero = sorozat_frissit(p)
     regi_szint = szint_adat(p["xp"])["szint"]
     p["xp"] += xp
@@ -2824,7 +2828,7 @@ class Kezelo(BaseHTTPRequestHandler):
                     kovetkezo_elore(aktualis(), c, b)
                 kut = {k: v for k, v in c.items() if k != "leckek"}
                 kut["hang_info"] = hangcsomag.info(c["terv"]["nyelv"]) if c.get("terv", {}).get("nyelv") not in ("", "en", "hu", None) else None
-                kut["leckek_allapot"] = {k: {"kesz": v.get("kesz", False), "eredmeny": v.get("eredmeny")} for k, v in c.get("leckek", {}).items()}
+                kut["leckek_allapot"] = {k: {"kesz": v.get("kesz", False), "eredmeny": v.get("eredmeny"), "legjobb": v.get("legjobb") or v.get("eredmeny")} for k, v in c.get("leckek", {}).items()}
                 return self.kuld({"cel": kut, "beosztas": b, "osszegzes": cel_osszegzes(c)})
             if m := re.fullmatch(r"/api/munka/([a-f0-9]+)", u.path):
                 j = MUNKAK.get(m.group(1))
