@@ -112,5 +112,11 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Automatikus egyszerűsítés** (`maskot/lapi.src.js`, `SZINTEK`): 3 = teljes bunda, 2 = könnyített bunda, 1 = sima, árnyékkal, 0 = sima, kisebb kép. Kb. 7 mp tartós akadozásra egy szinttel lejjebb, nagyon lassúnál rögtön kettővel; videokártya nélkül 0-ról indul. Az eszköz megjegyzi, 3 nap után újra próbálja a szebbet. Beállítások → Rexi színe alatt látszik, melyik szint megy, és kézzel is újrapróbálható.
 - **Még kell:** kipróbálni valódi telefonon (szép-e, akadozik-e, melegszik-e). Utána: 2. új arc Blenderben (száj, szemhéj, szemöldök), előbb képeken; 3. kis iskolatáska.
 
+- **Új arc (2026-12-29):** három próba-arc kész (szelíd, huncut, babás), Illés képekről választ; a forrás a `maskot/proba_arc/` (three.js-ben, Blender nélkül: a száj, pír, szemöldök a fej felületére simul). A választás után: beépítés a `dino.js`-be, a szemöldök látsszon a szemüveg fölött, mind a négy szín és minden póz ellenőrzése, a gyengébb eszközök szintjein is; a próbamappa utána törölhető.
+
+## A dínó neve: Lexi (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- A dínó alapneve Lexi, a beállításokban átkeresztelhető (`dinoNev`, tanulónként mentve). A kódban a belső nevek (`rexi…`) maradtak.
+- Beállítások: a Bekopogás legfelül, külön „Mutasd a bekopogást!” gombbal; a hangminták induláskor előre elkészülnek, és a gomb alatt látszik, hogy készül vagy szól; a lap alján látszik, melyik oldal és melyik változat fut. Ha frissült az app, a nyitva hagyott lap a főoldalon magától újratölt.
+
 ## Emlékeztető Illésnek: PIN (2026-12-27, ő kérte)
 - Illés állítson be PIN-t a saját profiljára (Beállítások → 🔓 PIN beállítása). Szólni neki a következő válaszok végén, amíg meg nem erősíti, és MINDENKÉPP a profilvédelem `main`-re küldése előtt.
