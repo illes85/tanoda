@@ -110,13 +110,14 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## Szebb kabala (2026-12-27, Illés kérése) – 1. lépés KÉSZ a teszt ágon
 - Illés a 2-es változatot választotta (rövid, bársonyos bunda, szebb szem, lágyabb fény). Egyelőre csak ingyenes megoldások; fizetős út csak akkor, ha ez kevés. Képes javaslatok: https://claude.ai/artifact/V26izZRCGTBXKzHZEwBpLk
 - **Automatikus egyszerűsítés** (`maskot/lapi.src.js`, `SZINTEK`): 3 = teljes bunda, 2 = könnyített bunda, 1 = sima, árnyékkal, 0 = sima, kisebb kép. Kb. 7 mp tartós akadozásra egy szinttel lejjebb, nagyon lassúnál rögtön kettővel; videokártya nélkül 0-ról indul. Az eszköz megjegyzi, 3 nap után újra próbálja a szebbet. Beállítások → Rexi színe alatt látszik, melyik szint megy, és kézzel is újrapróbálható.
-- **Még kell:** kipróbálni valódi telefonon (szép-e, akadozik-e, melegszik-e). Utána: 2. új arc Blenderben (száj, szemhéj, szemöldök), előbb képeken; 3. kis iskolatáska.
+- **Még kell:** kipróbálni valódi telefonon (szép-e, akadozik-e, melegszik-e). Utána: kis iskolatáska.
 
-- **Új arc (2026-12-29):** három próba-arc kész (szelíd, huncut, babás), Illés képekről választ; a forrás a `maskot/proba_arc/` (three.js-ben, Blender nélkül: a száj, pír, szemöldök a fej felületére simul). A választás után: beépítés a `dino.js`-be, a szemöldök látsszon a szemüveg fölött, mind a négy szín és minden póz ellenőrzése, a gyengébb eszközök szintjein is; a próbamappa utána törölhető.
+- **Új arc (2026-12-29) – KÉSZ a teszt ágon:** Illés a „huncut” arcot választotta (féloldalas mosoly, kis kilógó fog, feljebb húzott szemöldök, valódi szemhéj). Forrás: `maskot/arc.js` (az arc méretei az `A` állandóban), a `dino.js` hívja a fej modelljének betöltése után. Képek: https://claude.ai/artifact/GLJvvaDEzxYKikkX9HaZou . Következő: kis iskolatáska.
 
 ## A dínó neve: Lexi (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
 - A dínó alapneve Lexi, a beállításokban átkeresztelhető (`dinoNev`, tanulónként mentve). A kódban a belső nevek (`rexi…`) maradtak.
 - Beállítások: a Bekopogás legfelül, külön „Mutasd a bekopogást!” gombbal; a hangminták induláskor előre elkészülnek, és a gomb alatt látszik, hogy készül vagy szól; a lap alján látszik, melyik oldal és melyik változat fut. Ha frissült az app, a nyitva hagyott lap a főoldalon magától újratölt.
 
 ## Emlékeztető Illésnek: PIN (2026-12-27, ő kérte)
+- **2026-12-29: Illés szerint „elvileg” kész a PIN.** Rendszeresen már nem kell emlékeztetni. Az éles és a teszt PIN-je külön van; a profilvédelem élesítése előtt egyszer ellenőrizni, hogy az éles profilján is van.
 - Illés állítson be PIN-t a saját profiljára (Beállítások → 🔓 PIN beállítása). Szólni neki a következő válaszok végén, amíg meg nem erősíti, és MINDENKÉPP a profilvédelem `main`-re küldése előtt.
