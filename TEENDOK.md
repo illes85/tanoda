@@ -133,3 +133,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Hajtókás hátizsák zsebbel, csatokkal, kulaccsal, vonalzóval, a Kuko levelével; a pánt végigfut a mellkasán. Forrás: `maskot/taska.js` (a modellbe sütött régi, dobozforma táskát kivágja).
 - Beállítások → 🎒 Az iskolatáskája: piros, kék, sárga, lila, vagy nincs rajta. Köszönéskor és közelről néha megfordul, és megmutatja.
 - Lapin nincs táska.
+
+## Új fő menü, öt füllel (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- Telefonon alul, nagy képernyőn bal oldalt: **Ma** (a mai lecke egy nagy gombbal, mai cél, küldetések állása), **Tanulás** (saját tanfolyamok, új kérése, kész tanfolyamok), **Játék** (villámkör, küldetések, szint, sorozat, kitűzők), **Lexi** (a szobája: trükkök, név, szín, táska, hang, bekopogás), **Én** (profil, „Ki tanul ezen az eszközön?”, hangok, PIN, csomag, visszajelzés, kilépés).
+- A profil neve és jele utólag is átírható (`/api/profilom`). A telefon „vissza” gombja a Ma fülre visz, onnan lép ki.
+- A közeli kabalajeleneteknél nincs asztal: a képernyő alsó pereme az, amire felmászik (`peremTol` a `maskot/szinpad.js`-ben).
+- **Ötlet a folytatásra:** a tanfolyam leckéi kanyargó úton, térképként, amin Lexi áll az aktuális leckénél; megnyerhető kiegészítők Lexi szobájába (sapka, sál, új táska).

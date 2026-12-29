@@ -2972,6 +2972,15 @@ class Kezelo(BaseHTTPRequestHandler):
                     meta.pop("so", None)
                 meta_ment(aktualis(), meta)
                 return self.kuld({"ok": True})
+            if u.path == "/api/profilom":   # a saját profil neve és jele
+                meta, nev = felh_meta(aktualis()), " ".join(str(adat.get("nev", "")).split())[:24]
+                if len(nev) < 2:
+                    return self.kuld({"hiba": "Írj be legalább 2 betűs nevet."}, 400)
+                meta["nev"] = nev
+                if adat.get("emoji") in EMOJIK:
+                    meta["emoji"] = adat["emoji"]
+                meta_ment(aktualis(), meta)
+                return self.kuld({"ok": True})
             if u.path == "/api/beallitas":
                 p = profil()
                 for k, t in (("sfx", bool), ("auto", bool), ("nemit", bool), ("kopog", bool)):

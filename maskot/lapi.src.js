@@ -243,7 +243,7 @@ function szinpadKocka(p, ido, dt, tipus) {
   if (tipus === "lapi") return lapiKocka(p, ido, dt, st, rajz);
   dinoFrissit(dino, p, ido, dt, { x: 0, y: 0, aktiv: false }, rect, st); rajz();
 }
-function szinpadVege() { if (!szinpadon) return; szinpadon = false; vMagas = MERET; R.setSize(MERET, MERET, false); camera.fov = 27; camera.aspect = 1; camera.updateProjectionMatrix(); asztal.visible = false; fenyek.kulcs.position.set(-3.5, 6, 5); fenyek.kulcs.target.position.set(0, 0, 0); }
+function szinpadVege() { if (!szinpadon) return; szinpadon = false; vMagas = MERET; R.setSize(MERET, MERET, false); camera.clearViewOffset(); camera.fov = 27; camera.aspect = 1; camera.updateProjectionMatrix(); asztal.visible = false; fenyek.kulcs.position.set(-3.5, 6, 5); fenyek.kulcs.target.position.set(0, 0, 0); }
 
 // a kabala fajtája az oldal beállításából jön: <html data-kabala="dino|lapi"> (alap: dínó)
 const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.45, 9.9], [0, 2.05, 0]] };
