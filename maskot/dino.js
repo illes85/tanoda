@@ -37,6 +37,7 @@ P.razza = ujP("szomoru", { mosoly: 0.3, ssz: 0.2, ny: 0, farok: 0.4 });
 P.bator = ujP("idle", { hR: [0.95, 1.25, 0.75], hL: [-0.5, 0.0, 0.84], sy: -0.04, ssz: -0.2, mosoly: 1, nyit: 0.2, fRx: -0.08, farok: 2 });
 P.nyujtozik = ujP("idle", { hL: [-1.0, 1.55, 0.2], hR: [1.0, 1.55, 0.2], szem: 0.35, mosoly: 0.4, nyit: 1, fRx: -0.35, tRx: -0.12, farok: 0.8 });
 P.szalutal = ujP("idle", { hR: [0.62, 1.45, 0.75], mosoly: 1, sy: -0.03, ssz: -0.15, fRx: -0.06, farok: 1.4 });
+P.ijed = ujP("idle", { hL: [-0.62, 1.0, 0.85], hR: [0.62, 1.0, 0.85], szem: 1.34, sy: 0.16, ssz: 0.16, mosoly: -0.5, nyit: 1, fRx: -0.06, farok: 0.3 });
 P.csodalkozik = ujP("idle", { hL: [-0.85, 0.75, 0.75], hR: [0.85, 0.75, 0.75], szem: 1.28, sy: 0.12, ssz: -0.05, mosoly: 0, nyit: 1, fRx: -0.1, farok: 1.8 });
 // Újabb mozgáscsomagok: érzelmek és helyzetek (az idő-függő mozgást a dinoFrissit adja hozzá)
 P.buszke = ujP("idle", { hL: [-0.95, 0.12, 0.5], hR: [0.95, 0.12, 0.5], szem: 0.88, sy: -0.02, ssz: -0.1, mosoly: 1, fRx: -0.16, tRx: -0.1, farok: 1.8 });
@@ -301,6 +302,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   else if (a === "bator") { const e = Math.max(0, Math.sin(t * 7)) * Math.max(0, 1 - t / 1.4); cel.hR[1] += e * 0.28; nyom = 0.25 * e; ugras = 0.05 * e; }
   else if (a === "nyujtozik") { const e = Math.min(1, t / 0.8); cel.nyit = 0.2 + 0.8 * Math.sin(Math.min(1, t / 1.6) * Math.PI); cel.fRx = -0.05 - 0.3 * e; cel.szem = 0.9 - 0.55 * Math.sin(Math.min(1, t / 1.6) * Math.PI); }
   else if (a === "szalutal") { cel.hR[0] += Math.sin(t * 9) * 0.04 * Math.max(0, 1 - t / 0.5); }
+  else if (a === "ijed") { roll = Math.sin(ossz * 46) * 0.018 * Math.max(0.25, 1 - t / 1.6); cel.szem = 1.34 + Math.sin(ossz * 20) * 0.02; }   // reszket
   else if (a === "csodalkozik") { nyom = -0.12 * Math.max(0, 1 - t / 0.35); ugras = 0.05 * Math.max(0, 1 - t / 0.25); cel.szem = 1.28 + Math.sin(ossz * 14) * 0.03; }   // a szeme végigfut a soron
   // --- új mozgáscsomagok: időfüggő mozgás (ringás, tánc, grimasz, érzelmek) és a tétlen állapot apró, véletlenszerű mozdulatai
   let labEmel = 0, kacs = 0, kereszt = 0, szivek = 0, hegy = 0, szemFel = 0;

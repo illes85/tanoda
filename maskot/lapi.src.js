@@ -150,7 +150,7 @@ function ujPeldany(el) {
   return p;
 }
 
-const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
+const LAPI_ALIAS = { ijed: "szomoru", olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
 function lapiKocka(p, ido, dt, st, rajz) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }

@@ -127,3 +127,4 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - A hang, a rezgés és a kis hullám a mozdulat pontos pillanatában szól (`kabala-erint` esemény). A kopogás új, éles hangú, telefonon is hallható.
 - Lecke közben oldalról hajol be. Bármilyen koppintásra fél másodpercen belül eltűnik. Lapi is tudja.
 - **Még kell:** kipróbálni valódi telefonon (simán mozog-e, hallatszik-e a kopogás).
+- **Ritka poén (Illés ötlete, 2026-12-29) – KÉSZ a teszt ágon:** kopogás közben „bereped” az üveg, megijed, letagadja, majd ragasztószalaggal foltozza; a végén kiderül, hogy vicc volt. Legalább 6 nap telik el két ilyen között, lecke közben soha. A teszt oldalon a Beállításokban külön gombbal kipróbálható (`RITKA.repedes`).
