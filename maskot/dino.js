@@ -1,6 +1,7 @@
 // Rexi, a Tanoda 3D dínó-kabalája: szemüveges, könyves kis dínó, akinek a tanulás a mindene. (Bársonyos, mentazöld bunda, nagy szemek; a test formái a Blender-modellből jönnek: /rexi.glb, ha nem töltődik be, marad az egyszerű forma.)
 // A lapi.src.js hívja: epitDino() építi a modellt, dinoFrissit() állítja be az aktuális pózt (állapot: data-a).
 import { regiTaskaKi, taskaEpit, taskaFrissit } from "./taska.js";
+import { kiegEpit, kiegFrissit, FEDO } from "./kiegeszito.js";
 import { UVEG } from "./szinpad.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -39,6 +40,12 @@ P.bator = ujP("idle", { hR: [0.95, 1.25, 0.75], hL: [-0.5, 0.0, 0.84], sy: -0.04
 P.nyujtozik = ujP("idle", { hL: [-1.0, 1.55, 0.2], hR: [1.0, 1.55, 0.2], szem: 0.35, mosoly: 0.4, nyit: 1, fRx: -0.35, tRx: -0.12, farok: 0.8 });
 P.szalutal = ujP("idle", { hR: [0.62, 1.45, 0.75], mosoly: 1, sy: -0.03, ssz: -0.15, fRx: -0.06, farok: 1.4 });
 P.taska = ujP("orul", { hL: [-1.0, 0.45, 0.35], hR: [1.0, 0.45, 0.35], szem: 1.02, nyit: 0.35, farok: 2.4 });   // megfordul, és megmutatja a táskáját
+P.kotor = P.kotorasz = P.elohuz = P.gyorskotor = ujP("idle", { szem: 1.05, sy: 0.05, mosoly: 1, nyit: 0.15, farok: 2.6 });   // maga elé veszi a táskáját, kotorászik, és előhúzza az új könyvet
+const KOTOR = { kotor: (t) => t, kotorasz: (t) => Math.min(t, 1.3), elohuz: (t) => t + 2.7, gyorskotor: (t) => (t < 1.5 ? t : t + 1.2) };
+// várakozás közben: keresgél, jegyzetel, a ceruzáját rágcsálva töpreng
+P.keresgel = ujP("idle", { hR: [0.72, 1.32, 0.95], szem: 1.08, sy: 0.08, mosoly: 0.5, nyit: 0.12, farok: 1.6 });
+P.jegyzetel = ujP("idle", { hL: [-0.56, 0.0, 0.95], hR: [0.3, 0.2, 1.24], bk: [0, 0.0, 1.0], bkR: [-1.0, 0, 0], mosoly: 0.8, farok: 1.4 });
+P.ragcsal = ujP("gondol", { hR: [0.72, 0.72, 1.12], szem: 1.02, sy: 0.08, ssz: 0.18, mosoly: 0.15, farok: 0.8 });
 P.ijed = ujP("idle", { hL: [-0.62, 1.0, 0.85], hR: [0.62, 1.0, 0.85], szem: 1.34, sy: 0.16, ssz: 0.16, mosoly: -0.5, nyit: 1, fRx: -0.06, farok: 0.3 });
 P.csodalkozik = ujP("idle", { hL: [-0.85, 0.75, 0.75], hR: [0.85, 0.75, 0.75], szem: 1.28, sy: 0.12, ssz: -0.05, mosoly: 0, nyit: 1, fRx: -0.1, farok: 1.8 });
 // Újabb mozgáscsomagok: érzelmek és helyzetek (az idő-függő mozgást a dinoFrissit adja hozzá)
@@ -182,11 +189,22 @@ export function epitDino(anyag) {
   for (let i = 0; i < 7; i++) { const w = (i / 6) * Math.PI - Math.PI, r = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.1, 2, 6), new THREE.MeshBasicMaterial({ color: "#ffe066" })); r.position.set(Math.cos(w) * 0.42, -Math.sin(w) * 0.42 + 0.02, 0); r.rotation.z = w + Math.PI / 2; villany.add(r); }
   villany.visible = false;
   const ceruza = new THREE.Group(); ceruza.position.set(1.0, 0.62, 0.0); ceruza.rotation.set(0.1, 0, -0.55); fej.add(ceruza); D.ceruza = ceruza;
-  const cTest = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.56, 6), anyag("#ffcf33", { roughness: 0.4 })); ceruza.add(cTest);
+  const cTest = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.56, 6), anyag("#c9973f", { roughness: 0.45 })); ceruza.add(cTest);
   const cHegy = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), anyag("#f0c79a", { roughness: 0.6 })); cHegy.position.y = -0.35; cHegy.rotation.x = Math.PI; ceruza.add(cHegy);
   const cPont = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), tinta); cPont.position.y = -0.44; cPont.rotation.x = Math.PI; ceruza.add(cPont);
-  const radir = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.1, 8), anyag("#ff8fa8", { roughness: 0.6 })); radir.position.y = 0.33; ceruza.add(radir);
-  const szalag = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.34, 0.01, 2, 0.004), anyag("#e5383b", { roughness: 0.6 })); szalag.position.set(0.02, -0.42, 0.05); D.konyv.add(szalag); D.szalag = szalag;
+  const radir = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.1, 8), anyag("#c98a86", { roughness: 0.7 })); radir.position.y = 0.33; ceruza.add(radir);
+  const szalag = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.34, 0.01, 2, 0.004), anyag("#e5383b", { roughness: 0.6 })); szalag.position.set(0.02, -0.42, 0.05); D.konyv.add(szalag); D.szalag = szalag; szalag.material.color.set("#9c4a3f");
+
+  // vászonkötésű könyv, aranyozott kerettel és a Kuko levelével; a színe a tanfolyamé, tompítva
+  D.konyvFest = (sz) => { const c = new THREE.Color(sz), h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(0.42, h.s * 0.5), 0.09 + Math.min(0.06, h.l * 0.1)); x.fillStyle = "#" + c.getHexString(); x.fillRect(0, 0, 128, 160);
+    for (let i = 0; i < 160; i += 2) { x.fillStyle = i % 4 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.10)"; x.fillRect(0, i, 128, 1); } for (let i = 0; i < 128; i += 2) { x.fillStyle = i % 4 ? "rgba(255,255,255,.04)" : "rgba(0,0,0,.08)"; x.fillRect(i, 0, 1, 160); }
+    x.strokeStyle = x.fillStyle = "#d9b46a"; x.lineWidth = 2.5; x.strokeRect(10, 10, 108, 140); x.lineWidth = 1; x.strokeRect(15, 15, 98, 130); x.beginPath(); x.moveTo(46, 100); x.bezierCurveTo(36, 72, 56, 54, 86, 56); x.bezierCurveTo(90, 86, 74, 106, 46, 100); x.fill(); x.strokeStyle = "#" + c.getHexString(); x.lineWidth = 2; x.beginPath(); x.moveTo(42, 106); x.quadraticCurveTo(60, 86, 76, 68); x.stroke(); lapTex.needsUpdate = true; };
+  // kotorászáskor kirepülő holmik: alma, gyűrt papír, radír
+  D.kacat = [new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), anyag("#e8323f", { roughness: 0.3 })), new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), anyag("#ffffff", { roughness: 0.9, clearcoat: 0, flatShading: true })), new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.16, 0.14, 3, 0.04), anyag("#c98a86", { roughness: 0.7 }))];
+  const szar_ = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), anyag("#6b4423")); szar_.position.y = 0.18; D.kacat[0].add(szar_); D.kacat.forEach((m) => { m.visible = false; g.add(m); });
+
+  // megnyert kiegészítők helye
+  const nyakH = new THREE.Group(); nyakH.position.set(0, 0.42, 0.06); nyakH.rotation.x = 0.1; torzs.add(nyakH); D.kieg = kiegEpit(fej, nyakH, anyag, [0.88, 0.9, 2]);
 
   // puha árnyék
   const cv = document.createElement("canvas"); cv.width = cv.height = 128;
@@ -282,6 +300,7 @@ function mancsBeallit(k, w, z, uveg, okol, tar) {
 
 // p: a példány (p.el.dataset.a az állapot, p.dp a simított póz), ido/dt: ms / s, mutato: {x,y,aktiv}, rect: az elem helye
 export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közeli jelenet (szinpad.js) állapota, különben üres
+  let kot = null, ir = 0, rag = 0, labEmel = 0;
   const el = p.el, a = P[el.dataset.a] ? el.dataset.a : "idle";
   if (!p.dp) { p.dp = JSON.parse(JSON.stringify(P.idle)); p.dState = ""; p.dN = ""; p.dT0 = ido; p.dPis = 2; p.dPisT = -1; p.dNez = { x: 0, y: 0 }; }
   if (a !== p.dState || el.dataset.n !== p.dN) { p.dState = a; p.dN = el.dataset.n; p.dT0 = ido; }
@@ -306,10 +325,21 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   else if (a === "nyujtozik") { const e = Math.min(1, t / 0.8); cel.nyit = 0.2 + 0.8 * Math.sin(Math.min(1, t / 1.6) * Math.PI); cel.fRx = -0.05 - 0.3 * e; cel.szem = 0.9 - 0.55 * Math.sin(Math.min(1, t / 1.6) * Math.PI); }
   else if (a === "szalutal") { cel.hR[0] += Math.sin(t * 9) * 0.04 * Math.max(0, 1 - t / 0.5); }
   else if (a === "taska") { const be = Math.min(1, t / 0.55), ki = Math.max(0, Math.min(1, (t - 2.1) / 0.6)), e = be * be * (3 - 2 * be) - ki * ki * (3 - 2 * ki); gyaw = e * 2.45; if (!st) { roll = Math.sin(t * 9) * 0.07 * e; ugras = Math.abs(Math.sin(t * 9)) * 0.05 * e; } cel.fRz = 0; }
+  else if (KOTOR[a]) {   // t2: hol tart a jelenetben; várakozáskor a kotorászás addig tart, amíg kell
+    const s3 = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, t2 = KOTOR[a](t);
+    kot = { elol: s3((t2 - 0.3) / 0.8) - s3((t2 - 4.3) / 0.75), as: s3((t2 - 1.0) / 0.25) - s3((t2 - 2.75) / 0.25), ki: s3((t2 - 2.8) / 0.55), t: t2, ossz };
+    const x = Math.sin(ossz * 13), fent = kot.ki * (1 - s3((t2 - 4.2) / 0.5)); roll = x * 0.045 * kot.as; ugras = t2 > 3.0 && t2 < 3.7 ? Math.sin((t2 - 3.0) / 0.7 * Math.PI) * 0.22 : 0;
+    if (t2 < 1.0) { cel.hL = [-1.0, 0.25, 0.35]; cel.hR = [0.75, 0.2, 0.8]; }
+    if (kot.as > 0.02) { cel.hL = [-0.32, 0.12 + x * 0.2, 1.25]; cel.hR = [0.32, 0.12 - x * 0.2, 1.25]; cel.fRx = 0.24; cel.ny = -0.8; cel.fRz = Math.sin(ossz * 3) * 0.1; cel.nyit = 0; cel.szem = 0.8; p.nezCel = { x: 0, y: -0.3 }; }
+    if (fent > 0.02) { cel.hR = [1.12, 0.95, 0.75]; cel.hL = [-0.75, 0.1, 0.9]; cel.nyit = 0.9; cel.szem = 1.1; cel.sy = 0.12; cel.fRz = -0.08; cel.fRx = -0.05; cel.nx = 0.5; cel.ny = 0.3; p.nezCel = { x: 0.5, y: 0.2 }; }
+  }
+  else if (a === "keresgel") { const f = Math.sin(t * 1.7); fy = f * 0.45; cel.nx = f * 0.8; cel.fRz = -f * 0.1; roll = f * 0.05; labEmel = Math.sin(t * 6.8) * 0.05; cel.fRx = 0.02 + Math.sin(t * 1.1) * 0.12; }
+  else if (a === "jegyzetel") { const fel = (t % 3.4) > 2.5; ir = 1; cel.hR = [0.3 + Math.sin(ossz * 11) * 0.05 + ((t * 0.5) % 1 - 0.5) * 0.2, 0.2 + Math.sin(ossz * 15) * 0.025, 1.24]; cel.fRx = fel ? -0.05 : 0.2; cel.ny = fel ? 0.6 : -0.8; cel.nx = fel ? 0.5 : 0; cel.szem = fel ? 1.08 : 0.85; cel.fRz = fel ? -0.12 : 0.05; if (fel) p.nezCel = { x: 0.4, y: 0.5 }; else p.nezCel = { x: 0, y: -0.2 }; }
+  else if (a === "ragcsal") { rag = 1; cel.nyit = 0.1 + 0.12 * Math.abs(Math.sin(ossz * 8)); cel.nx = Math.sin(t * 0.9) * 0.8; cel.fRz = Math.sin(t * 0.9) * 0.13; p.nezCel = { x: Math.sin(t * 0.9) * 0.4, y: 0.5 }; }
   else if (a === "ijed") { roll = Math.sin(ossz * 46) * 0.018 * Math.max(0.25, 1 - t / 1.6); cel.szem = 1.34 + Math.sin(ossz * 20) * 0.02; }   // reszket
   else if (a === "csodalkozik") { nyom = -0.12 * Math.max(0, 1 - t / 0.35); ugras = 0.05 * Math.max(0, 1 - t / 0.25); cel.szem = 1.28 + Math.sin(ossz * 14) * 0.03; }   // a szeme végigfut a soron
   // --- új mozgáscsomagok: időfüggő mozgás (ringás, tánc, grimasz, érzelmek) és a tétlen állapot apró, véletlenszerű mozdulatai
-  let labEmel = 0, kacs = 0, kereszt = 0, szivek = 0, hegy = 0, szemFel = 0;
+  let kacs = 0, kereszt = 0, szivek = 0, hegy = 0, szemFel = 0;
   const hegyezMozg = (u, f) => { hegy = f; cel.hL = [-0.28, 0.5, 1.0]; cel.hR = [0.3, 0.5 + Math.sin(u * 13) * 0.12, 1.0]; cel.fRx = 0.3 * f; cel.szem = 0.62; cel.mosoly = 0.3; cel.nyit = 0; roll += Math.sin(u * 13) * 0.012; fy += Math.sin(u * 1.4) * 0.3; };
   if (a !== "idle") p.mikro = null;
   if (a === "idle") {
@@ -390,7 +420,8 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
     for (const [h, k, w] of [[hL, st.kL, st.kLw], [hR, st.kR, st.kRw]]) if (w > 0.01) h.lerp(D.torzs.worldToLocal(V(...k)), Math.min(1, w));
   }
   karBeallit(D.kar[0], VALL_L, hL, st ? 6 : 1.12, st ? st.kLw : 0); karBeallit(D.kar[1], VALL_R, hR, st ? 6 : 1.12, st ? st.kRw : 0);
-  if (D.taska) taskaFrissit(D.taska, dt, st ? st.y + ugras : ugras, roll);
+  if (D.taska) taskaFrissit(D.taska, dt, st ? st.y + ugras : ugras, roll, (p.kotE = kot ? kot.elol : Math.max(0, (p.kotE || 0) - dt / 0.6)), kot ? Math.sin(ossz * 26) * kot.as : 0);
+  kiegFrissit(D.kieg, dt, st ? st.y + ugras : ugras, ossz); const nagyFej = FEDO.includes(D.kieg.fNev);
   D.kar.forEach((k, i) => { if (st) { k.g.updateWorldMatrix(true, false); mancsBeallit(k, i ? st.kRw : st.kLw, (i ? st.kR : st.kL)[2], UVEG, i && st.okol, i && st.tar); } else { k.mancs.quaternion.identity(); k.mancs.scale.setScalar(1); k.mancs.userData.parna.visible = false; } });
   D.konyv.visible = !st || a === "olvas";
   D.konyv.position.set(Q.bk[0], Q.bk[1] + konyvDobas * 0.32, Q.bk[2] + 0.2);
@@ -403,19 +434,32 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   });
   D.farok.rotation.y = Math.sin(ossz * (2.5 + Q.farok * 2.2)) * 0.16 * Q.farok; D.farok.rotation.z = Math.sin(ossz * 1.7) * 0.03; D.farok.rotation.x = 0;
   if (st) { D.farok.rotation.y += st.farokY; D.farok.rotation.x = st.farokX; }
-  D.pottyok.forEach((m, i) => { m.visible = a === "gondol"; if (m.visible) m.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
+  D.pottyok.forEach((m, i) => { m.visible = a === "gondol" || a === "ragcsal"; if (m.visible) m.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
   D.konnyek.visible = a === "szomoru"; if (D.konnyek.visible) { const f = (t * 0.9) % 1; D.konnyek.position.set(-0.6, -0.12 - f * 0.4, D.fejZ ? D.fejZ(-0.6, -0.12 - f * 0.4) + 0.06 : 0.78); D.konnyek.scale.setScalar(0.8 * (1 - f * 0.4)); }
   // kellékek: sapka ünnepléskor, villanykörte gondolkodáskor, ceruza mindig (olvasáskor kicsit „ír”), könyvjelző lenge
   const unnep = ["orul", "tancol", "forog", "tapsol", "integet", "edz", "bator", "szalutal", "fut"].includes(a) ? 1 : 0, otlet = ["gondol", "figyel", "csodalkozik"].includes(a) ? 1 : 0;
-  p.dKalap = sima(p.dKalap || 0, unnep, k * 0.7); p.dVil = sima(p.dVil || 0, otlet, k * 0.9);
+  p.dKalap = sima(p.dKalap || 0, D.kieg.fNev ? 0 : unnep, k * 0.7); D.villany.position.set(nagyFej ? -1.12 : 0.05, nagyFej ? 1.15 : 1.4, 0.3); p.dVil = sima(p.dVil || 0, otlet, k * 0.9);
   D.kalap.visible = p.dKalap > 0.03; D.kalap.scale.setScalar(Math.max(0.01, p.dKalap)); D.kalap.position.y = 0.98 + (1 - p.dKalap) * 0.6; D.kalap.rotation.z = Math.sin(ossz * 6) * 0.05 * unnep;
   D.villany.visible = p.dVil > 0.03; D.villany.scale.setScalar(Math.max(0.01, p.dVil) * (1 + 0.06 * Math.sin(ossz * 6))); D.villanyUveg.material.emissiveIntensity = 0.7 + 0.5 * Math.sin(ossz * 5) * otlet;
   p.dHegy = sima(p.dHegy || 0, hegy, k * 1.2);
   D.ceruza.position.set(1.0 - 0.55 * p.dHegy, 0.62 - 1.0 * p.dHegy, 0.95 * p.dHegy);
   D.ceruza.rotation.set(0.1 * (1 - p.dHegy), 0, -0.55 + Math.sin(ossz * (a === "olvas" ? 9 : 1.3)) * (a === "olvas" ? 0.07 : 0.03) + p.dHegy * (-0.9 + Math.sin(ossz * 13) * 0.08));
-  p.dSzf = sima(p.dSzf || 0, szemFel, k * 0.8); D.szemuveg.position.set(0, p.dSzf * 0.5, -p.dSzf * 0.24); D.szemuveg.rotation.x = -p.dSzf * 0.5;
+  p.dSzf = sima(p.dSzf || 0, szemFel * (nagyFej ? 0.3 : 1), k * 0.8); D.szemuveg.position.set(0, p.dSzf * 0.5, -p.dSzf * 0.24); D.szemuveg.rotation.x = -p.dSzf * 0.5;
   D.szalag.rotation.z = Math.sin(ossz * 2.1) * 0.08; D.szalag.scale.y = 1 + 0.08 * Math.sin(ossz * 3);
   D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45; D.arnyek.position.y = 0.01; D.arnyek.visible = true;
+  // új könyv a táskából
+  const ks = document.documentElement.dataset.konyv || "#3a5bd9"; if (ks !== D.konyvSz && !(kot && kot.t < 0.6)) { D.konyvSz = ks; D.konyvFest(ks); }
+  D.konyv.scale.setScalar(1);
+  if (kot) {
+    const ki = kot.ki, le = Math.max(0, Math.min(1, (kot.t - 4.2) / 0.6));
+    if (kot.t < 2.8 || a === "kotorasz") D.konyv.scale.setScalar(Math.max(0.001, 1 - kot.t / 0.3));
+    else if (a !== "kotorasz") { const u = 1 - (1 - le) * (1 - le); D.konyv.position.lerpVectors(V(ki * 0.12, -0.3 + ki * 1.16, 1.25), D.konyv.position, u).add(V(ki * 1.12 * (1 - u), 0, -0.15 * ki * (1 - u))); D.konyv.rotation.y += (1 - ki) * 5 + 0.0; D.konyv.rotation.z += -0.16 * ki * (1 - u); D.konyv.scale.setScalar((0.35 + 0.8 * ki) * (1 - u) + u); }
+  }
+  // ceruza a kézben (jegyzetel) vagy a szájban (rágcsálja)
+  p.dIr = sima(p.dIr || 0, ir, k); p.dRag = sima(p.dRag || 0, rag, k);
+  if (p.dIr > 0.01) { D.fej.updateWorldMatrix(true, false); D.torzs.updateWorldMatrix(true, false); const c = D.fej.worldToLocal(D.torzs.localToWorld(V(Q.hR[0] + 0.02, Q.hR[1] + 0.27, Q.hR[2] + 0.12))); D.ceruza.position.lerp(c, p.dIr); D.ceruza.rotation.x += (0.45 - D.fej.rotation.x - D.ceruza.rotation.x) * p.dIr; D.ceruza.rotation.z += (-0.45 - D.ceruza.rotation.z) * p.dIr; }
+  if (p.dRag > 0.01) { D.ceruza.position.lerp(V(0.3, -0.4 + Math.sin(ossz * 16) * 0.012, D.fejZ ? D.fejZ(0.15, -0.4) + 0.1 : 1.25), p.dRag); D.ceruza.rotation.y = 0; D.ceruza.rotation.z += (-1.35 + Math.sin(ossz * 8) * 0.05 - D.ceruza.rotation.z) * p.dRag; }
+  D.kacat.forEach((m, i) => { const u = !kot || kot.as < 0.5 ? -1 : a === "kotorasz" ? (t - 1.3 - i * 1.1) % 3.3 : kot.t - 1.25 - i * 0.45; m.visible = u > 0 && u < 1.05; if (m.visible) { const s = i % 2 ? 1 : -1; m.position.set(s * (0.15 + u * 1.25), 1.1 + u * 3.9 - u * u * 3.9, 1.5 + u * 0.3); m.rotation.set(u * 7, u * 5, u * 6 * s); m.scale.setScalar(Math.min(1, u * 6, (1.05 - u) * 6)); } });
   if (st) D.arnyek.visible = false;   // a színpadon az asztal saját foltja látszik
 }
 

@@ -144,3 +144,15 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - A tanfolyam oldalán a leckék kanyargós úton vannak, modulonként színes „állomással”, a végén a célkarikával. A kabala a soron következő leckénél áll, és új lecke után odasétál (`osvenyRajz` a `web/index.html`-ben).
 - Kész lecke 1–3 csillagot kap (100% = 3, 70% felett 2), újrajátszható, a csillag javítható, de nem romlik (`legjobb` a leckénél; az első `eredmeny` külön marad a tervezéshez).
 - Lecke végén a „Tovább az ösvényen” gomb az ösvényre visz akkor is, ha a Ma fülről indult.
+
+## Ruhatár: megnyerhető kiegészítők (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- Az ösvény minden befejezett állomásáért egy választható darab (kötött sapka, nemezkalap, fejhallgató, szalmakalap, gyapjúsál, bársony csokor); a ritkák az összegyűjtött csillagokért nyílnak: csillagos táska 10, varázslósüveg 30, pilótaszemüveg 60, arany babérkoszorú 100 (`KIEGESZITOK` a `szerver.py`-ban).
+- Az anyagok (vászon, bőr, kötött gyapjú, fonat, bársony, réz) a `maskot/anyagok.js`-ben, a darabok a `maskot/kiegeszito.js`-ben, a táska a `maskot/taska.js`-ben. A kis képek: `web/kieg.webp` (sorrendje = `KIEGESZITOK`).
+- Új tananyagnál a kabala a táskájából húzza elő a könyvét; leckekészítés közben keresgél, kotorászik, töpreng, jegyzetel, ceruzát hegyez.
+
+## Stílus-irányelv (2026-12-29, Illés döntése)
+- Célközönség: elsősorban felnőttek, másodsorban diákok; **nem óvodások**. Visszafogott, érett színek, igényes anyagok; kerülni az élénk alapszíneket és a műanyag-játék hatást. A kabala kedves és humoros maradhat.
+
+## Témajavaslatok új tanfolyam előtt (2026-12-29, Illés kérése) – KÖVETKEZŐ
+- Alapja: (1) amit eddig tanult és hogyan ment (folytatás, rokon téma), (2) 1–2 gyors koppintós kérdés (érdeklődés, cél, idő), (3) a legnépszerűbb témák gyűjtött listája.
+- Többnyire AI nélkül, ingyen; AI csak az egészen személyre szabott ötletekhez.

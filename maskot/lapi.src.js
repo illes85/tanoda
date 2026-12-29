@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { epitDino, dinoFrissit, rexiSzin, bundaBeallit } from "./dino.js";
+import { kiegEpit, kiegFrissit } from "./kiegeszito.js";
+import { anyagtar } from "./anyagok.js";
 import { Szinpad, asztalEpit, kameraBe, foltBe, peremArany, peremTol } from "./szinpad.js";
 
 const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
@@ -19,7 +21,7 @@ function anyag(szin, o = {}) {
 
 function epit() {
   const g = new THREE.Group();            // a talajon áll (y = 0)
-  const zold = anyag("#18c25b"), sotet = anyag("#0f8f45"), krem = anyag("#ffe9bd", { roughness: 0.75, clearcoat: 0.1 });
+  const A = anyagtar(anyag), zold = A.vaszon("#2f8a5c", 3, 3), sotet = A.bor("#1d5a3b", 1, 2), krem = anyag("#ffe9bd", { roughness: 0.75, clearcoat: 0.1 });
   const feher = anyag("#ffffff", { roughness: 0.12, clearcoat: 1 }), tinta = anyag("#16233a", { roughness: 0.15, clearcoat: 1 });
   const arany = anyag("#ffc93d", { roughness: 0.25, metalness: 0.35 }), kek = anyag("#2a3f7a");
   const resz = {};
@@ -29,7 +31,7 @@ function epit() {
   for (const s of [-1, 1]) {
     const l = new THREE.Group(); l.position.set(s * 0.42, 0, 0.08);
     const cs = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 14), krem); cs.position.y = 0.42; l.add(cs);
-    const cipo = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), anyag("#ff7a59")); cipo.scale.set(1.05, 0.58, 1.35); cipo.position.set(0, 0.15, 0.1); l.add(cipo);
+    const cipo = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), A.bor("#8a5a3a")); cipo.scale.set(1.05, 0.58, 1.35); cipo.position.set(0, 0.15, 0.1); l.add(cipo);
     g.add(l); resz.lab.push(l);
   }
 
@@ -41,7 +43,7 @@ function epit() {
   const gerinc = new THREE.Mesh(new RoundedBoxGeometry(0.17, 1.52, 0.88, 5, 0.07), sotet); gerinc.position.x = -0.78; test.add(gerinc);
   const lapok = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.4, 0.64, 3, 0.03), krem); lapok.position.x = 0.02; test.add(lapok);
   for (const z of [-0.18, 0, 0.18]) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.34, 0.012), anyag("#e8d6ab", { roughness: 0.9, clearcoat: 0 })); v.position.set(0.78, 0, z); test.add(v); }
-  const szalag = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.5, 0.02, 2, 0.01), anyag("#ff5d6c")); szalag.position.set(0.3, -0.92, 0.2); szalag.rotation.z = 0.12; test.add(szalag);
+  const szalag = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.5, 0.02, 2, 0.01), anyag("#9c4a3f", { roughness: 0.7, clearcoat: 0 })); szalag.position.set(0.3, -0.92, 0.2); szalag.rotation.z = 0.12; test.add(szalag);
 
   // arc az elülső borítón (z ≈ 0.435)
   const arc = new THREE.Group(); arc.position.z = 0.44; test.add(arc); resz.arc = arc;
@@ -78,6 +80,9 @@ function epit() {
     const ke = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), feher); ke.position.set(s * 0.22, -0.43, 0.02); v.add(ke);
     resz.kar.push({ v, s });
   }
+
+  // megnyert kiegészítők helye
+  const kf = new THREE.Group(), kn = new THREE.Group(); kf.position.set(0.02, 0.18, 0); kf.scale.setScalar(0.76); kn.position.set(0.02, -0.56, 0); test.add(kf, kn); resz.kieg = kiegEpit(kf, kn, anyag, [0.92, 0.5, 6]); resz.kieg.lapos = true;
 
   // diplomaosztó-sapka
   const sapka = new THREE.Group(); sapka.position.set(0.02, 0.76, 0); sapka.rotation.z = -0.1; test.add(sapka); resz.sapka = sapka;
@@ -150,7 +155,7 @@ function ujPeldany(el) {
   return p;
 }
 
-const LAPI_ALIAS = { taska: "orul", ijed: "szomoru", olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
+const LAPI_ALIAS = { taska: "orul", kotor: "orul", elohuz: "orul", gyorskotor: "orul", kotorasz: "gondol", keresgel: "gondol", ragcsal: "gondol", jegyzetel: "idle", ijed: "szomoru", olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
 function lapiKocka(p, ido, dt, st, rajz) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }
@@ -194,6 +199,7 @@ function lapiKocka(p, ido, dt, st, rajz) {
   r.lab.forEach((q, i) => { q.position.y = ugras > 0.05 ? 0.06 : 0; });
   r.kar.forEach((q) => { q.v.rotation.set(0, 0, q.v.rotation.z); q.v.scale.setScalar(1); });
   if (st) lapiSzinpad(l, r, st, ugras);
+  kiegFrissit(r.kieg, dt, st ? st.y + ugras : ugras, ossz); r.sapka.visible = !r.kieg.fNev;
   r.sapka.rotation.z = -0.1 + Math.sin(ossz * 2.2 + 1) * 0.015 + (a === "orul" ? Math.sin(t * 18) * 0.03 : 0);
   r.bojt.position.x = 0.5 + Math.sin(ossz * 2.6) * 0.025;
   gondolPontok.forEach((q, i) => { q.visible = a === "gondol"; if (q.visible) q.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
