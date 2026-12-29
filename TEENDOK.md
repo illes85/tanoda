@@ -121,3 +121,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## Emlékeztető Illésnek: PIN (2026-12-27, ő kérte)
 - **2026-12-29: Illés szerint „elvileg” kész a PIN.** Rendszeresen már nem kell emlékeztetni. Az éles és a teszt PIN-je külön van; a profilvédelem élesítése előtt egyszer ellenőrizni, hogy az éles profilján is van.
 - Illés állítson be PIN-t a saját profiljára (Beállítások → 🔓 PIN beállítása). Szólni neki a következő válaszok végén, amíg meg nem erősíti, és MINDENKÉPP a profilvédelem `main`-re küldése előtt.
+
+## Lexi közelről: valódi mozgás az asztalnál (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
+- A képernyő alja egy asztal: Lexi mögüle bukkan fel, felmászik rá, előrelép, kihajol az üveghez, leül a szélére, végül leugrik (néha még kiint). A mozdulatok forrása: `maskot/szinpad.js`; a jelenetek: `web/index.html`, `KOZELROL`.
+- A hang, a rezgés és a kis hullám a mozdulat pontos pillanatában szól (`kabala-erint` esemény). A kopogás új, éles hangú, telefonon is hallható.
+- Lecke közben oldalról hajol be. Bármilyen koppintásra fél másodpercen belül eltűnik. Lapi is tudja.
+- **Még kell:** kipróbálni valódi telefonon (simán mozog-e, hallatszik-e a kopogás).

@@ -5,10 +5,11 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { epitDino, dinoFrissit, rexiSzin, bundaBeallit } from "./dino.js";
+import { Szinpad, asztalEpit, kameraBe, foltBe } from "./szinpad.js";
 
 const MERET = (devicePixelRatio || 1) >= 1.5 ? 720 : 480;   // a renderelt kép oldala (px): nagy felbontású (telefon) kijelzőn élesebb
 const KEPKOCKA_MS = 1000 / 30 - 4;   // 30 kép/mp; a ráhagyás miatt a kijelző időzítésének apró ingadozása nem hagy ki képkockát
-let R = null, fenyek, fenyTipus = "", scene, camera, lapi, dino, resz, arnyek, gondolPontok, konnyek, kesz = false;
+let R = null, vMagas = MERET, asztal, szinpadon = false, fenyek, fenyTipus = "", scene, camera, lapi, dino, resz, arnyek, gondolPontok, konnyek, kesz = false;
 const peldanyok = new Set();
 const mutato = { x: 0, y: 0, aktiv: false };
 
@@ -119,6 +120,7 @@ function inicializal() {
   const pereme = new THREE.DirectionalLight("#9affc4", 1.6); pereme.position.set(3, 4, -5); scene.add(pereme);
   fenyek = { kulcs, eg, tolto, pereme };
   const m = epit(); lapi = m.g; resz = m.resz; scene.add(lapi);
+  asztal = asztalEpit(); scene.add(asztal, kulcs.target);
   szintIndul(); ujDino();
   kesz = true;
 }
@@ -149,7 +151,7 @@ function ujPeldany(el) {
 }
 
 const LAPI_ALIAS = { olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
-function lapiKocka(p, ido, dt) {
+function lapiKocka(p, ido, dt, st, rajz) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }
   const t = (ido - p.t0) / 1000, ossz = ido / 1000;
@@ -176,9 +178,10 @@ function lapiKocka(p, ido, dt) {
 
   // --- a modell beállítása
   const l = lapi, r = resz, lel = Math.sin(ossz * 2.2) * 0.5 + 0.5;
-  l.position.y = ugras; l.rotation.set(0, 0, 0);
+  l.position.set(0, ugras, 0); l.rotation.set(0, 0, 0);
   const sy = 1 - nyom * 0.14 + lel * 0.012 + (ugras > 0.05 ? 0.07 : 0), sxz = 1 + nyom * 0.08 - lel * 0.006 - (ugras > 0.05 ? 0.035 : 0);
-  r.nyuj.scale.set(sxz, sy, sxz);
+  r.nyuj.scale.set(sxz, sy, sxz); r.test.position.y = 1.3;
+  r.lab.forEach((q, i) => { q.position.set((i ? 1 : -1) * 0.42, 0, 0.08); q.rotation.x = 0; }); arnyek.position.y = 0.01; arnyek.visible = true;
   r.test.rotation.set(P.elore - p.nezSima.y * 0.12, 0.5 + p.nezSima.x * 0.3, P.ferde + Math.sin(ossz * 1.1) * 0.025);
   for (const sz of r.szem) {
     sz.csoport.scale.y = Math.max(0.06, P.szem * pis);
@@ -189,12 +192,15 @@ function lapiKocka(p, ido, dt) {
   r.szaj.scale.y = Math.max(0.001, P.nyit); r.szaj.visible = P.nyit > 0.04;
   r.kar.forEach((q) => { q.v.rotation.z = q.s * (P.kar + Math.sin(ossz * 1.6 + q.s) * 0.04); });
   r.lab.forEach((q, i) => { q.position.y = ugras > 0.05 ? 0.06 : 0; });
+  r.kar.forEach((q) => { q.v.rotation.set(0, 0, q.v.rotation.z); q.v.scale.setScalar(1); });
+  if (st) lapiSzinpad(l, r, st, ugras);
   r.sapka.rotation.z = -0.1 + Math.sin(ossz * 2.2 + 1) * 0.015 + (a === "orul" ? Math.sin(t * 18) * 0.03 : 0);
   r.bojt.position.x = 0.5 + Math.sin(ossz * 2.6) * 0.025;
   gondolPontok.forEach((q, i) => { q.visible = a === "gondol"; if (q.visible) q.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
   konnyek.visible = a === "szomoru"; if (konnyek.visible) { const f = (t * 0.9) % 1; konnyek.position.set(-0.5, 0.0 - f * 0.45, 0.07); konnyek.scale.setScalar(0.8 * (1 - f * 0.4)); }
   arnyek.scale.setScalar(1 - ugras * 0.35); arnyek.material.opacity = 1 - ugras * 0.45;
 
+  if (rajz) return rajz();
   R.render(scene, camera);
   const w = Math.round(rect.width * Math.min(2, devicePixelRatio || 1)), h = Math.round(rect.height * Math.min(2, devicePixelRatio || 1));
   if (p.vaszon.width !== w || p.vaszon.height !== h) { p.vaszon.width = w; p.vaszon.height = h; }
@@ -204,8 +210,39 @@ function lapiKocka(p, ido, dt) {
 function masol(p, rect, o) {
   const w = Math.round(rect.width * Math.min(2, devicePixelRatio || 1)), h = Math.round(rect.height * Math.min(2, devicePixelRatio || 1));
   if (p.vaszon.width !== w || p.vaszon.height !== h) { p.vaszon.width = w; p.vaszon.height = h; }
-  p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, MERET - o, o, o, 0, 0, w, h);
+  p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, vMagas - o, o, o, 0, 0, w, h);
 }
+
+// Lapi a közeli jelenetekben: ugyanaz a mozdulatsor, a könyv-testre alkalmazva
+const KEZ0 = new THREE.Vector3(0.22, -0.43, 0.02);
+function lapiSzinpad(l, r, st, ugras) {
+  l.rotation.order = "YXZ"; l.rotation.set(st.dont, st.yaw, st.dol); l.position.set(st.x, st.y + ugras, st.z);
+  r.nyuj.scale.y *= 1 + st.nyul * 0.14; r.test.position.y = 1.3 - st.gug * 0.25; r.test.rotation.x += st.hajl + st.fx * 0.5; r.test.rotation.y += st.fy * 0.8 - 0.3; r.test.rotation.z += st.fz * 0.6;
+  for (const sz of r.szem) { sz.pup.position.x += st.nx * 0.1; sz.pup.position.y += st.ny * 0.1; }
+  r.lab.forEach((q, i) => { const [em, el, sz] = i ? st.lR : st.lL; q.rotation.x = sz; q.position.set((i ? 1 : -1) * 0.42, em + 0.6 - 0.6 * Math.cos(sz), 0.08 + el - 0.6 * Math.sin(sz)); });
+  r.test.updateWorldMatrix(true, false);
+  r.kar.forEach((q, i) => { const w = Math.min(1, i ? st.kRw : st.kLw); if (w < 0.02) { q.v.rotation.x = (i ? -1 : 1) * st.leng * 0.8; return; }
+    const cel = r.test.worldToLocal(new THREE.Vector3(...(i ? st.kR : st.kL))).sub(q.v.position), h = cel.length(), alap = KEZ0.clone(); alap.x *= q.s;
+    const qv = new THREE.Quaternion().setFromUnitVectors(alap.clone().normalize(), cel.normalize()); q.v.quaternion.slerp(qv, w); q.v.scale.setScalar(1 + (Math.max(1, Math.min(1.7, h / alap.length())) - 1) * w); });
+  arnyek.visible = false;
+}
+
+/* Közeli jelenet: a kabala eleme színpad (data-szin = asztal | felul | oldal), saját kamerával; a mozdulatokat az elem „mozdulat” sora adja */
+function szinpadKocka(p, ido, dt, tipus) {
+  const rect = p.el.getBoundingClientRect(), cw = p.el.clientWidth, ch = p.el.clientHeight, S = SZINTEK[szint]; if (cw < 2 || ch < 2) return;
+  if (!p.szin) p.szin = new Szinpad(tipus, (mi, v) => { const [x, y] = window.KabalaSzin.vetit(cw, ch, ...v), q = p.el.getBoundingClientRect(); window.dispatchEvent(new CustomEvent("kabala-erint", { detail: { mi, x: q.left + x, y: q.top + y } })); });
+  const sor = p.el.mozdulat || []; while (sor.length) { const [nev, o] = sor.shift(); p.szin.mozdul(nev, o || {}, ido); }
+  const st = p.szin.lep(ido, dt);
+  // a rajzolt kép mérete: legfeljebb kétszeres sűrűség, a megjelenítési szinthez illő képpontszámmal
+  const suru = Math.min(2, devicePixelRatio || 1, Math.sqrt((S.meret * S.meret * 1.5) / (cw * ch))), w = Math.round(cw * suru), h = Math.round(ch * suru);
+  if (!szinpadon || R.domElement.width !== w || R.domElement.height !== h) { R.setSize(w, h, false); vMagas = h; szinpadon = true; }
+  kameraBe(camera, w, h); asztal.visible = p.el.dataset.szin === "asztal"; foltBe(asztal, st, tipus === "dino" && S.arnyek ? 0.55 : 1);
+  const f = fenyek.kulcs; f.position.set(-3.5 + st.x, 6, 5); f.target.position.set(st.x, 0, 0);
+  const rajz = () => { R.setViewport(0, 0, w, h); R.render(scene, camera); if (p.vaszon.width !== w || p.vaszon.height !== h) { p.vaszon.width = w; p.vaszon.height = h; } p.ctx.clearRect(0, 0, w, h); p.ctx.drawImage(R.domElement, 0, 0, w, h); };
+  if (tipus === "lapi") return lapiKocka(p, ido, dt, st, rajz);
+  dinoFrissit(dino, p, ido, dt, { x: 0, y: 0, aktiv: false }, rect, st); rajz();
+}
+function szinpadVege() { if (!szinpadon) return; szinpadon = false; vMagas = MERET; R.setSize(MERET, MERET, false); camera.fov = 27; camera.aspect = 1; camera.updateProjectionMatrix(); asztal.visible = false; fenyek.kulcs.position.set(-3.5, 6, 5); fenyek.kulcs.target.position.set(0, 0, 0); }
 
 // a kabala fajtája az oldal beállításából jön: <html data-kabala="dino|lapi"> (alap: dínó)
 const KAMERA = { lapi: [[0.1, 2.0, 8.2], [0, 1.58, 0]], dino: [[0.1, 2.45, 9.9], [0, 2.05, 0]] };
@@ -250,24 +287,25 @@ function kepkocka(p, ido, dt) {
   if (kesz && dinoSzin !== rexiSzin()) { scene.remove(dino.g); dino.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); if (o.isInstancedMesh) o.dispose(); } }); ujDino(); }
   const tipus = document.documentElement.dataset.kabala === "lapi" ? "lapi" : "dino";
   lapi.visible = tipus === "lapi"; dino.g.visible = tipus === "dino";
-  const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); camera.lookAt(...nez);
   fenyBe(tipus);
-  if (tipus === "lapi") return lapiKocka(p, ido, dt);
-  const rect = p.el.getBoundingClientRect(), S = SZINTEK[szint], kell = Math.max(rect.width, rect.height) * Math.min(2, devicePixelRatio || 1);
+  const kozel = !!p.el.dataset.szin; if (!kozel) { szinpadVege(); const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); camera.lookAt(...nez); }
+  if (tipus === "lapi" && !kozel) return lapiKocka(p, ido, dt);
+  const rect = p.el.getBoundingClientRect(), S = SZINTEK[szint], kell = (kozel ? 400 : Math.max(rect.width, rect.height)) * Math.min(2, devicePixelRatio || 1);
   if (dino.modell && !dino.fordit) {   // a bunda csak akkor jelenik meg, amikor a videokártya előkészült rá (nincs beragadás)
     const D = dino; D.fordit = "megy"; bundaBeallit(D, 0);
     if (S.bunda) R.compileAsync(D.g, camera, scene).catch(() => {}).then(() => { D.fordit = "kesz"; turelem = 6; }); else D.fordit = "kesz";
   }
   bundaBeallit(dino, dino.fordit === "kesz" ? (kell < 200 ? Math.min(8, S.bunda) : S.bunda) : 0);   // kicsiben kevesebb réteg is elég
+  if (kozel) return szinpadKocka(p, ido, dt, tipus);
   const oldal = Math.round(Math.min(MERET, S.meret, Math.max(160, kell * 1.15)));   // csak akkora képet számolunk, amekkora látszik
   dinoFrissit(dino, p, ido, dt, mutato, rect);
   R.setViewport(0, 0, oldal, oldal); R.render(scene, camera); R.setViewport(0, 0, MERET, MERET);
   masol(p, rect, oldal);
 }
 
-let utolso = 0, futVan = false, elozoRajz = false;
+let utolso = 0, futVan = false, elozoRajz = false, sima60 = true, hatvan = 0, hatvanDb = 0;   // közeli jelenetnél 60 kép/mp, ha az eszköz bírja (különben marad 30)
 function hurok(ido) {
-  if (!document.hidden && ido - utolso >= KEPKOCKA_MS) {
+  if (!document.hidden && ido - utolso >= (szinpadon && sima60 ? 14 : KEPKOCKA_MS)) {
     const koz = ido - utolso, dt = Math.min(0.1, koz / 1000); utolso = ido; let rajzolt = false;
     for (const p of [...peldanyok]) {
       if (!p.el.isConnected) { peldanyok.delete(p); continue; }
@@ -276,6 +314,7 @@ function hurok(ido) {
       if (p.el.checkVisibility && !p.el.checkVisibility({ visibilityProperty: true })) continue;   // elrejtett kabalát nem számolunk
       kepkocka(p, ido, dt); rajzolt = true;
     }
+    if (szinpadon && sima60 && rajzolt && elozoRajz && koz < 1500) { hatvan += koz; if (++hatvanDb >= 25) { if (hatvan / hatvanDb > 21) sima60 = false; hatvan = hatvanDb = 0; } }
     if (rajzolt && elozoRajz && koz < 1500 && document.documentElement.dataset.kabala !== "lapi") szintMer(koz);
     elozoRajz = rajzolt;
   }

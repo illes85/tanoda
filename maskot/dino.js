@@ -1,5 +1,6 @@
 // Rexi, a Tanoda 3D dínó-kabalája: szemüveges, könyves kis dínó, akinek a tanulás a mindene. (Bársonyos, mentazöld bunda, nagy szemek; a test formái a Blender-modellből jönnek: /rexi.glb, ha nem töltődik be, marad az egyszerű forma.)
 // A lapi.src.js hívja: epitDino() építi a modellt, dinoFrissit() állítja be az aktuális pózt (állapot: data-a).
+import { UVEG } from "./szinpad.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -53,6 +54,7 @@ P.hegyez = ujP("idle", { mosoly: 0.3, szem: 0.62, farok: 0.8 });
 P.kuncog = ujP("idle", { mosoly: 1, szem: 0.5, nyit: 0.25, farok: 1.8 });
 // „Bekopog a kijelzőn” (tétlenségkor, közelről): előbb kíváncsian bámul, aztán az öklével háromszor a képernyőre koppint
 P.bamul = ujP("idle", { szem: 1.18, sy: 0.07, mosoly: 0.35, fRx: 0.04, tRx: 0.1, farok: 0.8 });
+P.les = ujP("idle", { szem: 1.14, sy: 0.05, mosoly: 0.6, farok: 0.9 });   // a közeli jelenetek alapja: nyugodt, figyelő arc
 P.kopog = ujP("idle", { hR: [0.62, 1.15, 1.0], szem: 1.1, sy: 0.08, mosoly: 1, nyit: 0.1, fRz: 0.08, tRx: 0.08, farok: 2 });
 export const DINO_ALLAPOTOK = Object.keys(P);
 
@@ -136,9 +138,17 @@ export function epitDino(anyag) {
   for (const s of [-1, 1]) {
     const k = new THREE.Group(); k.position.copy(s < 0 ? VALL_L : VALL_R); torzs.add(k);
     const cs = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, KAR_HOSSZ - 0.28, 6, 14), bor); cs.position.y = -KAR_HOSSZ / 2 + 0.04; k.add(cs);
-    const kez = new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 16), bor); kez.position.y = -KAR_HOSSZ - 0.02; k.add(kez);
-    for (const dx of [-0.08, 0.08]) { const k2 = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 8), has); k2.position.set(dx, -KAR_HOSSZ - 0.2, 0.05); k2.rotation.x = Math.PI; k.add(k2); }
-    D.kar.push({ g: k, s });
+    const mancs = new THREE.Group(); k.add(mancs);   // a kéz külön forgatható (az asztalra vagy az üvegre fekszik), a kar nyúlhat
+    const kez = new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 16), bor); mancs.add(kez);
+    // három kerek ujj karommal; a tenyér rózsaszín párnái csak akkor látszanak, amikor az üvegre teszi
+    for (const [dx, dy] of [[-0.125, -0.15], [0, -0.19], [0.125, -0.15]]) {
+      const uj = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), bor); uj.scale.set(0.9, 1.15, 0.95); uj.position.set(dx, dy, 0.03); uj.userData.sima = true; mancs.add(uj);
+      const k2 = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.1, 8), has); k2.position.set(dx * 1.12, dy - 0.12, 0.04); k2.rotation.x = Math.PI; mancs.add(k2);
+    }
+    const parna = new THREE.Group(); mancs.add(parna); const rozsa = anyag("#ff9db5", { roughness: 0.6, clearcoat: 0.2 });
+    for (const [x, y, m] of [[0, 0.03, 0.12], [-0.125, -0.16, 0.055], [0, -0.21, 0.06], [0.125, -0.16, 0.055]]) { const g2 = new THREE.Mesh(new THREE.SphereGeometry(m, 14, 10), rozsa); g2.scale.z = 0.45; g2.position.set(x, y, m > 0.1 ? 0.185 : 0.105); parna.add(g2); }
+    mancs.userData.parna = parna; parna.visible = false;
+    D.kar.push({ g: k, s, cs, mancs });
   }
 
   // könyv: két lapfél, a gerincnél hajlik; kívül kék borító (jól elüt a zöld bőrtől és a krémszínű hastól), a lapok szegélye krémszínű
@@ -240,23 +250,34 @@ function betoltModell(D, terkep, anyag, arcAnyag) {
       for (const r of regi) r.visible = false;
     }
     if (fejGeo) D.arc = arcEpit(D, fejGeo, arcAnyag, REXI_SZINEK[rexiSzin()], D.regiArc);
-    const karok = []; D.g.traverse((o) => { if (o.isMesh && o.visible && D.bundas.includes(o.material)) karok.push(o); });   // karok, kezek
+    const karok = []; D.g.traverse((o) => { if (o.isMesh && o.visible && D.bundas.includes(o.material) && !o.userData.sima) karok.push(o); });   // karok, kezek
     karok.forEach((o) => bundaRa(D, o, "kar"));
     D.g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = o.receiveShadow = true; });
     D.modell = true;
   }, undefined, (e) => console.warn("Rexi-modell nem töltődött be, marad az egyszerű forma:", e));
 }
 
-function karBeallit(k, vall, cel) {
+function karBeallit(k, vall, cel, max = 1.12, w = 0) {   // w: mennyire kell pontosan elérnie a célt (asztal, üveg)
   const d = cel.clone().sub(vall), hossz = d.length();
   if (hossz < 1e-4) return;
   d.divideScalar(hossz);
   k.g.quaternion.setFromUnitVectors(V(0, -1, 0), d);
-  k.g.scale.y = THREE.MathUtils.clamp(hossz / (KAR_HOSSZ + 0.2), 0.7, 1.12);
+  const m = THREE.MathUtils.clamp(hossz / (KAR_HOSSZ + 0.2 - 0.18 * Math.min(1, w)), 0.7, max);   // csak a kar nyúlik, a mancs nem torzul
+  k.cs.scale.y = m * (1 + 0.16 * Math.max(0, Math.min(1, m - 1))); k.cs.position.y = (-KAR_HOSSZ / 2 + 0.04) * m; k.mancs.position.y = (-KAR_HOSSZ - 0.02) * m;
+}
+// A színpadon (közeli jelenet) a mancs iránya: asztalon előre-lefelé, az üvegen felfelé álló tenyér
+const mq = new THREE.Quaternion(), mq2 = new THREE.Quaternion(), mm = new THREE.Matrix4();
+const TENYER = { okol: mm.clone().makeBasis(V(1, 0, 0), V(0, 0.8, -0.6), V(0, 0.6, 0.8)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)), uveg: mm.clone().makeBasis(V(-1, 0, 0), V(0, -1, 0), V(0, 0, 1)), asztal: mm.clone().makeBasis(V(-1, 0, 0), V(0, 0.25, -0.97), V(0, -0.97, -0.25)) };
+function mancsBeallit(k, w, z, uveg, okol, tar) {
+  const uv = z > 0.7 || tar, kozel = Math.max(0, Math.min(1, z / uveg)) * Math.min(1, w), lapul = z > 0.7 ? Math.max(0, Math.min(1, (z - uveg + 0.25) / 0.25)) * w : 0;
+  k.mancs.userData.parna.visible = uv && w > 0.5 && !okol; k.mancs.scale.set(1 + kozel * 0.35 + lapul * 0.1, 1 + kozel * 0.35 + lapul * 0.1, (1 + kozel * 0.35) * (1 - lapul * 0.35));   // közelebb nagyobb, az üvegen ellapul
+  k.mancs.quaternion.identity(); if (w < 0.02) return;
+  k.g.getWorldQuaternion(mq).invert(); mq2.setFromRotationMatrix(okol ? TENYER.okol : uv ? TENYER.uveg : TENYER.asztal);
+  k.mancs.quaternion.slerp(mq.multiply(mq2), Math.min(1, w));
 }
 
 // p: a példány (p.el.dataset.a az állapot, p.dp a simított póz), ido/dt: ms / s, mutato: {x,y,aktiv}, rect: az elem helye
-export function dinoFrissit(D, p, ido, dt, mutato, rect) {
+export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közeli jelenet (szinpad.js) állapota, különben üres
   const el = p.el, a = P[el.dataset.a] ? el.dataset.a : "idle";
   if (!p.dp) { p.dp = JSON.parse(JSON.stringify(P.idle)); p.dState = ""; p.dN = ""; p.dT0 = ido; p.dPis = 2; p.dPisT = -1; p.dNez = { x: 0, y: 0 }; }
   if (a !== p.dState || el.dataset.n !== p.dN) { p.dState = a; p.dN = el.dataset.n; p.dT0 = ido; }
@@ -335,13 +356,16 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
 
   // --- modell beállítása
   const lel = Math.sin(ossz * 2.2) * 0.5 + 0.5;
-  D.g.position.set(gx, ugras, 0); D.g.rotation.y = gyaw;
+  D.g.rotation.order = "YXZ";
+  if (st) { D.g.rotation.set(st.dont, gyaw + st.yaw, st.dol); D.g.position.set(st.x + gx, st.y + ugras, st.z); nyom -= st.nyul; p.dNez.x *= 0.6; p.dNez.y *= 0.6; }
+  else { D.g.position.set(gx, ugras, 0); D.g.rotation.set(0, gyaw, 0); }
   D.nyuj.scale.set(1 + nyom * 0.08 - lel * 0.006, 1 - nyom * 0.14 + lel * 0.014 + (ugras > 0.05 ? 0.07 : 0), 1 + nyom * 0.08 - lel * 0.006);
-  D.torzs.rotation.set(Q.tRx, p.dNez.x * 0.12, Math.sin(ossz * 1.1) * 0.02 + roll);
+  D.torzs.rotation.set(Q.tRx, p.dNez.x * 0.12, Math.sin(ossz * 1.1) * 0.02 + roll); D.torzs.position.y = 1.3;
   D.fej.rotation.set(Q.fRx - p.dNez.y * 0.16, p.dNez.x * 0.35 + fy, Q.fRz + Math.sin(ossz * 1.3) * 0.015);
+  if (st) { D.torzs.position.y -= st.gug * 0.4; D.torzs.rotation.x += st.hajl; D.fej.rotation.x += st.fx; D.fej.rotation.y += st.fy; D.fej.rotation.z += st.fz; }
   for (const sz of D.szem) {
     sz.csoport.scale.y = Math.max(0.06, Q.szem * pis);
-    sz.pup.position.set((Q.nx + p.dNez.x * 0.45) * 0.13, (Q.ny + p.dNez.y * 0.35) * 0.13, 0.09);
+    sz.pup.position.set((Q.nx + p.dNez.x * 0.45 + (st ? st.nx : 0)) * 0.13, (Q.ny + p.dNez.y * 0.35 + (st ? st.ny : 0)) * 0.13, 0.09);
   }
   if (kacs) D.szem[1].csoport.scale.y = 0.06;
   if (kereszt) { D.szem[0].pup.position.set(0.075, 0.0, 0.09); D.szem[1].pup.position.set(-0.075, 0.0, 0.09); }
@@ -353,11 +377,24 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   // karok + könyv
   const hL = V(...Q.hL), hR = V(...Q.hR);
   if (konyvDobas > 0) { const w = Math.min(1, konyvDobas * 1.6), y = Q.bk[1] + 0.05 + konyvDobas * 0.32; hL.lerp(V(-0.62, y, 1.02), w); hR.lerp(V(0.62, y, 1.02), w); }   // ugrás közben két kézzel emeli a könyvet
-  karBeallit(D.kar[0], VALL_L, hL); karBeallit(D.kar[1], VALL_R, hR);
+  if (st) {   // a kezek a világban rögzített pontokon (asztal széle, üveg) maradnak, miközben a test mozog
+    hL.z += st.leng * 0.35; hR.z -= st.leng * 0.35; hL.y += Math.max(0, st.leng) * 0.2; hR.y += Math.max(0, -st.leng) * 0.2;
+    D.torzs.updateWorldMatrix(true, false);
+    for (const [h, k, w] of [[hL, st.kL, st.kLw], [hR, st.kR, st.kRw]]) if (w > 0.01) h.lerp(D.torzs.worldToLocal(V(...k)), Math.min(1, w));
+  }
+  karBeallit(D.kar[0], VALL_L, hL, st ? 6 : 1.12, st ? st.kLw : 0); karBeallit(D.kar[1], VALL_R, hR, st ? 6 : 1.12, st ? st.kRw : 0);
+  D.kar.forEach((k, i) => { if (st) { k.g.updateWorldMatrix(true, false); mancsBeallit(k, i ? st.kRw : st.kLw, (i ? st.kR : st.kL)[2], UVEG, i && st.okol, i && st.tar); } else { k.mancs.quaternion.identity(); k.mancs.scale.setScalar(1); k.mancs.userData.parna.visible = false; } });
+  D.konyv.visible = !st || a === "olvas";
   D.konyv.position.set(Q.bk[0], Q.bk[1] + konyvDobas * 0.32, Q.bk[2] + 0.2);
   D.konyv.rotation.set(Q.bkR[0] - konyvDobas * 0.25, Q.bkR[1], Q.bkR[2]);
   D.lab.forEach((l, i) => { l.position.y = (a === "fut" ? Math.max(0, i ? -futas : futas) * 0.28 : ugras > 0.05 ? 0.07 : 0) + Math.max(0, i ? labEmel : -labEmel); });
-  D.farok.rotation.y = Math.sin(ossz * (2.5 + Q.farok * 2.2)) * 0.16 * Q.farok; D.farok.rotation.z = Math.sin(ossz * 1.7) * 0.03;
+  D.lab.forEach((l, i) => {   // láb: a csípő körül fordul; a színpadon lép, átvetődik, lelóg
+    const s = i ? 1 : -1; if (!st) { l.position.set(s * 0.46, l.position.y, 0.1); l.rotation.x = 0; return; }
+    const [em, el, sz] = i ? st.lR : st.lL, cy = 0.75 - st.gug * 0.12, hossz = 0.75 - st.gug * 0.12;
+    l.rotation.x = sz; l.position.set(s * 0.46, l.position.y + em + cy - hossz * Math.cos(sz), 0.1 + el - hossz * Math.sin(sz));
+  });
+  D.farok.rotation.y = Math.sin(ossz * (2.5 + Q.farok * 2.2)) * 0.16 * Q.farok; D.farok.rotation.z = Math.sin(ossz * 1.7) * 0.03; D.farok.rotation.x = 0;
+  if (st) { D.farok.rotation.y += st.farokY; D.farok.rotation.x = st.farokX; }
   D.pottyok.forEach((m, i) => { m.visible = a === "gondol"; if (m.visible) m.scale.setScalar(0.5 + 0.5 * Math.max(0, Math.sin(ossz * 3.2 - i * 0.9))); });
   D.konnyek.visible = a === "szomoru"; if (D.konnyek.visible) { const f = (t * 0.9) % 1; D.konnyek.position.set(-0.6, -0.12 - f * 0.4, D.fejZ ? D.fejZ(-0.6, -0.12 - f * 0.4) + 0.06 : 0.78); D.konnyek.scale.setScalar(0.8 * (1 - f * 0.4)); }
   // kellékek: sapka ünnepléskor, villanykörte gondolkodáskor, ceruza mindig (olvasáskor kicsit „ír”), könyvjelző lenge
@@ -370,7 +407,8 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect) {
   D.ceruza.rotation.set(0.1 * (1 - p.dHegy), 0, -0.55 + Math.sin(ossz * (a === "olvas" ? 9 : 1.3)) * (a === "olvas" ? 0.07 : 0.03) + p.dHegy * (-0.9 + Math.sin(ossz * 13) * 0.08));
   p.dSzf = sima(p.dSzf || 0, szemFel, k * 0.8); D.szemuveg.position.set(0, p.dSzf * 0.5, -p.dSzf * 0.24); D.szemuveg.rotation.x = -p.dSzf * 0.5;
   D.szalag.rotation.z = Math.sin(ossz * 2.1) * 0.08; D.szalag.scale.y = 1 + 0.08 * Math.sin(ossz * 3);
-  D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45;
+  D.arnyek.scale.setScalar(1 - ugras * 0.35); D.arnyek.material.opacity = 1 - ugras * 0.45; D.arnyek.position.y = 0.01; D.arnyek.visible = true;
+  if (st) D.arnyek.visible = false;   // a színpadon az asztal saját foltja látszik
 }
 
 // Rövid, szálas bunda „héjakkal”: ugyanaz a felület több, egyre nagyobb és egyre ritkább rétegben (példányosítva, egyetlen rajzolási hívás).
