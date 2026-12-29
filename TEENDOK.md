@@ -153,14 +153,25 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## Prémium és játékpénzes extrák (2026-12-29, Illés ötlete) – KÉSŐBBRE, még nincs építve
 - **Illés kérése:** a fizetős prémium csomagban legyenek extra kiegészítők „meg egyebek”, **vagy** játékpénzért lehessen venni őket. Ez a jóval bővebb AI-hozzáférés **mellé** jár, ami a prémium fő értéke marad (lásd: Csomagok és keretek).
 - A mostani ruhatár (állomásért és csillagért járó darabok) mindenkinek ingyen megmarad.
-- **Javaslat, Illés még nem döntött róla:** a játékpénzt tanulással lehessen gyűjteni (lecke, küldetés, sorozat), valódi pénzért ne lehessen venni; az extrák csak díszek legyenek, a tanulásban ne adjanak előnyt; mindig látszódjon előre, mi mennyibe kerül (nincs meglepetésdoboz).
+- **Elfogadva (Illés, 2026-12-29):** a játékpénzt tanulással lehessen gyűjteni (lecke, küldetés, sorozat), valódi pénzért ne lehessen venni; az extrák csak díszek legyenek, a tanulásban ne adjanak előnyt; mindig látszódjon előre, mi mennyibe kerül (nincs meglepetésdoboz).
 - Ötletek az „egyebekre”: Lexi szobájának berendezése, évszakos ruhatár, különleges jelenetek, bundaszínek, könyvborítók.
-- **Eldöntendő:** a játékpénz neve; mi csak prémium, és mi vehető játékpénzért is; megmaradnak-e a prémium darabok, ha valaki lemondja az előfizetést.
+- **Elfogadva (Illés, 2026-12-29):** amit valaki már megvett, az az előfizetés lemondása után is megmarad. Lexi berendezhető szobája különösen tetszik neki.
+- **Eldöntendő:** a játékpénz neve (tippek: Levél, Makk, Kuk, Csillám, Talentum); mi csak prémium, és mi vehető játékpénzért is.
 - Összefügg: Ajándékok a felhasználóknak (az admin kiegészítőt és játékpénzt is adhatna). Feltétele: fizetés beépítése.
 
 ## Stílus-irányelv (2026-12-29, Illés döntése)
 - Célközönség: elsősorban felnőttek, másodsorban diákok; **nem óvodások**. Visszafogott, érett színek, igényes anyagok; kerülni az élénk alapszíneket és a műanyag-játék hatást. A kabala kedves és humoros maradhat.
 
-## Témajavaslatok új tanfolyam előtt (2026-12-29, Illés kérése) – KÖVETKEZŐ
+## Témajavaslatok új tanfolyam előtt (2026-12-29, Illés kérése) – KÉSZ a teszt ágon (`temak.py`, `/api/javaslatok`, AI nélkül)
 - Alapja: (1) amit eddig tanult és hogyan ment (folytatás, rokon téma), (2) 1–2 gyors koppintós kérdés (érdeklődés, cél, idő), (3) a legnépszerűbb témák gyűjtött listája.
-- Többnyire AI nélkül, ingyen; AI csak az egészen személyre szabott ötletekhez.
+- Teljesen AI nélkül, ingyen: 41 téma a `temak.py`-ban, indoklással, kitöltött céllal; a kész tanfolyamok előrébb kerülnek, elfogyott keretnél a legelejére. Új kész tanfolyamnál a címe alapján magától párosul a témához.
+- Közben javítva: az első saját tanfolyam kétszer számított a keretbe.
+
+## Nyílt béta – mi kell hozzá (2026-12-29, Illés: „ne kelljen sokat várni”, tesztelhető és biztonságos legyen)
+1. Illés telefonos próbája a teszt oldalon, majd a `main`-re (PIN mindkét oldalon legyen).
+2. Elveszett eszköz és elfelejtett PIN: „Kilépés minden eszközről”, új kód.
+3. Adatok: rövid adatkezelési tájékoztató, saját adat letöltése és törlése.
+4. Napi biztonsági mentés a laptopon kívülre is (admin).
+5. Terhelés- és kérésszám-korlát, szigorúbb böngésző-védelem (CSP).
+6. AI-hozzáférés rendezése: saját előfizetés helyett külön API-kulcs költségkerettel, mielőtt idegenek nagyobb számban jönnek.
+7. A fizetés és a játékpénz a béta után jöhet.

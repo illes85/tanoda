@@ -167,6 +167,8 @@ body.menus #app{padding-bottom:110px}body.menus .toast{bottom:96px}
 @media(min-width:900px){#menu{top:0;right:auto;width:108px;flex-direction:column;justify-content:flex-start;gap:16px;padding:26px 8px;border-top:0;border-right:1px solid var(--vonal);box-shadow:none}#menu button{flex:none;max-width:none;width:100%;font-size:.82rem}body.menus{padding-left:108px}body.menus #app{padding-bottom:50px}}
 @media(max-width:699px){.tanfolyamok{display:grid;grid-template-columns:1fr;overflow:visible;margin:0;padding:4px 0}}
 .hos .ik,.gomb .ik{color:inherit!important}@media(prefers-color-scheme:dark){#menu button:not(.be) .mi{color:color-mix(in srgb,var(--mc) 62%,#fff)}}
+/* témajavaslatok */
+#jav .csira{flex:none}.jv{border-width:2px}.jv .halvany{font-size:.9rem}.jc{display:inline-block;margin-top:6px;font-size:.78rem;font-weight:700;color:var(--zold);background:var(--jo-bg);border-radius:8px;padding:2px 8px}#javq{margin-top:12px}#javq summary{font-weight:700;padding:8px 0;cursor:pointer}#sajatt{scroll-margin-top:12px}
 /* ruhatár, ajándékok */
 .kkep{display:block;aspect-ratio:1;background:url(/kieg.webp) calc(var(--i)*100%/9) 0/1000% 100% no-repeat}
 .ruhak{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin-top:10px}.ruha{position:relative;background:var(--kartya2);border:2px solid var(--vonal);border-bottom-width:4px;border-radius:16px;padding:6px 4px 8px;font-size:.78rem;font-weight:700;line-height:1.2;color:var(--szoveg)}
@@ -812,21 +814,36 @@ async function tarsakBe(){const r=await fetch("/api/profilok").then(x=>x.json())
   d.innerHTML=[...(r.profilok||[])].sort((a,b)=>(b.az===en)-(a.az===en)).map(p=>`<button class="tars ${p.az===en?"en":""}" ${p.az===en?'aria-current="true"':""} onclick="${p.az===en?"beallitasok('profil')":`profilValaszt('${esc(p.az)}',${p.pin})`}"><span data-ne-ikon>${esc(p.emoji)}</span><b>${p.az===en?"Én":esc(p.nev)}</b></button>`).join("")+`<button class="tars" onclick="${r.sajat?"masikTanulo()":"ujProfil()"}"><span data-ne-ikon>＋</span><b>Új társ</b></button>`}
 function maiKor(){Sor=A.celok.filter(c=>c.allapot==="kesz"&&c.mai!==null&&!c.mai_kesz).map(c=>c.id);const e=Sor.shift();if(e)inditLecke(e,"fo")}
 /* ---------- új tanulnivaló ---------- */
-const PELDAK=[["♟️","Sakk kezdőknek"],["🇬🇧","Angol társalgás"],["🇩🇪","Német alapok"],["🧮","Excel"],["🐍","Python programozás"],["🎸","Gitár"],["🧠","Soft skillek: tárgyalás"],["📈","Befektetés alapjai"]];
 function keretInfo(){const k=A.felhasznalo&&A.felhasznalo.keret;if(!k||k.korlatlan||!k.cel_max)return "";const marad=Math.max(0,k.cel_max-k.cel_db);
   return `<div class="halvany" style="margin:-4px 0 8px">🎟️ ${esc(k.nev)} csomag: még <b>${marad}</b> saját tanfolyamot indíthatsz (${k.cel_db}/${k.cel_max}), tanfolyamonként ${k.lecke_per_cel} leckével. A kész katalógus-tanfolyamok korlátlanok.</div>`}
 function uj(){if(SCR==="fo")hPush();SCR="uj";let f={perc:10,nap_hetente:5,hetek:4,szint:"kezdő",emoji:"📘"};window._f=f;
   const csop=(k,ertekek,fmt)=>`<div class="chipsor">${ertekek.map(v=>`<button class="valaszt ${f[k]==v?"be":""}" data-k="${k}" data-v="${esc(v)}" onclick="vv(this)">${fmt(v)}</button>`).join("")}</div>`;
-  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button></div><h2>Új tanulnivaló</h2>${keretInfo()}
+  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button></div><h2>Új tanulnivaló</h2>
+  <div class="kartya" id="jav"><div class="sor">${CSIRA("","keresgel")}<div class="buborek rug" id="javb">Keresek neked pár jó témát…</div></div><div id="javl" aria-live="polite"></div></div>
+  <h3 style="margin-top:22px" id="sajatt">Vagy írd be, amit szeretnél</h3>${keretInfo()}
   <label>Mit szeretnél megtanulni?</label><input id="f_cim" placeholder="pl. Angol társalgás, Excel, gitározás…">
-  <div class="chipsor" style="margin-top:8px">${PELDAK.map(p=>`<button class="valaszt" onclick="document.getElementById('f_cim').value='${p[1]}';window._f.emoji='${p[0]}'">${p[0]} ${p[1]}</button>`).join("")}</div>
   <label>Mi a célod? <span class="halvany">(mire kell, mit szeretnél tudni a végén)</span></label><textarea id="f_cel" rows="2" placeholder="pl. magabiztosan elbeszélgetni egy külföldi kollégával"></textarea>
   <label>Jelenlegi szint</label>${csop("szint",["teljesen kezdő","kezdő","alapok megvannak","haladó"],v=>v)}
   <label>Napi idő</label>${csop("perc",[5,10,15,20,30],v=>v+" perc")}
   <label>Hetente hány napon?</label>${csop("nap_hetente",[2,3,4,5,6,7],v=>v+" nap")}
   <label>Mekkora szakaszt tervezzünk?</label>${csop("hetek",[2,4,6,8],v=>v+" hét")}
   <label>Bármi más <span class="halvany">(opcionális: milyen módszert szeretsz, mi nem tetszik)</span></label><textarea id="f_megj" rows="2"></textarea>
-  <div style="height:16px"></div><button class="gomb" onclick="letrehoz()">✨ Tervet kérek</button>`}
+  <div style="height:16px"></div><button class="gomb" onclick="letrehoz()">✨ Tervet kérek</button>`;javBe()}
+/* témajavaslatok: a szerver rangsorolja (temak.py), itt hármasával mutatjuk */
+const Jav={d:null,k:0};
+async function javBe(valasz){const r=await api("/api/javaslatok",valasz?{valasz}:{});if(!$("#javl"))return;if(r.hiba||!r.lista){$("#javb").textContent="Most nem tudok ötletet adni, de lent beírhatod, mi érdekel.";csiraA("idle");return}
+  const elso=!Jav.d||!valasz;Jav.d=r;Jav.k=0;if(elso)Jav.nyitva=!(r.valasz.erdek.length||r.valasz.cel);javRajz();csiraA(valasz?"csodalkozik":"orul",1500)}
+function javRajz(){const {lista,valasz:v,kerdesek:q}=Jav.d,h=lista.slice(Jav.k,Jav.k+3),van=v.erdek.length||v.cel;$("#javb").textContent=!lista.length?"Ezeket mind tanulod már! Írd be lent, mi legyen a következő.":Jav.k?"Ezekhez mit szólsz?":!Jav.d.uj_mehet&&lista.some(x=>x.tip==="kesz")?"A saját tanfolyam-kereted most elfogyott, de a kész tanfolyamot rögtön kezdheted!":van?"Ezeket neked válogattam!":A.celok.length?"Ezek illenek ahhoz, amit eddig tanultál!":"Ezekkel jó kezdeni! Jelöld be, mi érdekel, és pontosabb leszek.";
+  const cs=(k,x,nev)=>`<button class="valaszt ${k==="erdek"?v.erdek.includes(x)?"be":"":v[k]===x?"be":""}" aria-pressed="${k==="erdek"?v.erdek.includes(x):v[k]===x}" onclick="javValasz('${k}','${x}')">${nev}</button>`;
+  $("#javl").innerHTML=h.map((x,i)=>`<button class="mrow jv" onclick="javKer(${Jav.k+i})"><span class="mr" data-ne-ikon>${esc(x.jel)}</span><span class="rug">${esc(x.cim)}<div class="halvany">${esc(x.miert)}</div>${x.tip==="kesz"?`<span class="jc">Kész tanfolyam · ${x.lecke} lecke · rögtön kezdheted</span>`:x.tip==="folytat"?`<span class="jc">Folytatás</span>`:""}</span></button>`).join("")+
+   (lista.length>3?`<button class="gomb masodlagos" style="margin-top:4px;padding:10px" onclick="Jav.k=Jav.k+3>=Jav.d.lista.length?0:Jav.k+3;javRajz();csiraA('billeg',900)">Mutass másokat</button>`:"")+
+   `<details id="javq" ${Jav.nyitva?"open":""} ontoggle="Jav.nyitva=this.open"><summary>Mi érdekel mostanában?</summary><div class="chipsor">${q.erdek.map(x=>cs("erdek",x.id,x.jel+" "+esc(x.nev))).join("")}</div>
+    <label>Mire kell?</label><div class="chipsor">${q.cel.map(x=>cs("cel",x.id,esc(x.nev))).join("")}</div><label>Mennyi időd van egy nap?</label><div class="chipsor">${q.perc.map(x=>`<button class="valaszt ${v.perc===x?"be":""}" aria-pressed="${v.perc===x}" onclick="javValasz('perc',${x})">${x} perc</button>`).join("")}</div></details>`}
+async function javValasz(k,x){const v=Jav.d.valasz;if(k==="erdek")v.erdek=v.erdek.includes(x)?v.erdek.filter(y=>y!==x):[...v.erdek,x];else v[k]=v[k]===x?(k==="perc"?0:""):x;javRajz();const sz=Jav.sz=(Jav.sz||0)+1;clearTimeout(Jav.t);Jav.t=setTimeout(()=>{if(sz===Jav.sz)javBe(v)},450)}
+function javKer(i){const x=Jav.d.lista[i];if(!x)return;if(x.tip==="folytat")return cel(x.cid,"terv").then(()=>{const e=[...document.querySelectorAll("#app .kartya")].find(k=>/Szakasz hozzáadása/.test(k.textContent));e&&e.scrollIntoView({block:"center",behavior:"smooth"})});
+  if(x.tip==="kesz")return katFelvesz(x.kid);
+  const f=window._f;f.emoji=x.jel;$("#f_cim").value=x.cim;$("#f_cel").value=x.cel;const p=Jav.d.valasz.perc;if(p){const b=document.querySelector(`.valaszt[data-k="perc"][data-v="${p}"]`);b&&vv(b)}
+  $("#sajatt").textContent="Nézd át, és indulhat";$("#sajatt").scrollIntoView({block:"start",behavior:"smooth"});toast("Kitöltöttem. Írd át, ha mást szeretnél.")}
 function vv(b){const k=b.dataset.k;window._f[k]=isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v;[...b.parentNode.children].forEach(x=>x.classList.toggle("be",x===b))}
 async function letrehoz(){const f=window._f;f.cim=$("#f_cim").value.trim();f.cel=$("#f_cel").value.trim();f.megjegyzes=$("#f_megj").value.trim();
   if(!f.cim){toast("Írd be, mit szeretnél megtanulni.");return}

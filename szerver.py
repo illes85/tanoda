@@ -10,6 +10,7 @@ Futtatás: tanoda.service (felhasználói systemd) → http://127.0.0.1:8090
 import difflib
 import hangcsomag
 import modszer
+import temak
 import sakk
 import admin_dash
 import hashlib
@@ -551,7 +552,9 @@ def honapok_ota(datum: str) -> int:
 def sajat_cel_db(p: dict | None = None) -> int:
     """Eddig létrehozott saját (AI-val tervezett) tanfolyamok száma; a törlés nem adja vissza a keretet."""
     p = p or profil()
-    db = p["beallitasok"].get("sajat_cel_db")
+    db = p["beallitasok"].get("sajat_cel_n")
+    if db is None and p["beallitasok"].get("sajat_cel_db"):   # a régi számláló az első tanfolyamot kétszer számolta (2026-12-29-ig)
+        db = p["beallitasok"]["sajat_cel_db"] - 1
     if db is None:   # első használat: a meglévő (nem katalógus) tanfolyamokból indul
         db = sum(1 for f in felh_dir().glob("cel_*.json") if not (olvas(f.name, {}) or {}).get("katalogus_id"))
     return int(db)
@@ -587,7 +590,7 @@ def sajat_cel_engedely() -> None:
 
 def sajat_cel_szamol() -> None:
     p = profil()
-    p["beallitasok"]["sajat_cel_db"] = sajat_cel_db(p) + 1
+    p["beallitasok"]["sajat_cel_n"] = sajat_cel_db(p) + 1
     ir("profil.json", p)
 
 
@@ -3044,6 +3047,16 @@ class Kezelo(BaseHTTPRequestHandler):
                 p["kieg"] = k
                 ir("profil.json", p)
                 return self.kuld({"ok": True, "kieg": kieg_allapot(k), "uj": x})
+            if u.path == "/api/javaslatok":   # témajavaslatok új tanfolyam előtt (AI nélkül); a válaszokat megjegyezzük
+                p = profil()
+                if isinstance(adat.get("valasz"), dict):
+                    p["temak"] = temak.valasz_tisztit(adat["valasz"])
+                    ir("profil.json", p)
+                v = temak.valasz_tisztit(p.get("temak"))
+                celok = cel_lista()
+                k = keret_allapot()
+                mehet = bool(k.get("korlatlan") or not k["cel_max"] or k["cel_db"] < k["cel_max"])   # elfogyott kerettel a kész tanfolyamok kerülnek előre
+                return self.kuld({"uj_mehet": mehet, "valasz": v, "kerdesek": temak.kerdesek(), "lista": temak.javaslatok(celok, {c["id"]: len(leckek_lista(c)) for c in celok}, katalogus_lista(), v, uj_mehet=mehet)})
             if u.path == "/api/beallitas":
                 p = profil()
                 for k, t in (("sfx", bool), ("auto", bool), ("nemit", bool), ("kopog", bool)):
@@ -3209,9 +3222,9 @@ class Kezelo(BaseHTTPRequestHandler):
                      "megjegyzes": str(adat.get("megjegyzes", ""))[:500], "emoji": str(adat.get("emoji", "📘"))[:4] or "📘",
                      "allapot": "tervezes", "letrehozva": ma().isoformat(), "leckek": {}, "kartyak": {}, "anyagok": [],
                      "szin": SZINEK[len(cel_lista()) % len(SZINEK)]}
+                sajat_cel_szamol()   # a mentés előtt: különben az első tanfolyam kétszer számítana
                 ir(f"cel_{cid}.json", c)
                 jid = munka_indit("terv", cid, terv_keszit)
-                sajat_cel_szamol()
                 return self.kuld({"id": cid, "munka": jid})
             if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/(ujraterv|anyag|lecke|kesz|torol|folyamat|bovit|jelzes|miniapp|miniapp_kesz|lecke_ujra|nehezseg|hangertek|katalogba|osszes_lecke|minifeladat|naplo)", u.path):
                 cid, mit = m.groups()
