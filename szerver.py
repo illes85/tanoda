@@ -1547,12 +1547,14 @@ REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imr
 REXI_MINTA = "Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt!"   # ugyanaz, mint a web/index.html REXI_SOROK.minta sora
 
 
-def rexi_mintak() -> None:
-    """Induláskor, háttérben elkészíti az öt hangmintát, hogy a beállításokban koppintásra azonnal szóljanak."""
-    for v in REXI_HANGOK:
-        if isinstance(hiba := tts_fajl(REXI_MINTA, "hu", v, hatter=True), str):
-            naplo("tts_hiba", hang="hu", valtozat=v, szoveg="(hangminta)", hiba=hiba[:300])
-            return
+HANG_MINTA = {"hu": "Szia! Így hangzom, amikor felolvasom a leckéidet.", "en": "Hello! This is how I sound when I read your lessons."}   # ugyanaz, mint a web/index.html MINTA
+
+
+def hangmintak() -> None:
+    """Induláskor, háttérben elkészíti a választható hangok mintáit, hogy a beállításokban koppintásra azonnal szóljanak."""
+    for ny, v, szoveg in [("hu", v, REXI_MINTA) for v in REXI_HANGOK] + [("hu", v, HANG_MINTA["hu"]) for v in HU_HANGOK] + [("en", v, HANG_MINTA["en"]) for v in EN_HANGOK]:
+        if isinstance(hiba := tts_fajl(szoveg, ny, v, hatter=True), str):
+            naplo("tts_hiba", hang=ny, valtozat=v, szoveg="(hangminta)", hiba=hiba[:300])
 
 
 HANG_ALAP = {"en": "heart", "hu": "anna~vidam"}   # amíg egy hangra kevés az értékelés, ez marad az alap
@@ -3563,7 +3565,7 @@ def main() -> None:
     admin_dash.mintavetel_indit(ADAT)
     valtozat()   # a frissítés utáni állapot rögzítése
     if hangkeszito_kesz():
-        threading.Thread(target=rexi_mintak, daemon=True).start()
+        threading.Thread(target=hangmintak, daemon=True).start()
     srv = ThreadingHTTPServer((BIND, PORT), Kezelo)
     print(f"Tanoda fut: http://{BIND}:{PORT} (házi hálózat: {lan_url()})", flush=True)
     srv.serve_forever()

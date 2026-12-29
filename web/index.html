@@ -480,7 +480,8 @@ function szikra(x,y,n=10,jelek=["✨","⭐","💚","🌟"]){for(let i=0;i<n;i++)
 const szikraEl=(el,n)=>{if(!el)return;const r=el.getBoundingClientRect();szikra(r.left+r.width/2,r.top+r.height/2,n)};
 /* ---------- felolvasás: böngésző természetes hangja, különben a Kuko saját (Anna) hangja ---------- */
 const NYELV_BCP={en:"en-US",de:"de-DE",fr:"fr-FR",es:"es-ES",it:"it-IT",pt:"pt-PT",nl:"nl-NL",pl:"pl-PL",ru:"ru-RU",uk:"uk-UA",cs:"cs-CZ",sk:"sk-SK",ro:"ro-RO",sv:"sv-SE",no:"nb-NO",da:"da-DK",fi:"fi-FI",tr:"tr-TR",el:"el-GR",ar:"ar-SA",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",hi:"hi-IN",ca:"ca-ES"};
-const vhang=l=>(typeof L!=="undefined"&&L&&L.hv&&L.hv[l])||(l==="en"?Be.enHang:l==="hu"?Be.huHang:"");
+/* a felolvasó hang neve: ha a mondat maga mondja meg (hangminta), az; különben a lecke hangváltozata, végül a beállított hang */
+const vhang=(l,v)=>v||(typeof L!=="undefined"&&L&&L.hv&&L.hv[l])||(l==="en"?Be.enHang:l==="hu"?Be.huHang:"");
 // Ha a hang gyártása tanulás közben tart (kb. 1 mp-nél tovább), apró, nem zavaró jelzés mutatja: a hang még készül, mindjárt szól
 function hangJelzesKi(){clearTimeout(window._hv);document.getElementById("hangjelzes")?.remove()}
 function hangVar(a){hangJelzesKi();window._hv=setTimeout(()=>{if(document.getElementById("hangjelzes"))return;const d=document.createElement("div");d.id="hangjelzes";d.className="hangjelzes";d.setAttribute("role","status");d.textContent="🔊 A hang még készül, mindjárt szól…";document.body.appendChild(d)},1000);
@@ -494,11 +495,11 @@ const Felolv={gen:0,aud:null,beszel:false,lassu:false,
   stop(){hangJelzesKi();this.gen++;if(this.aud){this.aud.onended=this.aud.onerror=null;this.aud.pause();this.aud=null}try{speechSynthesis.cancel()}catch(e){}this.beszel=false;csiraA("idle")},
   async mond(szegs,motor,lassu){this.stop();this.lassu=!!lassu;const g=this.gen,m=motor||this.motor();this.beszel=true;csiraA("beszel");
     for(let i=0;i<szegs.length&&g===this.gen;i++){const sz=szegs[i];
-      if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l)}&t=${encodeURIComponent(szegs[i+1].t)}`).catch(()=>{});
+      if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l,szegs[i+1].v)}&t=${encodeURIComponent(szegs[i+1].t)}`).catch(()=>{});
       const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false){const v=this.vege;this.stop();v&&v();toast("A böngésző nem engedte a hangot – koppints a 🔊 gombra.");return}}
     if(g===this.gen){this.beszel=false;csiraA("idle");Felolv.vege&&Felolv.vege()}},
   s(sz,g){return new Promise(res=>{let kesz=false,fb=false;const vege=r=>{if(!kesz){kesz=true;res(r)}};
-    const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=this.seb(sz.l);this.aud=a;hangVar(a);a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
+    const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l,sz.v)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=this.seb(sz.l);this.aud=a;hangVar(a);a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
     const tartalek=()=>{if(fb)return;fb=true;if(g!==this.gen)return vege(true);this.b(sz,g).then(vege)};   // a szerver nem tudta legyártani a hangot → az eszköz saját hangja olvassa tovább
     a.onerror=tartalek;
     a.play().catch(e=>{if(e&&e.name==="NotAllowedError")return vege(false);tartalek()})})},
@@ -547,14 +548,18 @@ const kch=(v,fel)=>`<button class="valaszt ${Be.kabala===v?"be":""}" onclick="Be
 const REXI_HANGOK=[["imre~rexi_b","Kis (fiús, nagyon magas)"],["anna~rexi_a","Cuki (lányos, vidám)"],["berta~rexi_c","Dundi (kerekebb, bájos)"],["imre~rexi_d","Bocs (mélyebb, gyengéd)"],["imre~rexi_a","Pajkos (fiús, élénk)"]];
 const REXI_SOROK={get szia(){return `Szia, én ${DNEV()} vagyok! Mit tanuljunk ma?`},udvoz:"Jó újra látni! Tanuljunk valami jót!",tokeletes:"Hibátlan! Te vagy a legjobb!",jo:"Ügyes vagy, így tovább!",hiba:"Semmi baj, a hibákból tanulunk!",szint:"Szintet léptél, juhúúú!",kituzo:"Új kitűzőt kaptál, de menő!",minta:"Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt!"};
 const Rexi={el:null,
-  mond(kulcs,kozvetlen,jelez){if(!kozvetlen&&(Be.kabala!=="dino"||!Be.rexiHang))return;const hang=kozvetlen||Be.rexiHang;if(Felolv.beszel){if(!kozvetlen)return;Felolv.stop()}const t=REXI_SOROK[kulcs]||kulcs;
-    try{if(this.el){this.el.onended=null;this.el.pause()}const a=this.el=new Audio(`/api/tts?h=hu&v=${encodeURIComponent(hang)}&t=${encodeURIComponent(t)}`);a.volume=1;const j=x=>{if(this.el===a&&jelez)jelez(x)};
+  mond(kulcs,kozvetlen,jelez,nyelv="hu"){if(!kozvetlen&&(Be.kabala!=="dino"||!Be.rexiHang))return;const hang=kozvetlen||Be.rexiHang;if(Felolv.beszel){if(!kozvetlen)return;Felolv.stop()}const t=REXI_SOROK[kulcs]||kulcs;
+    try{if(this.el){this.el.onended=null;this.el.pause()}const a=this.el=new Audio(`/api/tts?h=${nyelv}&v=${encodeURIComponent(hang)}&t=${encodeURIComponent(t)}`);a.volume=1;const j=x=>{if(this.el===a&&jelez)jelez(x)};
       const lassu=setTimeout(()=>j("lassu"),6000),vege=x=>{clearTimeout(lassu);if(this.el===a){csiraA("idle");j(x)}};j("keszul");
       a.onplaying=()=>{clearTimeout(lassu);csiraA("beszel");j("szol")};a.onended=()=>vege("kesz");a.onerror=()=>vege("hiba");   // a száj csak akkor mozog, amikor tényleg szól
       a.play().catch(e=>{if(e&&e.name!=="AbortError")vege(e.name==="NotAllowedError"?"tiltva":"hiba")})}catch(e){jelez&&jelez("hiba")}},
   async elomelegit(hang){for(const t of Object.values(REXI_SOROK)){if(Be.rexiHang!==hang)return;await fetch(`/api/tts?hatter=1&h=hu&v=${encodeURIComponent(hang)}&t=${encodeURIComponent(t)}`).catch(()=>{})}}};   // a választott hang mondatait egyesével, háttérben készíti elő: egy most kért hang mindig megelőzi
 const MINTA={hu:"Szia! Így hangzom, amikor felolvasom a leckéidet.",en:"Hello! This is how I sound when I read your lessons."};
-const vch=(k,v,fel)=>`<button class="valaszt ${Be[k]===v?"be":""}" onclick="Be.${k}='${v}';mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be');Felolv.mond([{t:MINTA['${k==="huHang"?"hu":"en"}'],l:'${k==="huHang"?"hu":"en"}'}],'s')">${fel}</button>`;
+const vch=(k,v,fel)=>`<button class="valaszt ${Be[k]===v?"be":""}" onclick="hangValaszt('${k}','${v}',this)">${fel}</button>`;
+/* Felolvasó hang választása: mindig a megkoppintott hang szólal meg (nem a legutóbbi leckéé), és ha nem sikerül, kiírja – nem szól helyette másik hang */
+function hangValaszt(k,v,b){Be[k]=v;mentBe();b.parentNode.querySelectorAll(".valaszt").forEach(x=>x.classList.remove("be"));b.classList.add("be");Felolv.stop();
+  const l=k==="huHang"?"hu":"en",ki=t=>{const d=document.getElementById("minta-"+l);if(d)d.textContent=t},nev=b.textContent;
+  Rexi.mond(MINTA[l],v,x=>ki({keszul:`⏳ ${nev}: készül a hang…`,lassu:`⏳ ${nev}: még készül, a gép dolgozik rajta. Mindjárt megszólal.`,szol:`🔊 Most ${nev} szól.`,kesz:`✅ Ez ${nev} volt.`,tiltva:"A böngésző nem engedte a hangot. Koppints rá még egyszer.",hiba:`⚠️ ${nev} hangját most nem sikerült lejátszani. Próbáld újra kicsit később.`}[x]),l)}
 function eszkozHangok(){const hs=Felolv.hangok();if(!hs.length)return`<div class="halvany" style="margin-top:10px">Az eszköz hangjai ezen a böngészőn nem érhetők el.</div>`;
   const lista=(l,k,cim)=>{const v=hs.filter(x=>x.lang.toLowerCase().replace("_","-").startsWith(l));return v.length?`<label>${cim} <span class="halvany">(az eszközé)</span></label><select onchange="Be.${k}=this.value;mentBe();Felolv.mond([{t:MINTA['${l}'],l:'${l}'}],'b')"><option value="">Automatikus</option>${v.map(x=>`<option value="${esc(x.name)}" ${Be[k]===x.name?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`:""};
   return lista("hu","bHu","🇭🇺 Magyar hang")+lista("en","bEn","🇬🇧 Angol hang")}
@@ -579,11 +584,11 @@ function beallitasok(){const d=document.createElement("div");d.className="lap";d
    <label>🗣️ Lecke felolvasása magától</label><div class="chipsor">${ch("auto",true,"Be")}${ch("auto",false,"Ki (csak gombra)")}</div>
    <label>Felolvasó forrása</label><div class="chipsor">${ch("motor","auto","Automatikus")}${ch("motor","szerver","A Kuko hangjai")}${ch("motor","bongeszo","Az eszköz hangja")}</div>
    <div class="halvany" style="margin-top:4px">Automatikus: ha az eszközöd természetes magyar hangot ad, azt használja, különben a Kuko hangjait.</div>
-   <label>🇭🇺 Magyar hang <span class="halvany">(Kuko)</span></label><div class="chipsor">${vch("huHang","anna","Anna (női)")}${vch("huHang","berta","Berta (női)")}${vch("huHang","imre","Imre (férfi)")}</div>
-   <label>🇬🇧 Angol hang <span class="halvany">(Kuko)</span></label><div class="chipsor">${vch("enHang","heart","Heart (női, amerikai)")}${vch("enHang","bella","Bella (női, amerikai)")}${vch("enHang","michael","Michael (férfi, amerikai)")}${vch("enHang","george","George (férfi, brit)")}${vch("enHang","lessac","Lessac (női, amerikai, régi)")}${vch("enHang","amy","Amy (női, amerikai)")}${vch("enHang","ryan","Ryan (férfi, amerikai)")}${vch("enHang","alba","Alba (női, brit)")}</div>
+   <label>🇭🇺 Magyar hang <span class="halvany">(Kuko)</span></label><div class="chipsor">${vch("huHang","anna","Anna (női)")}${vch("huHang","berta","Berta (női)")}${vch("huHang","imre","Imre (férfi)")}</div><div class="halvany" style="margin-top:4px" id="minta-hu" aria-live="polite">Koppints egyre, és meghallgathatod.</div>
+   <label>🇬🇧 Angol hang <span class="halvany">(Kuko)</span></label><div class="chipsor">${vch("enHang","heart","Heart (női, amerikai)")}${vch("enHang","bella","Bella (női, amerikai)")}${vch("enHang","michael","Michael (férfi, amerikai)")}${vch("enHang","george","George (férfi, brit)")}${vch("enHang","lessac","Lessac (női, amerikai, régi)")}${vch("enHang","amy","Amy (női, amerikai)")}${vch("enHang","ryan","Ryan (férfi, amerikai)")}${vch("enHang","alba","Alba (női, brit)")}</div><div class="halvany" style="margin-top:4px" id="minta-en" aria-live="polite">Koppints egyre, és meghallgathatod.</div>
    ${eszkozHangok()}
    ${A.felhasznalo&&A.felhasznalo.vendeg?"":emlBlokk}
-   <div class="sor" style="margin-top:16px;gap:8px"><button class="gomb masodlagos" onclick="Felolv.mond([{t:'Szia! Én vagyok ${KNEV()}. Együtt tanulunk, és hangosan felolvasom neked a leckéket.',l:'hu'}])">▶ Hangpróba</button><button class="gomb" onclick="this.closest('.lap').remove()">Kész</button></div>
+   <div class="sor" style="margin-top:16px;gap:8px"><button class="gomb masodlagos" onclick="Felolv.mond([{t:'Szia! Én vagyok ${KNEV()}. Együtt tanulunk, és hangosan felolvasom neked a leckéket.',l:'hu',v:Be.huHang}])">▶ Hangpróba</button><button class="gomb" onclick="this.closest('.lap').remove()">Kész</button></div>
    <div class="halvany" style="margin-top:12px;font-size:.8rem">Kuko · ${A.cimke?"teszt oldal":"éles oldal"} · változat: ${esc(A.valtozat||"?")}</div></div>`;
   document.body.appendChild(d)}
 /* ---------- konfetti ---------- */
