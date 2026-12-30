@@ -1064,8 +1064,15 @@ function kiegVesz(id){const x=kiegDarab(id),k=A.kieg;if(!x||x.van)return;const v
     A.kieg=r.kieg;d.remove();const y=kiegDarab(id);konfetti();if(y.hely==="taska"&&Be.kabala==="lapi"){ruhatarRajz();sfx.csiling()}else kiegFel(id,true);toast(`${y.nev.replace(/\u00ad/g,"")}: a tiéd!`);kozelTett("kieg",{esely:.99,var:2300});if(SCR==="fo"&&!$("#lj"))menuBe()}}
 /* A kabala szobája: kész képek egymáson (nincs 3D-számolás); hátulról előre haladó sorrend, m = mennyit mozdul el az ujj/egér után */
 const SZ_REND=["kep","fuzer","polc","lampa","noveny","szonyeg","fotel","asztal"],SZ_M={kep:0,fuzer:.4,polc:.7,lampa:1.2,noveny:1.3,szonyeg:1,fotel:2.4,asztal:3},SZ_V=1;let BOLT="ruha",LAMPA=null;
-const butor=id=>((A.szoba||{}).lista||[]).find(x=>x.id===id),sotetKint=()=>{const o=new Date().getHours();return o<6||o>=18},lampaEg=()=>LAMPA===null?sotetKint():LAMPA;
-function egbolt(nappal){const d=new Date(),o=nappal?11:d.getHours(),h=d.getMonth(),ej=o<6||o>=20,al=!ej&&(o<8||o>=16),tel=h===11||h<2,
+// napkelte és napnyugta (óra, tizedesen) a magyarországi napjárás szerint, helymeghatározás nélkül; a nyári időszámítást a készülék órájából tudjuk
+function napJaras(d=new Date()){const e=d.getFullYear(),N=(Date.UTC(e,d.getMonth(),d.getDate())-Date.UTC(e,0,0))/864e5,t=d.getTimezoneOffset(),nyari=t<Math.max(new Date(e,0,1).getTimezoneOffset(),new Date(e,6,1).getTimezoneOffset())?1:0,
+  R=Math.PI/180,B=2*Math.PI*(N-81)/365,dek=-23.44*R*Math.cos(2*Math.PI*(N+10)/365),del=11.73+nyari-(9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B))/60,fel=Math.acos((Math.sin(-.833*R)-Math.sin(47.5*R)*Math.sin(dek))/(Math.cos(47.5*R)*Math.cos(dek)))/R/15;
+  return[d.getHours()+d.getMinutes()/60,del-fel,del+fel]}
+const napszak=()=>{const [o,k,l]=napJaras();return o<k-.6||o>=l+.6?"ej":o<k+1||o>=l-1?"al":"nap"};
+// ha a Lexi lap nyitva marad, az ablak és a lámpa percenként magától követi az időt; a kézzel állított lámpa a következő sötétedésig vagy világosodásig marad úgy
+let _eg="",_sot=null;const egKovet=()=>{const k=sotetKint(),u=napszak()+k;if(_sot!==null&&_sot!==k)LAMPA=null;_sot=k;if(_eg&&_eg!==u&&$("#szr"))szobaRajz();_eg=u};setInterval(egKovet,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)egKovet()});
+const butor=id=>((A.szoba||{}).lista||[]).find(x=>x.id===id),sotetKint=()=>{const [o,k,l]=napJaras();return o<k||o>=l+.25},lampaEg=()=>LAMPA===null?sotetKint():LAMPA;egKovet();
+function egbolt(nappal){const h=new Date().getMonth(),n=nappal?"nap":napszak(),ej=n==="ej",al=n==="al",tel=h===11||h<2,
   eg=ej?"linear-gradient(#131c38,#2c3a63 70%,#46507a)":al?"linear-gradient(#7f9cc4,#f0c3a0 62%,#f6dcb8)":"linear-gradient(#8fc3e6,#d4ebf4 75%,#eef5ee)",d1=ej?(tel?"#5d6a90":"#1f2f3f"):tel?"#e6edf3":"#9dbb95",d2=ej?(tel?"#74809f":"#182633"):tel?"#f6f9fb":"#7fa67c";
   return `<div class="szeg" style="background:${eg}"><i class="nap" style="background:${ej?"#f3ecd2":al?"#ffdca6":"#fff3c9"};box-shadow:0 0 18px 5px ${ej?"#f3ecd244":"#ffe9b088"}"></i><i class="domb" style="background:${d1}"></i><i class="domb" style="background:${d2}"></i>${tel?'<i class="ho"></i>':""}</div>`}
 function szobaKep(be,uj,nappal){be=be||(A.szoba||{}).be||{};const kep=(id,st,m)=>`<img src="/szoba/${id}.webp?${SZ_V}" alt="" ${id===uj?'class="uj"':""} style="${st};--m:${m}">`,este=!nappal&&sotetKint(),l=!nappal&&be.lampa&&lampaEg(),fz=be.fuzer&&este;

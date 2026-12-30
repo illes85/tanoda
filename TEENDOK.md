@@ -229,7 +229,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Minták valódi, szabadon használható (CC0) felvételekből: https://claude.ai/artifact/6oihV316gmBNT21fqMSaVC (8 lényhang számmal, 8 nyögés betűvel). Illés választ, utána épül be. Forrás: OpenGameArt „80 CC0 creature SFX”, „Baby Animals Sounds Pack”, „Penguin sounds”.
 
 ## Lexi szobája (2026-12-30) – ÉLES (`cb08cd1`)
-- A **Lexi** fül tetején igazi szoba: fal, padló, függönyös ablak, mögötte napszak és évszak szerinti ég (télen havazik). Lentebb a **Ruhatár | Szoba** kapcsoló; 17 darab vehető KUK-ért (60–320), egyszerre 3 látszik, vásárlás előtt a szobában mutatja. Egy helyen egy darab; ami megvan, örökre megmarad.
+- A **Lexi** fül tetején igazi szoba: fal, padló, függönyös ablak, mögötte napszak és évszak szerinti ég (télen havazik). A napkelte és napnyugta a magyarországi napjárást követi az év minden napján (`napJaras`, helymeghatározás nélkül), és nyitva hagyott oldalon is magától vált; a kézzel kapcsolt lámpa a következő sötétedésig/világosodásig marad úgy (2026-12-30, teszt ág). Lentebb a **Ruhatár | Szoba** kapcsoló; 17 darab vehető KUK-ért (60–320), egyszerre 3 látszik, vásárlás előtt a szobában mutatja. Egy helyen egy darab; ami megvan, örökre megmarad.
 - Este a lámpa és a fényfüzér világít; a lámpára koppintva fel- és lekapcsol.
 - **Nem terheli a telefont:** a bútorok kész, átlátszó képek egymáson (összesen kb. 0,7 MB, csak a szükséges töltődik), 3D-ben csak Lexi él, mint eddig.
 - Képek: `maskot/szoba_blender.py` (Blender, minden darab azonos kamerával) → `maskot/szoba_csomagol.py` → `web/szoba/`. Új darab: új függvény a Blender-fájlban + sor a `BUTOROK`-ban és a `BUTOR_POLC`-ban (szerver.py). Ha a képek változnak, `SZ_V` emelése az index.html-ben.
@@ -269,5 +269,5 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Mérés:** admin → gép állapota: „Hanggyártás sora”, „Hang készítése”; ha valaki 5 mp-nél többet vár, a naplóba kerül (`hang_varakozas`).
 - **Ha kevés lesz a laptop: a HP bevonása (Illés ötlete).** A sor erre készült: a HP egy kis programmal háttérmunkát (HAMAROSAN, RAER) kérne el, és a kész hangot küldené vissza. Akkor érdemes, ha a `hang_varakozas` rendszeres.
 
-## Karbantartás-felirat az automatikus frissítésnél (2026-12-30, Illés kérése) – a teszt ágon
+## Karbantartás-felirat az automatikus frissítésnél (2026-12-30, Illés kérése) – ÉLES (`65aed4c`)
 - `karbantartas.py` + `auto_frissit.sh` + a szerver indulása + az index.html `fetch` burkolója. Próbán: a kiesés 1,3 mp helyett kb. 0,06 mp, tanulás közbeni mentés nem veszett el, hibás változatnál a visszaállásig kint marad.
