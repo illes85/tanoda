@@ -11,6 +11,7 @@ import difflib
 import hangcsomag
 import modszer
 import temak
+import vedelem
 import sakk
 import admin_dash
 import hashlib
@@ -19,20 +20,23 @@ import socket
 import unicodedata
 from http.cookies import SimpleCookie
 import html as htmlmod
+import io
 import json
 import math
 import os
 import random
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
 import time
 import traceback
 import uuid
+import zipfile
 from datetime import date, datetime, timedelta
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -54,6 +58,8 @@ MEGHIVO = os.environ.get("TANODA_MEGHIVO", "")      # nyilvános elérésnél: a
 KAPU = bool(MEGHIVO) or os.environ.get("TANODA_KAPU") == "1"   # meghívókód-kapu: közös kóddal (TANODA_MEGHIVO) és/vagy jóváhagyott jelentkezők személyes kódjával
 VENDEG_HETI_LECKE = int(os.environ.get("TANODA_VENDEG_HETI_LECKE", "8"))   # vendég: heti legfeljebb ennyi lecke készülhet (az előre elkészülők is beleszámítanak)
 VENDEG_CEL_MAX = int(os.environ.get("TANODA_VENDEG_CEL_MAX", "2"))
+OSSZ_NAPI = int(os.environ.get("TANODA_OSSZ_NAPI", "80"))   # minden vendég együtt: napi AI-generálások (a közös előfizetés védelme); 0 = nincs korlát
+SOR_MAX = int(os.environ.get("TANODA_SOR_MAX", "14"))      # egyszerre legfeljebb ennyi vendég-munka várhat sorban
 VENDEG_NAPI = int(os.environ.get("TANODA_VENDEG_NAPI", "12"))   # vendég: napi AI-generálások (terv/lecke/anyag/bővítés)
 for m in (ADAT, FELH_MAPPA, TTS_MAPPA, MUNKA_MAPPA):
     m.mkdir(exist_ok=True)
@@ -239,6 +245,7 @@ def titok() -> bytes:
 
 
 JELENT_ZAR = threading.Lock()
+KOZOS_KERET_ZAR = threading.Lock()
 JELENT_IP: dict[str, list] = {}   # ip → jelentkezések időpontjai (óránként legfeljebb 3)
 
 
@@ -365,7 +372,7 @@ button{background:#7cc4a0;color:#06210f;font-weight:800}button.m{background:#1f3
 <h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h></div></form>
 <h2>Még nincs kódom</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
 <textarea id=uz rows=3 maxlength=300 placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button class=m>Jelentkezem</button><div class=h id=jh></div></form>
-<p>A megadott adatot csak a belépésedhez és a kapcsolattartáshoz használom.</p></div></main>
+<p>A megadott adatot csak a belépésedhez és a kapcsolattartáshoz használom. <a href="/adatkezeles" style="color:#7cc4a0">Hogyan kezeljük az adataidat?</a></p></div></main>
 <script>const $=i=>document.getElementById(i),P=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba"}));
 async function k(e){e.preventDefault();const r=await P("/api/meghivo",{kod:$("kod").value});if(r.ok)location.reload();else $("h").textContent=r.hiba||"Hibás kód."}
 async function j(e){e.preventDefault();const r=await P("/api/jelentkezes",{nev:$("nev").value,elerhetoseg:$("el").value,uzenet:$("uz").value});
@@ -385,6 +392,8 @@ def profil_kod(slug: str) -> str:
         raise ValueError("Nincs ilyen tanuló.")
     if slug == ADMIN_FELH and not m.get("pin_hash"):
         raise ValueError("Az admin profilhoz előbb állíts be PIN-t, különben a kód önmagában beengedne.")
+    if m.get("torles"):
+        raise ValueError("Ez a profil törlésre vár. Előbb állítsd vissza.")
     if m.get("kapu") and (k := suti_kod(m["kapu"])):
         return k
     with JELENT_ZAR:
@@ -401,8 +410,172 @@ def eszkoz_alair(ertek: str) -> str:
     return ertek + "." + hmac.new(titok(), f"eszkoz|{ertek}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def nemzedek(slug: str) -> str:
+    """A profil belépés-nemzedéke: ha megváltozik („kilépés minden eszközről”, PIN-csere), minden korábbi belépés érvényét veszti."""
+    return str((felh_meta(slug) or {}).get("gen") or "")
+
+
 def suti_alair(slug: str) -> str:
-    return slug + "." + hmac.new(titok(), slug.encode(), hashlib.sha256).hexdigest()[:24]
+    g = nemzedek(slug)
+    return slug + "." + hmac.new(titok(), (f"{slug}|{g}" if g else slug).encode(), hashlib.sha256).hexdigest()[:24]
+
+
+def pin_beallit(meta: dict, pin: str) -> None:
+    """PIN beállítása (üres = törlés) és új nemzedék: a többi eszközön újra be kell lépni."""
+    if pin:
+        pin_ellenoriz(pin)
+        meta["so"] = uuid.uuid4().hex
+        meta["pin_hash"] = pin_hash(pin_norm(pin), meta["so"])
+    else:
+        meta.pop("pin_hash", None)
+        meta.pop("so", None)
+    meta.pop("pin_segit", None)
+    meta["gen"] = secrets.token_hex(4)
+
+
+def kod_csere(slug: str) -> tuple[str, str] | None:
+    """Új személyes kód (azonosító, kód); a régi kód és a vele megnyitott eszközök kapuja megszűnik. Az admin profilnak csak akkor, ha már volt kódja."""
+    m = felh_meta(slug)
+    if not m or (slug == ADMIN_FELH and not m.get("kapu")):
+        return None
+    with JELENT_ZAR:
+        lista = jelentkezesek()
+        j = next((x for x in lista if x.get("id") == m.get("kapu") and x.get("allapot") == "jovahagyva"), None)
+        if j:
+            j["kod"] = uj_kod()
+        else:   # közös kóddal jött, vagy a kódja a másik példányban van (azt innen nem írjuk): saját, új kód
+            j = {"id": uuid.uuid4().hex[:8], "ido": datetime.now().isoformat(timespec="seconds"), "nev": m["nev"], "elerhetoseg": "",
+                 "uzenet": f"(kód a meglévő „{slug}” profilhoz)", "allapot": "jovahagyva", "kod": uj_kod()}
+            lista.append(j)
+            m["kapu"] = j["id"]
+            meta_ment(slug, m)
+        ir_g("jelentkezesek.json", lista[-300:])
+    return j["id"], j["kod"]
+
+
+# ---- Saját adatok: letöltés, törlés (30 napig visszaállítható, utána végleges)
+TORLES_NAP = 30
+
+
+def kapu_torolt(azon: str) -> bool:
+    """Van-e a kódhoz törlésre váró profil (ilyenkor nem készíthető új, különben a törléssel újraindulna a keret)."""
+    return bool(azon and azon != "0") and any((felh_meta(x["az"]) or {}).get("kapu") == azon for x in torles_lista())
+
+
+def torles_lista() -> list[dict]:
+    ki = []
+    for d in sorted(FELH_MAPPA.iterdir()) if FELH_MAPPA.exists() else []:
+        m = felh_meta(d.name)
+        if m and m.get("torles"):
+            try:
+                nap = TORLES_NAP - (ma() - date.fromisoformat(m["torles"])).days
+            except ValueError:
+                nap = TORLES_NAP
+            ki.append({"az": d.name, "nev": m.get("nev", ""), "nap": max(0, nap)})
+    return ki
+
+
+def _sorok_nelkul(slug: str) -> None:
+    """A közös fájlokból kiveszi a tanuló sorait; a költség- és hangértékelés-sorok név nélkül maradnak (összesítéshez)."""
+    for nev, zar in (("visszajelzesek.json", JELZES_ZAR), ("jelzesek.json", JELZES_ZAR), ("ertesitesek.json", JELZES_ZAR)):
+        with zar:
+            lista = olvas_g(nev, None)
+            if isinstance(lista, list) and any(isinstance(x, dict) and x.get("user") == slug for x in lista):
+                ir_g(nev, [x for x in lista if not (isinstance(x, dict) and x.get("user") == slug)])
+    for f in sorted(ADAT.glob("*.jsonl")):
+        with IRAS_ZAR:
+            ki, valt = [], False
+            for sor in f.read_text(encoding="utf-8").splitlines():
+                try:
+                    x = json.loads(sor)
+                except ValueError:
+                    x = None
+                if isinstance(x, dict) and x.get("user") == slug:
+                    valt = True
+                    if f.name.startswith("naplo"):
+                        continue
+                    sor = json.dumps({**x, "user": "torolt"}, ensure_ascii=False)
+                ki.append(sor)
+            if valt:
+                tmp = f.with_suffix(".tmp")
+                tmp.write_text("".join(x + "\n" for x in ki), encoding="utf-8")
+                tmp.replace(f)
+
+
+def vegleg_torol(slug: str) -> bool:
+    """A 30 nap után: a profil mappája és a hozzá tartozó személyes adatok végleges törlése. Csak törlésre jelölt, lejárt, nem admin profilt."""
+    m = felh_meta(slug)
+    if not m or slug == ADMIN_FELH or not any(x["az"] == slug and x["nap"] == 0 for x in torles_lista()):
+        return False
+    d = felh_dir(slug)
+    if d.parent != FELH_MAPPA or d.is_symlink():
+        return False
+    if m.get("kapu"):
+        with JELENT_ZAR:
+            lista = jelentkezesek()
+            for x in lista:
+                if x.get("id") == m["kapu"]:
+                    x.update(nev="(törölt)", elerhetoseg="", uzenet="", allapot="visszavonva", kod="")
+            ir_g("jelentkezesek.json", lista)
+    _sorok_nelkul(slug)
+    shutil.rmtree(d)
+    return True
+
+
+def adat_csomag(slug: str) -> bytes:
+    """A tanuló minden adata egy ZIP-ben: olvasható összefoglaló (HTML) és a nyers fájlok."""
+    e, m = htmlmod.escape, {k: v for k, v in (felh_meta(slug) or {}).items() if k in ("nev", "emoji", "letrehozva", "csomag")}
+    sajat = {"profil": m, "visszajelzesek": [x for x in visszajelzesek() if x.get("user") == slug], "ertesitesek": [x for x in olvas_g("ertesitesek.json", []) if x.get("user") == slug],
+             "feladat_jelzesek": [x for x in olvas_g("jelzesek.json", []) if x.get("user") == slug], "hibanaplo": [x for x in _jsonl("naplo.jsonl") if x.get("user") == slug]}
+    kapu = (felh_meta(slug) or {}).get("kapu")
+    sajat["jelentkezes"] = [{k: x.get(k) for k in ("ido", "nev", "elerhetoseg", "uzenet")} for x in jelentkezesek() if kapu and x.get("id") == kapu]
+    p, celok = olvas("profil.json", {}), cel_lista()
+    sorok = "".join(f'<tr><td>{e(str(c.get("emoji", "")))} {e(str(c.get("cim", "")))}</td><td>{e(str(c.get("cel", "")))}</td><td>{sum(1 for v in (c.get("leckek") or {}).values() if v.get("kesz"))}</td></tr>' for c in celok)
+    vissza = "".join(f'<li>{e(str(x.get("ido", ""))[:10])}: {e(str(x.get("szoveg", "")))}</li>' for x in sajat["visszajelzesek"]) or "<li>nincs</li>"
+    lap = (f'<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adataim a Kukóban</title><style>body{{font:16px/1.5 system-ui;max-width:760px;margin:auto;padding:20px;color:#1f2925}}td,th{{text-align:left;border-bottom:1px solid #ccc;padding:6px 10px 6px 0;vertical-align:top}}</style>'
+           f'<h1>Adataim a Kukóban</h1><p>Név: <b>{e(str(m.get("nev", "")))}</b> · Regisztráció: {e(str(m.get("letrehozva", "")))} · Letöltve: {ma().isoformat()}</p><p>Pont: {e(str(p.get("xp", 0)))} · Sorozat: {e(str(p.get("sorozat", 0)))} nap</p>'
+           f'<h2>Tanfolyamaim</h2><table><tr><th>Tanfolyam</th><th>Cél</th><th>Kész lecke</th></tr>{sorok}</table><h2>Visszajelzéseim</h2><ul>{vissza}</ul><p>A „nyers” mappában minden adatod megtalálható gépi formában is (leckék, válaszok, naplóbejegyzések, beállítások). A PIN-ed és a kódod biztonsági okból nincs benne.</p></html>')
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("adataim.html", lap)
+        z.writestr("nyers/egyeb.json", json.dumps(sajat, ensure_ascii=False, indent=1))
+        for f in sorted(felh_dir(slug).rglob("*")):
+            if f.is_file() and not f.is_symlink() and f.name != "meta.json" and not f.name.endswith((".tmp", ".torolt")):
+                z.write(f, "nyers/" + str(f.relative_to(felh_dir(slug))))
+    return b.getvalue()
+
+
+HANG_TAR_MAX = int(os.environ.get("TANODA_HANG_TAR_MB", "3000")) * 1_000_000   # a kész hangfájlok tára; fölötte a legrégebbiek törlődnek (újra elkészíthetők)
+
+
+def takaritas() -> None:
+    """Óránként: lejárt törlések, régi munkák és számlálók, túl nagyra nőtt hangtár."""
+    for x in torles_lista():
+        if x["nap"] == 0 and vegleg_torol(x["az"]):
+            naplo("profil_vegleg_torolve")
+    for jid in [j for j, m in list(MUNKAK.items()) if m["allapot"] != "fut" and time.time() - m["kezdet"] > 86400]:
+        MUNKAK.pop(jid, None)
+    with HIBA_ZAR:
+        for k in [k for k, h in PIN_HIBAK.items() if time.time() - h[1] > 7200]:
+            PIN_HIBAK.pop(k, None)
+    vedelem.KORLAT.takarit()
+    fajlok = sorted(((f.stat().st_mtime, f.stat().st_size, f) for f in TTS_MAPPA.glob("*.m4a")), key=lambda x: x[0])
+    ossz = sum(x[1] for x in fajlok)
+    if ossz > HANG_TAR_MAX:
+        for _t, meret, f in fajlok:
+            if ossz <= HANG_TAR_MAX * 0.8:
+                break
+            f.unlink(missing_ok=True)
+            ossz -= meret
+
+
+def takarito_szal() -> None:
+    while True:
+        try:
+            takaritas()
+        except Exception as ex:  # noqa: BLE001
+            naplo("takaritas_hiba", hiba=str(ex)[:300])
+        time.sleep(3600)
 
 
 def suti_slug(ertek: str) -> str | None:
@@ -425,7 +598,7 @@ def felh_lista() -> list[dict]:
     out = []
     for d in sorted(FELH_MAPPA.iterdir()) if FELH_MAPPA.exists() else []:
         m = felh_meta(d.name)
-        if m:
+        if m and not m.get("torles"):   # a törlésre váró profil sehol nem látszik
             out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "pin": bool(m.get("pin_hash"))})
     return out
 
@@ -467,7 +640,7 @@ def felh_letrehoz(nev: str, emoji: str, pin: str, kapu: str = "") -> str:
     slug, i = alap if len(alap) >= 2 else alap + "x", 2
     while (felh_dir(slug) / "meta.json").exists() or slug == ADMIN_FELH:   # az „illes” az adminé (a migráció hozza létre)
         slug, i = f"{alap}-{i}", i + 1
-    meta = {"nev": nev, "emoji": emoji if emoji in EMOJIK else "🧑", "letrehozva": ma().isoformat()}
+    meta = {"nev": nev, "emoji": emoji if emoji in EMOJIK else "🧑", "letrehozva": ma().isoformat(), "gen": secrets.token_hex(4)}
     if kapu:
         meta["kapu"] = kapu   # a kód nélkül bejutott tanuló jelentkezés-azonosítója: a profilt csak ő látja az internet felől
     if pin:
@@ -671,6 +844,14 @@ def keret_fogyaszt(suly: int = 1) -> None:
     napi = felh_korlat()[1]
     if k["db"] >= napi:
         raise KeretHiba(f"Mára elfogyott a napi keret ({napi} generálás naponta). Holnap folytathatod, a már elkészült leckék addig is játszhatók.")
+    with KOZOS_KERET_ZAR:
+        kozos = olvas_g("ai_napi.json", {})
+        if kozos.get("nap") != ma().isoformat():
+            kozos = {"nap": ma().isoformat(), "db": 0}
+        if OSSZ_NAPI and kozos["db"] >= OSSZ_NAPI:
+            raise KeretHiba("Ma nagyon sokan tanultok, és elfogyott a közös AI-keret. Holnap folytathatod, a kész leckék és a kész tanfolyamok addig is mennek.")
+        kozos["db"] += suly
+        ir_g("ai_napi.json", kozos)
     k["db"] += suly
     p["beallitasok"]["keret"] = k
     ir("profil.json", p)
@@ -2302,9 +2483,11 @@ def _szal_felh(fn, slug: str, *args) -> None:
 
 def munka_indit(tipus: str, cid: str, fn, *args, suly: int = 1) -> str:
     # egy célhoz ugyanaz a munka nem indul kétszer
-    for jid, m in MUNKAK.items():
+    for jid, m in list(MUNKAK.items()):
         if m["tipus"] == tipus and m["cel"] == cid and m.get("args") == list(args) and m["allapot"] == "fut" and m.get("felh") == aktualis():
             return jid
+    if aktualis() != ADMIN_FELH and sum(1 for m in list(MUNKAK.values()) if m["allapot"] == "fut" and m.get("felh") != ADMIN_FELH) >= SOR_MAX:
+        raise KeretHiba("Most sokan kértek egyszerre leckét. Próbáld újra pár perc múlva.")
     if tipus == "lecke":
         lecke_keret(cid, args[0])   # csomag: tanfolyamonkénti / havi lecke-keret
         heti_lecke_keret()   # vendégnél heti korlát
@@ -2666,6 +2849,7 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
 # ---------------------------------------------------------------------------------------------------- HTTP
 class Kezelo(BaseHTTPRequestHandler):
     server_version = "Tanoda"
+    timeout = 45   # lassú vagy beragadt kapcsolat nem foglalhatja a helyet
 
     def log_message(self, *a):  # némán
         pass
@@ -2677,6 +2861,9 @@ class Kezelo(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(torzs)))
         self.send_header("Cache-Control", "max-age=604800" if gyorsitotar else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if tipus.startswith("text/html"):
+            for k, v in vedelem.FEJLECEK:
+                self.send_header(k, v)
         for k, v in getattr(self, "_fej", []):
             self.send_header(k, v)
         self.end_headers()
@@ -2694,6 +2881,35 @@ class Kezelo(BaseHTTPRequestHandler):
     def kulso(self) -> bool:
         """Az internet felől (alagúton: Cloudflare / Tailscale Funnel) érkezett a kérés? Az admin-felület onnan nem érhető el."""
         return any(self.headers.get(f) for f in ("CF-Connecting-IP", "CF-Ray", "Tailscale-Funnel-Request"))
+
+    def tul_sok(self) -> bool:
+        """Kérésszám-korlát az internet felől; ha betelt, válaszol is (429)."""
+        if not self.kulso() or (vedelem.KORLAT.mehet("cim:" + self.kliens_ip(), vedelem.CIM_PERC) and vedelem.KORLAT.mehet("ossz", vedelem.OSSZ_PERC)):
+            return False
+        self._fej = [("Retry-After", "20")]
+        self.kuld({"hiba": "Most túl sok kérés érkezett. Várj fél percet, és próbáld újra."}, 429)
+        return True
+
+    def pin_kell(self, slug: str, pin) -> str:
+        """Fontos művelet előtt a profil PIN-je (ha van). Üres = rendben, különben a hibaüzenet."""
+        m = felh_meta(slug) or {}
+        if not m.get("pin_hash"):
+            return ""
+        kulcsok = [(f"csere:{slug}", 5, 600)]
+        if hiba := pin_probak(kulcsok):
+            return hiba
+        if not pin_jo(m, str(pin or "")[:12]):
+            return "Hibás PIN."
+        pin_siker(kulcsok)
+        return ""
+
+    def ujra_be(self, slug: str, kapu: tuple[str, str] | None = None) -> None:
+        """Nemzedék- vagy kódcsere után ez az eszköz bent marad."""
+        if kapu and self.kapu_azon() is not None:
+            self.kapu_suti(*kapu)
+        if self.kapu_azon() is not None:
+            self.eszkoz_be([x for x in (self.eszkoz() or []) if x != slug] + [slug])
+        self.suti_be(slug)
 
     def hozzaferes(self) -> bool:
         """Meghívókód-kapu (csak ha be van kapcsolva): érvényes süti kell (közös kód vagy jóváhagyott jelentkező kódja)."""
@@ -2725,7 +2941,12 @@ class Kezelo(BaseHTTPRequestHandler):
         ertek = self.suti("tanoda_e").rpartition(".")[0]
         if not ertek or not hmac.compare_digest(self.suti("tanoda_e").encode(), eszkoz_alair(ertek).encode()):
             return None
-        return [x for x in ertek.split("~") if SLUG_RE.fullmatch(x)]
+        ki = []
+        for x in ertek.split("~"):
+            slug, _, g = x.partition("!")
+            if SLUG_RE.fullmatch(slug) and g == nemzedek(slug):   # „kilépés minden eszközről” után ez az eszköz elfelejti a profilt
+                ki.append(slug)
+        return ki
 
     def lathato(self) -> list[str]:
         """Az internet felől csak azok a profilok látszanak, amelyekkel ezen az eszközön már beléptek (visszavont kódúak nem)."""
@@ -2739,10 +2960,10 @@ class Kezelo(BaseHTTPRequestHandler):
     @staticmethod
     def profil_el(slug: str) -> bool:
         m = felh_meta(slug)
-        return bool(m) and (not m.get("kapu") or suti_kod(m["kapu"]) is not None)
+        return bool(m) and not m.get("torles") and (not m.get("kapu") or suti_kod(m["kapu"]) is not None)
 
     def eszkoz_be(self, lista: list[str]) -> None:
-        self.suti_ki("tanoda_e", eszkoz_alair("~" + "~".join(lista[-8:])))
+        self.suti_ki("tanoda_e", eszkoz_alair("~" + "~".join(x + (f"!{g}" if (g := nemzedek(x)) else "") for x in lista[-8:])))
 
     def kapcsol(self, slug: str) -> None:
         """Belépett tanuló: az eszköz megjegyzi, és ha saját kóddal jött, a (még kötetlen) profilja a kódjához kötődik."""
@@ -2766,7 +2987,7 @@ class Kezelo(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001
             return None
         slug = suti_slug(v.value) if v else None
-        if not slug or not felh_meta(slug):
+        if not slug or (felh_meta(slug) or {"torles": 1}).get("torles"):
             return None
         return slug if self.kapu_azon() is None or self.profil_el(slug) else None
 
@@ -2797,10 +3018,12 @@ class Kezelo(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path != "/healthz" and self.tul_sok():
+            return None
         try:
             if (u.path == "/admin" or u.path.startswith("/api/admin/")) and self.kulso():
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
-            if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/sw.js", "/admin", *IKONOK):
+            if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/sw.js", "/adatkezeles", "/admin", *IKONOK):
                 if u.path in ("/", "/index.html"):
                     return self.kuld(kapu_oldal(), tipus="text/html; charset=utf-8")
                 return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
@@ -2818,6 +3041,10 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld(f.read_bytes(), tipus="text/html; charset=utf-8" if f.suffix == ".html" else "audio/mp4")
             if u.path == "/healthz":   # az automatikus frissítő ellenőrzi: él-e a szerver, és fut-e háttérmunka (akkor nem indítja újra)
                 return self.kuld({"ok": True, "munka": sum(1 for m in MUNKAK.values() if m.get("allapot") == "fut")})
+            if u.path == "/adatkezeles":
+                kapcs = os.environ.get("TANODA_KAPCSOLAT", "").strip()
+                lap = (WEB / "adatkezeles.html").read_text(encoding="utf-8").replace("%KAPCSOLAT%", f"Írj ide: <b>{htmlmod.escape(kapcs)}</b>, vagy használd" if kapcs else "Használd")
+                return self.kuld(lap.encode(), tipus="text/html; charset=utf-8")
             if u.path == "/manifest.json":   # telepíthető alkalmazás; a teszt-példány más nevet és más színű ikont kap, hogy a telefonon ne keveredjenek
                 man = json.loads((WEB / "manifest.json").read_text(encoding="utf-8"))
                 if CIMKE:
@@ -2865,6 +3092,11 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/allapot":
                 self.kapcsol(slug)   # a már belépett régi tanulók eszköze és kódja is magától összekapcsolódik
                 return self.kuld(allapot())
+            if u.path == "/api/adataim":
+                if not vedelem.KORLAT.mehet("adat:" + slug, 5, 3600):
+                    return self.kuld({"hiba": "Egy órán belül ötször töltheted le. Próbáld később."}, 429)
+                self._fej = [("Content-Disposition", f'attachment; filename="kuko-adataim-{ma().isoformat()}.zip"')]
+                return self.kuld(adat_csomag(slug), tipus="application/zip")
             if u.path == "/api/villam":
                 return self.kuld(villam_kerdesek())
             if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/miniapp/(\d+)", u.path):
@@ -2895,6 +3127,8 @@ class Kezelo(BaseHTTPRequestHandler):
                                  {"allapot": "ismeretlen"}, 200 if j else 404)
             if u.path == "/api/tts":
                 q = parse_qs(u.query)
+                if self.kulso() and not vedelem.KORLAT.mehet("hang:" + slug, vedelem.HANG_10PERC, 600):
+                    return self.kuld({"hiba": "Most túl sok felolvasást kértél. Várj pár percet."}, 429)
                 return self.tts(q.get("t", [""])[0], q.get("h", ["en"])[0], q.get("v", [""])[0], hatter=q.get("hatter", [""])[0] == "1")
         except Exception as e:  # noqa: BLE001
             return self.kuld({"hiba": str(e)[:300]}, 500)
@@ -2914,6 +3148,8 @@ class Kezelo(BaseHTTPRequestHandler):
         if not self.origin_ok():
             return self.kuld({"hiba": "tiltott eredet"}, 403)
         u = urlparse(self.path)
+        if self.tul_sok():
+            return None
         if u.path.startswith("/api/admin/") and self.kulso():
             return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
         if u.path == "/api/meghivo":
@@ -2944,7 +3180,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": str(e)}, 400)
         if not self.hozzaferes() and not u.path.startswith("/api/admin/"):
             return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
-        if u.path not in ("/api/belep", "/api/kilep", "/api/eszkoz/levesz", "/api/admin/kod", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag", "/api/admin/ertesites"):
+        if u.path not in ("/api/belep", "/api/kilep", "/api/pin_uj", "/api/pin_segitseg", "/api/admin/profil", "/api/eszkoz/levesz", "/api/admin/kod", "/api/admin/dontes", "/api/admin/visszajelzes", "/api/admin/jelentkezes", "/api/admin/anyag", "/api/admin/csomag", "/api/admin/ertesites"):
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -2952,6 +3188,8 @@ class Kezelo(BaseHTTPRequestHandler):
         if u.path == "/api/beszed":
             try:
                 n = int(self.headers.get("Content-Length") or 0)
+                if self.kulso() and not vedelem.KORLAT.mehet("beszed:" + slug, vedelem.BESZED_10PERC, 600):
+                    return self.kuld({"hiba": "Pihenj egy kicsit, és pár perc múlva folytathatod a rámondást."}, 429)
                 if not 500 < n < 3_000_000:
                     return self.kuld({"hiba": "Túl rövid vagy túl hosszú felvétel."}, 400)
                 cel = parse_qs(u.query).get("t", [""])[0][:200]
@@ -2992,6 +3230,8 @@ class Kezelo(BaseHTTPRequestHandler):
                     pin_siker(kulcsok)
                 else:
                     with JELENT_ZAR:
+                        if azon is not None and kapu_torolt(azon):
+                            return self.kuld({"hiba": "Az ehhez a kódhoz tartozó profil törlésre vár. Ha vissza szeretnéd kapni, szólj annak, akitől a kódot kaptad."}, 400)
                         if azon is not None and kapu_profilok(azon):
                             return self.kuld({"hiba": "Ehhez a kódhoz már van profil. Új tanulónak saját kód kell."}, 400)
                         slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")), azon if azon and azon != "0" else "")
@@ -3013,27 +3253,82 @@ class Kezelo(BaseHTTPRequestHandler):
                 self.suti_be(None)
                 return self.kuld({"ok": True})
             if u.path == "/api/pin":
-                meta = felh_meta(aktualis())
-                if meta.get("pin_hash"):
-                    kulcsok = [(f"csere:{aktualis()}", 5, 600)]
-                    if hiba := pin_probak(kulcsok):
-                        return self.kuld({"hiba": hiba}, 429)
-                    if not pin_jo(meta, str(adat.get("regi", ""))[:12]):
-                        return self.kuld({"hiba": "A jelenlegi PIN hibás."}, 403)
-                    pin_siker(kulcsok)
-                uj = str(adat.get("uj", ""))
-                if uj:
-                    try:
-                        pin_ellenoriz(uj)
-                    except ValueError as ex:
-                        return self.kuld({"hiba": str(ex)}, 400)
-                    meta["so"] = uuid.uuid4().hex
-                    meta["pin_hash"] = pin_hash(pin_norm(uj), meta["so"])
-                else:
-                    meta.pop("pin_hash", None)
-                    meta.pop("so", None)
-                meta_ment(aktualis(), meta)
+                slug = aktualis()
+                if hiba := self.pin_kell(slug, adat.get("regi")):
+                    return self.kuld({"hiba": "A jelenlegi PIN hibás." if hiba == "Hibás PIN." else hiba}, 403)
+                meta = felh_meta(slug)
+                try:
+                    pin_beallit(meta, str(adat.get("uj", ""))[:12])
+                except ValueError as ex:
+                    return self.kuld({"hiba": str(ex)}, 400)
+                meta_ment(slug, meta)
+                self.ujra_be(slug)
                 return self.kuld({"ok": True})
+            if u.path == "/api/pin_uj":   # elfelejtett PIN: a saját személyes kóddal új PIN állítható be
+                ip, az = self.kliens_ip(), str(adat.get("az", ""))
+                kulcsok = [(f"pinuj:{ip}", 5, 600)] + ([(f"pinujp:{az}", 10, 3600)] if felh_meta(az) else [])
+                if hiba := pin_probak(kulcsok):
+                    return self.kuld({"hiba": hiba.replace("PIN", "kód")}, 429)
+                ok = kod_azonosit(str(adat.get("kod", ""))[:40])
+                sajat = [x for x in kapu_profilok(ok[0]) if x != ADMIN_FELH] if ok else []
+                if az not in sajat:
+                    return self.kuld({"hiba": "Ez a kód nem ehhez a profilhoz tartozik."}, 403)
+                meta = felh_meta(az)
+                try:
+                    if not str(adat.get("uj", "")):
+                        raise ValueError("Írd be az új PIN-t is.")
+                    pin_beallit(meta, str(adat["uj"])[:12])
+                except ValueError as ex:
+                    pin_siker(kulcsok)
+                    return self.kuld({"hiba": str(ex)}, 400)
+                meta_ment(az, meta)
+                pin_siker(kulcsok)
+                ertesites_kuld(az, "Új PIN-t állítottak be a profilodhoz a saját kódoddal. Ha nem te voltál: Én fül → PIN és belépés → Kilépés minden eszközről.")
+                self.ujra_be(az, ok)
+                return self.kuld({"ok": True})
+            if u.path == "/api/pin_segitseg":   # nincs meg a kód sem: Illés az admin Tanulók fülén látja a kérést
+                az = str(adat.get("az", ""))
+                meta = felh_meta(az)
+                if not meta or not meta.get("pin_hash") or (self.kapu_azon() is not None and az not in self.lathato()):
+                    return self.kuld({"hiba": "Nincs ilyen profil."}, 404)
+                if az != ADMIN_FELH and not meta.get("pin_segit"):
+                    meta["pin_segit"] = datetime.now().isoformat(timespec="minutes")
+                    meta_ment(az, meta)
+                return self.kuld({"ok": True})
+            if u.path == "/api/sajat_kod":
+                slug = aktualis()
+                if hiba := self.pin_kell(slug, adat.get("pin")):
+                    return self.kuld({"hiba": hiba, "pin": True}, 403)
+                try:
+                    return self.kuld({"ok": True, "kod": profil_kod(slug)})
+                except ValueError as ex:
+                    return self.kuld({"hiba": str(ex)}, 400)
+            if u.path == "/api/kilep_mindenhol":
+                slug = aktualis()
+                if hiba := self.pin_kell(slug, adat.get("pin")):
+                    return self.kuld({"hiba": hiba, "pin": True}, 403)
+                uj = kod_csere(slug)
+                meta = felh_meta(slug)
+                meta["gen"] = secrets.token_hex(4)
+                meta_ment(slug, meta)
+                self.ujra_be(slug, uj)
+                return self.kuld({"ok": True, "kod": uj[1] if uj else ""})
+            if u.path == "/api/profil_torol":
+                slug = aktualis()
+                if slug == ADMIN_FELH:
+                    return self.kuld({"hiba": "Az admin profil innen nem törölhető."}, 400)
+                if hiba := self.pin_kell(slug, adat.get("pin")):
+                    return self.kuld({"hiba": hiba, "pin": True}, 403)
+                meta = felh_meta(slug)
+                if " ".join(str(adat.get("nev", "")).split()).casefold() != meta["nev"].casefold():
+                    return self.kuld({"hiba": "A beírt név nem egyezik a profilod nevével."}, 400)
+                marad = [x for x in (self.eszkoz() or []) if x != slug] if self.kapu_azon() is not None else None
+                meta.update(torles=ma().isoformat(), gen=secrets.token_hex(4))
+                meta_ment(slug, meta)
+                if marad is not None:
+                    self.eszkoz_be(marad)
+                self.suti_be(None)
+                return self.kuld({"ok": True, "nap": TORLES_NAP})
             if u.path == "/api/profilom":   # a saját profil neve és jele
                 meta, nev = felh_meta(aktualis()), " ".join(str(adat.get("nev", "")).split())[:24]
                 if len(nev) < 2:
@@ -3141,6 +3436,19 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"ok": True, "kod": profil_kod(str(adat.get("user", "")))})
                 except ValueError as ex:
                     return self.kuld({"hiba": str(ex)}, 400)
+            if u.path == "/api/admin/profil":   # PIN törlése, törölt profil visszaállítása
+                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
+                    return self.kuld({"hiba": "tiltott"}, 403)
+                sl, mit = str(adat.get("user", "")), adat.get("mit")
+                m = felh_meta(sl)
+                if not m or mit not in ("pin_torol", "visszaallit"):
+                    return self.kuld({"hiba": "Ismeretlen tanuló vagy művelet."}, 400)
+                if mit == "pin_torol":
+                    pin_beallit(m, "")
+                else:
+                    m.pop("torles", None)
+                meta_ment(sl, m)
+                return self.kuld({"ok": True})
             if u.path == "/api/admin/csomag":
                 if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
                     return self.kuld({"hiba": "tiltott"}, 403)
@@ -3445,7 +3753,7 @@ def admin_adatok(ora: int = 24) -> dict:
                 kesz += sum(1 for v in lk.values() if v.get("kesz"))
             gen_ossz += gen
             keret_p = (p.get("beallitasok") or {}).get("keret") or {}
-            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
+            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "pin": f["pin"], "pin_segit": m.get("pin_segit", ""), "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
                          "sorozat": p.get("sorozat", 0), "utolso_nap": p.get("utolso_nap") or "", "celok": len(celok), "leckek_kesz": kesz, "leckek_gen": gen,
                          "keret_ma": keret_p.get("db", 0) if keret_p.get("nap") == ma_s else 0, "napi_limit": m.get("napi") or felh_korlat()[1] if f["az"] != ADMIN_FELH else 0,
                          "usd": kk["user"].get(f["az"], 0.0),
@@ -3488,7 +3796,7 @@ def admin_adatok(ora: int = 24) -> dict:
     vj, jz = visszajelzesek(), jelzesek()
     minta = admin_dash.minta_olvas(ADAT, ora)
     m24 = admin_dash.minta_olvas(ADAT, 24)
-    return {"valt": valtozatossag_attekintes(), "ma": ma_s, "het_eleje": het, "admin": ADMIN_FELH, "felh": felh, "kolt": kk, "minoseg": minoseg, "gy": {"tipusok": {k: tuple(v) for k, v in tip.items()}, "gyanus": gyanus[:20]},
+    return {"torles": torles_lista(), "ai_napi": (olvas_g("ai_napi.json", {}), OSSZ_NAPI), "valt": valtozatossag_attekintes(), "ma": ma_s, "het_eleje": het, "admin": ADMIN_FELH, "felh": felh, "kolt": kk, "minoseg": minoseg, "gy": {"tipusok": {k: tuple(v) for k, v in tip.items()}, "gyanus": gyanus[:20]},
             "tanulsag": len(olvas_g("tanulsagok.json", [])), "vissza": {"nyitott": sum(1 for x in vj if x["allapot"] in ("uj", "folyamatban")), "ossz": len(vj)},
             "jelzes": {"nyitott": sum(1 for x in jz if x["allapot"] == "uj"), "ossz": len(jz)}, "minta": minta, "elso_minta": (admin_dash.minta_olvas(ADAT, 24 * 8) or [{"t": 0}])[0]["t"], "magok": os.cpu_count() or 1,
             "rendszer": {"van": bool(m24), "cpu_atlag": sum(r["cpu"] for r in m24) / max(1, len(m24)), "cpu_csucs": max([r["cpu"] for r in m24] or [0]),
@@ -3665,7 +3973,8 @@ def main() -> None:
     valtozat()   # a frissítés utáni állapot rögzítése
     if hangkeszito_kesz():
         threading.Thread(target=hangmintak, daemon=True).start()
-    srv = ThreadingHTTPServer((BIND, PORT), Kezelo)
+    threading.Thread(target=takarito_szal, daemon=True).start()
+    srv = vedelem.Kiszolgalo((BIND, PORT), Kezelo)
     print(f"Tanoda fut: http://{BIND}:{PORT} (házi hálózat: {lan_url()})", flush=True)
     srv.serve_forever()
 

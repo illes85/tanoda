@@ -181,3 +181,13 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Android (Chrome): saját ikon, teljes képernyő, magától frissül; Én fül → „Kuko a telefonodra”, és egy kártya a Ma fülön az első kész lecke után (elutasítva 30 napig nem jön). iPhone-on lépésenkénti útmutató. A teszt oldal külön névvel („Kuko teszt”) és sárga ikonnal települ.
 - Internet nélkül érthető oldalt mutat; tanulói adatot nem tárol a telefonon (`web/sw.js`). Ikonok: `web/ikon-*.png` (a kabala képéből).
 - **Később:** Play Áruház (fizetős Google fejlesztői fiók Illésnek; ugyanez az oldal csomagolva), értesítés közvetlenül a telefonra, leckék letöltése internet nélküli tanuláshoz.
+
+## Béta-biztonság (2026-12-30, Illés: „ezek mehetnek”) – KÉSZ a teszt ágon
+- **Kilépés minden eszközről** (Én → PIN és belépés): minden korábbi belépés és a régi saját kód érvényét veszti, ez az eszköz bent marad, új kódot kap. PIN-csere is kilépteti a többi eszközt. A saját kód az appban megnézhető.
+- **Elfelejtett PIN:** a belépő lapon a saját kóddal új PIN adható; ha a kód sincs meg, segítségkérés → az admin Tanulók fülén 🆘 jelzés, 🔑 Kód vagy „PIN törlése”.
+- **Az adataim** (Én fül): tájékoztató (`web/adatkezeles.html`, `/adatkezeles`, kód nélkül is olvasható), letöltés ZIP-ben (PIN és kód nélkül), profil törlése (30 napig az adminban visszaállítható, utána a `takaritas()` véglegesen törli).
+- **Túlterhelés ellen** (`vedelem.py`): egyszerre legfeljebb 64 kérés, internetcímenként 400 / összesen 2000 kérés percenként, felolvasás- és rámondás-korlát, legfeljebb 14 vendég-munka a sorban, közös napi AI-keret: 80 generálás (`TANODA_OSSZ_NAPI`; az admin profilra nem vonatkozik), a hangtár 3 GB fölött a legrégebbieket törli. Biztonsági fejlécek (CSP) az oldalakon.
+- 0-val kezdődő PIN is menthető (eddig a beviteli mező levágta a nullát).
+- A kabala próbagombjai csak a teszt oldalon látszanak. A kiegészítők csak befejezett állomásért és csillagért járnak (a szerver ellenőrzi).
+- **Illéstől kell:** kapcsolattartó e-mail-cím a tájékoztatóba (`TANODA_KAPCSOLAT` a laptop beállításában, a tárolóba nem kerül). Fizetős indulás előtt jogász nézze át a szöveget.
+- **Következő:** Google-fiókos belépés a kód mellett (7. pont).
