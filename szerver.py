@@ -55,7 +55,8 @@ MODELL_OLCSO = os.environ.get("TANODA_MODELL_OLCSO", "claude-haiku-5-5")
 FELH_MAPPA = ADAT / "felhasznalok"
 BIND = os.environ.get("TANODA_BIND", "0.0.0.0")   # a házi hálózaton is elérhető; a tailscale serve továbbra is a 127.0.0.1-re mutat
 ADMIN_FELH = "illes"                                # az admin/tulajdonos profilja (ennek nincs vendég-keret)
-CIMKE = os.environ.get("TANODA_CIMKE", "")          # pl. "tesztoldal": finom jelzés a lap sarkában (csak a teszt-példányon)
+CIMKE = os.environ.get("TANODA_CIMKE", "")          # pl. "teszt": jól látható sáv a lap tetején, link a normál oldalra (csak a teszt-példányon)
+ELES_CIM = os.environ.get("TANODA_ELES_CIM", "https://kuko.szilab.hu/")
 MEGHIVO = os.environ.get("TANODA_MEGHIVO", "")      # nyilvános elérésnél: az oldal csak meghívókóddal nyílik meg (üres = nincs kapu, házi hálózat / tailnet)
 KAPU = bool(MEGHIVO) or os.environ.get("TANODA_KAPU") == "1"   # meghívókód-kapu: közös kóddal (TANODA_MEGHIVO) és/vagy jóváhagyott jelentkezők személyes kódjával
 VENDEG_HETI_LECKE = int(os.environ.get("TANODA_VENDEG_HETI_LECKE", "8"))   # vendég: heti legfeljebb ennyi lecke készülhet (az előre elkészülők is beleszámítanak)
@@ -335,7 +336,7 @@ def kapu_oldal(g: dict | None = None) -> bytes:
         uj = (f'{f"<section>{gomb}<div class=h id=gh role=alert></div></section>" if gomb else ""}<section><h2>Új vagyok itt</h2><p>Erre a hétre beteltek a helyek. Hétfőn újra lehet fiókot csinálni, vagy jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>'
               '<form onsubmit="j(event)"><input id=nev aria-label="Neved" placeholder="A neved" maxlength=40><input id=el aria-label="Elérhetőség" placeholder="Hogyan érjelek el? (e-mail vagy telefon)" maxlength=80>'
               '<textarea id=uz rows=2 maxlength=300 aria-label="Mit tanulnál" placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button>Jelentkezem</button><div class=h id=jh role=alert></div></form></section>')
-    return KAPU_OLDAL.replace("%UJ%", uj).replace("%REJT%", " hidden" if g.get("uj") else "").encode()
+    return KAPU_OLDAL.replace("%UJ%", uj).replace("%REJT%", " hidden" if g.get("uj") else "").replace("%TESZT%", KAPU_TESZT if CIMKE else "").encode()
 
 
 def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str, google: str = "") -> dict | None:
@@ -384,6 +385,7 @@ def jelentkezes_dontes(jid: str, dontes: str) -> dict:
 
 
 IKONOK = ("/ikon-192.png", "/ikon-512.png", "/ikon-mask.png", "/ikon-180.png")   # kód nélkül is elérhetők (telepítés, kapu-oldal)
+KAPU_TESZT = (f'<section class=t><h2>🧪 Ez a TESZT oldal</h2><p>Itt az újdonságokat próbáljuk ki. A fiókod és a haladásod külön van a normál Kukótól.</p><a class=tl href="{ELES_CIM}">Ugrás a normál Kukóra →</a></section>')
 KAPU_OLDAL = """<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko</title>
 <link rel=manifest href=/manifest.json><link rel=icon href=/ikon-192.png><link rel=apple-touch-icon href=/ikon-180.png>
 <meta name=theme-color content="#131715" media="(prefers-color-scheme:dark)"><meta name=theme-color content="#f6f4ee" media="(prefers-color-scheme:light)">
@@ -395,8 +397,8 @@ p{color:var(--ha);margin:4px 0}section{background:var(--k);border:1px solid var(
 input,textarea,button{width:100%;padding:13px;border-radius:13px;font:inherit}input,textarea{background:var(--bg);color:var(--sz);border:1.5px solid var(--v);margin-top:8px}input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--z);outline-offset:1px}
 button{background:var(--z);color:var(--gs);border:0;border-bottom:3px solid var(--z2);font-weight:700;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}button.m{background:var(--k2);color:var(--sz);border-bottom-color:var(--v)}
 button.g{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}.v{display:flex;align-items:center;gap:10px;color:var(--ha);margin:14px 0 0}.v:before,.v:after{content:"";flex:1;height:1px;background:var(--v)}
-.a{font-size:.9rem;margin-top:12px}.h{color:var(--p)}.h:not(:empty){margin-top:8px}.o{color:var(--z)}a{color:var(--z)}.kod{font-size:2rem;font-weight:800;letter-spacing:4px;color:var(--z);text-align:center;margin:12px 0}footer{text-align:center;margin-top:16px;font-size:.9rem}</style>
-<main><header><img src=/ikon-192.png alt="" width=84 height=84><h1>Kuko</h1><p>Tanulj bármit, napi pár percben. Lexi, a dínó végig veled tart.</p></header><div id=lap>
+.a{font-size:.9rem;margin-top:12px}.h{color:var(--p)}.h:not(:empty){margin-top:8px}.o{color:var(--z)}a{color:var(--z)}.kod{font-size:2rem;font-weight:800;letter-spacing:4px;color:var(--z);text-align:center;margin:12px 0}footer{text-align:center;margin-top:16px;font-size:.9rem}.t{background:#f5c04a;border:0;color:#2b1d00}.t h2{margin-bottom:4px}.t p{color:#2b1d00}.tl{display:block;text-align:center;background:#2b1d00;color:#fff;border-radius:13px;padding:12px;margin-top:12px;font-weight:700;text-decoration:none}</style>
+<main><header><img src=/ikon-192.png alt="" width=84 height=84><h1>Kuko</h1><p>Tanulj bármit, napi pár percben. Lexi, a dínó végig veled tart.</p></header>%TESZT%<div id=lap>
 %UJ%
 <button type=button class=m id=mb%REJT% aria-expanded=false onclick="mv()">Már van fiókom</button>
 <section id=mar hidden><h2>Belépés</h2><form onsubmit="n(event)"><input id=bn aria-label="Neved" placeholder="A neved" maxlength=24 autocomplete=username><input id=bp aria-label="PIN" placeholder="PIN" type=password inputmode=numeric maxlength=12 autocomplete=current-password><button>Belépek</button><div class=h id=bh role=alert></div></form>
@@ -2731,7 +2733,7 @@ def allapot() -> dict:
     celok = cel_lista()
     sz = szint_adat(p["xp"])
     mai = p["napi"].get(ma().isoformat(), {"xp": 0, "leckek": 0})
-    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "valtozat": valtozat(), "cimke": bool(CIMKE), "beallitasok": p["beallitasok"],
+    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "valtozat": valtozat(), "cimke": bool(CIMKE), "eles_cim": ELES_CIM if CIMKE else "", "beallitasok": p["beallitasok"],
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "ertesitesek": ertesitesek(aktualis()),
@@ -3279,9 +3281,12 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/" or u.path == "/index.html":
                 lap = (WEB / "index.html").read_bytes()
                 if CIMKE:
-                    jel = ('<div style="position:fixed;top:6px;right:6px;z-index:99999;pointer-events:none;opacity:.7;background:#f59e0b;color:#fff;'
-                           'font:600 11px system-ui;padding:2px 8px;border-radius:99px">' + htmlmod.escape(CIMKE) + '</div>').encode()
-                    lap = lap.replace(b"</body>", jel + b"</body>", 1) if b"</body>" in lap else lap + jel
+                    # a sáv a lap tetején van, görgetéssel elmegy, semmit nem takar; leckében (ott nem látszik) csak egy kis sarokjelzés marad
+                    sav = ('<style>#tesztsav{display:flex;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;padding:8px 14px;font-weight:600;font-size:.92rem;line-height:1.3;background:#f5c04a;color:#2b1d00;'
+                           'border-bottom:6px solid;border-image:repeating-linear-gradient(-45deg,#2b1d00 0 10px,#f5c04a 10px 20px) 6}#tesztsav a{color:#fff;background:#2b1d00;border-radius:99px;padding:6px 14px;text-decoration:none;white-space:nowrap}'
+                           '#tesztpont{display:none;position:fixed;top:6px;right:6px;z-index:99999;pointer-events:none;background:#f5c04a;color:#2b1d00;font:700 11px system-ui;padding:2px 9px;border-radius:99px}body:has(#lj) #tesztpont{display:block}</style>'
+                           f'<div id="tesztsav" role="note"><span>🧪 Ez a <b>TESZT</b> oldal</span><a href="{ELES_CIM}">Normál Kuko →</a></div><div id="tesztpont" aria-hidden="true">teszt</div>').encode()
+                    lap = lap.replace(b'<div id="app"', sav + b'<div id="app"', 1)
                 return self.kuld(lap, tipus="text/html; charset=utf-8")
             if CIMKE and (m := re.fullmatch(r"/hangminta/(index\.html|[\w.-]{3,80}\.m4a)", u.path)):   # csak a teszt-példányon: a hangminta.py eredménye
                 f = ADAT / "hangminta" / m.group(1)

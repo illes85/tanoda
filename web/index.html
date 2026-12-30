@@ -750,6 +750,9 @@ async function ujJelentkezik(){const r=await api("/api/jelentkezes",{nev:$("#mt_
 async function profilLevesz(az){const p=(window._pr.profilok||[]).find(x=>x.az===az);if(!confirm(`Levegyük erről az eszközről: ${p?p.nev:az}? A haladás megmarad. ${p&&p.pin?"Visszalépni a saját kóddal vagy névvel és PIN-nel lehet.":"Visszalépni csak a saját kóddal lehet!"}`))return;const r=await api("/api/eszkoz/levesz",{az});if(r.ok)location.reload();else toast(r.hiba||"Nem sikerült")}
 document.addEventListener("input",e=>{const i=e.target;if(i.tagName==="INPUT"&&i.type!=="password"&&!/pin/i.test(i.id)&&(i.inputMode==="numeric"||i.type==="number")){const v=szam0(i.value);if(v!==i.value&&/^\d+$/.test(i.value))i.value=v}});
 const szam0=s=>/^\d+$/.test(s)?(s.replace(/^0+(?=\d)/,"")):s;
+/* teszt oldal: eszközönként egyszer felugró figyelmeztetés (a lap tetején lévő sáv mindig ott van) */
+function tesztSzol(){if(!A.cimke||!A.eles_cim)return;try{if(localStorage.teszt_szolt)return;localStorage.teszt_szolt=Date.now()}catch(e){return}
+  lapKi("🧪 Ez a teszt oldal",`<p>Itt az újdonságokat próbáljuk ki, ezért előfordulhat hiba. A fiókod és a haladásod <b>külön van</b> a normál Kukótól.</p><a class="gomb" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${esc(A.eles_cim)}">Ugrás a normál Kukóra</a><button class="gomb masodlagos" style="margin-top:8px" onclick="this.closest('.lap').remove()">Maradok, tesztelek</button>`)}
 function lapKi(cim,ht){const d=document.createElement("div");d.className="lap";d.onclick=e=>{if(e.target===d)d.remove()};d.innerHTML=`<div role="dialog" aria-label="${esc(cim)}"><div class="sor"><h3 class="rug">${cim}</h3><button class="chip" style="border:0" aria-label="Bezárás" onclick="this.closest('.lap').remove()">✕</button></div>${ht}</div>`;document.body.appendChild(d);return d}
 const PINM=(id,ph,tobbi="")=>`<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="${ph}" ${tobbi}>`;
 async function profilValaszt(az,pin){if(pin){const d=lapKi("🔒 Add meg a PIN-ed",`${PINM("be_pin","PIN","onkeydown=\"if(event.key==='Enter')$('#be_gomb').click()\"")}<div class="hibasor" id="be_h" role="alert"></div><button class="gomb" id="be_gomb">Belépek</button><button class="gomb masodlagos" style="margin-top:8px" id="be_elf">Elfelejtettem a PIN-em</button>`);
@@ -1609,7 +1612,7 @@ function ikonosit(gy){if(!gy||gy.nodeType!==1&&gy.nodeType!==3)return;if((gy.nod
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)ikonosit(n)}).observe(document.body,{childList:true,subtree:true});
 ikonosit(document.body);
 (async()=>{const g=new URLSearchParams(location.search).get("g");if(g)history.replaceState(history.state,"","/");await fo();
-  if(g&&G_UZ[g])g==="kotve"?toast(G_UZ[g]):lapKi("Google-belépés",`<p>${G_UZ[g]}</p><button class="gomb" onclick="this.closest('.lap').remove()">Rendben</button>`);if(belepve()){if(!g)googleAjanl();if(!document.querySelector(".lap"))Telep.ajanl()}})();
+  if(g&&G_UZ[g])g==="kotve"?toast(G_UZ[g]):lapKi("Google-belépés",`<p>${G_UZ[g]}</p><button class="gomb" onclick="this.closest('.lap').remove()">Rendben</button>`);if(belepve()){if(!g)googleAjanl();if(!g&&!document.querySelector(".lap"))tesztSzol();if(!document.querySelector(".lap"))Telep.ajanl()}})();
 </script>
 <script>
 /* Enter = a most éppen fő gomb (lecke: Tovább / Ellenőrzés / Folytatás; űrlap: elküldés; főoldal: Mai kör) */

@@ -221,3 +221,5 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Új belépőoldal (Illés kérése: amíg van heti szabad hely, ne meghívókódos kapu fogadjon) – KÉSZ a teszt ágon:** „Új vagyok itt” (Google vagy csak egy név → azonnal kész a fiók és a saját kód) és „Már van fiókom” (név + PIN, vagy kód). Ha a heti 3 hely betelt, jelentkezni lehet.
 - Név + PIN belépés már közvetlenül a belépőoldalról is megy (ugyanazokkal a próbálkozási korlátokkal). Egy helyről hetente több új fiók is készülhet (a heti 3 és az óránkénti 3 a korlát).
 - A teszt és az éles külön nyilvántartás: a Google-összekötést mindkettőn külön kell megcsinálni.
+- Az új belépőoldal (`555fb6c`) Illés jóváhagyásával az élesen is kint van (2026-12-30).
+- **Teszt oldal jelzése (Illés kérése) – KÉSZ a teszt ágon:** sárga csíkos sáv a lap tetején linkkel a normál Kukóra, kártya a belépőoldalon, eszközönként egyszer felugró figyelmeztetés; leckében csak kis sarokjelzés. Az élesen semmi nem látszik belőle (`TANODA_CIMKE`, link: `TANODA_ELES_CIM`).
