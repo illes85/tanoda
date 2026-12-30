@@ -332,6 +332,7 @@ def rendszer(D: dict, tok: str, ora: int) -> str:
         csempe("AI-folyamatok", str(u["claude"]), f'egyszerre legfeljebb {max(r["claude"] for r in mi)}'),
         csempe("Tanoda memóriája", f'{u["rss"]} MB', "a szerver-folyamat"),
         csempe("Hanggyártás sora", str(h["most"] + h["hamarosan"] + h["raer"]), f'most várnak rá: {h["most"]} · előre készül: {h["hamarosan"] + h["raer"]}', "fig" if h["most"] > 5 else ""),
+        *([csempe("Segítő gép", e(h["segito"]["nev"]), f'{int(time.time() - h["segito"]["t"])} mp-e jelentkezett · {h["segito"].get("db", 0)} hangot készített')] if h.get("segito") else []),
         csempe("Hang készítése", f'{h["atlag"]} mp', f'mondatonként · indulás óta {h["kesz"]} kész, {h["hibas"]} hibás, {h["lassu"]} nem készült el időben', "fig" if h["lassu"] else ""),
     ])
     d = lambda k, cim, egy, szin, fix=None: f'<div class="kart"><h2>{cim}</h2>{vonal(mi, k, egy, szin, fix, ora)}</div>'  # noqa: E731

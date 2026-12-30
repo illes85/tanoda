@@ -26,9 +26,8 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then naplo "helyi v�
 MUNKA=$(curl -fs -m 5 "http://127.0.0.1:$PORT/healthz" | sed -n 's/.*"munka": *\([0-9]*\).*/\1/p')
 if [ -n "$MUNKA" ] && [ "$MUNKA" -gt 0 ]; then naplo "fut $MUNKA háttérmunka, a frissítés a következő körre marad"; exit 0; fi
 
-VALT=$(git diff --name-only "$REGI" "$UJ")
 git checkout -q -B "$AG" "origin/$AG" || { naplo "az átváltás nem sikerült"; exit 1; }
-echo "$VALT" | grep -qE '^(hangkeszito|kokoro_hang)\.py$' && rm -f "$MAPPA"/.tts/* 2>/dev/null   # a hangfájlok újrakészülnek az új beállítással
+# a hangokat nem kell törölni: ha a hangkészítő program változik, új néven készülnek (szerver.py, hang_ujj)
 $SYSTEMCTL restart "$SZOLG"
 # „él” = bármilyen HTTP-válasz jön (a régi kód a /healthz-ra „belépés szükséges”-t felel, az is élő szervert jelent)
 ok=0; for i in 1 2 3 4 5 6 7 8; do sleep 2; K=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz"); [ "$K" != "000" ] && { ok=1; break; }; done

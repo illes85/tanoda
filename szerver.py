@@ -47,7 +47,8 @@ ITT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ITT.parent))
 sys.path.insert(0, str(ITT))   # önálló tanoda-tárolóban a hangkeszito.py a gyökérben van
 ADAT = Path(os.environ["TANODA_ADAT"]) if os.environ.get("TANODA_ADAT") else ITT / "adat"  # a TANODA_ADAT csak teszthez
-TTS_MAPPA = ITT / ".tts"
+TTS_MAPPA = Path(os.environ.get("TANODA_TTS") or ITT / ".tts").expanduser()   # a kész hangok tára; az éles és a teszt közösen is használhatja
+TTS_KOZOS = TTS_MAPPA != ITT / ".tts"
 WEB = ITT / "web"
 MUNKA_MAPPA = Path("/tmp/tanoda_munka")  # a Claude innen fut, hogy ne töltse be a ~/agentek CLAUDE.md-jét
 PORT = int(os.environ.get("TANODA_PORT", "8090"))
@@ -634,6 +635,31 @@ def adat_csomag(slug: str) -> bytes:
 HANG_TAR_MAX = int(os.environ.get("TANODA_HANG_TAR_MB", "3000")) * 1_000_000   # a kész hangfájlok tára; fölötte a legrégebbiek törlődnek (újra elkészíthetők)
 
 
+def hang_program() -> str:
+    """A hangkészítő program ujjlenyomata."""
+    return hashlib.sha1(b"".join((ITT / x).read_bytes() for x in ("hangkeszito.py", "kokoro_hang.py"))).hexdigest()[:8]
+
+
+def hang_ujj() -> str:
+    """A felolvasás módjának ujjlenyomata a fájlnévben: ha a hangkészítő program megváltozik, új néven készülnek a hangok, így a teszten próbált új mód nem keveredik az élesével.
+    Üres, amíg a program ugyanaz, mint a közös tár bevezetésekor (hogy a régi hangok megmaradjanak)."""
+    u = hang_program()
+    return "" if u == "ea81dbd8" else u + "|"
+
+
+HANG_UJJ = hang_ujj()
+
+
+def hangtar_atvesz() -> None:
+    """Közös tárnál a saját mappában már kész hangokat is beteszi (másolat nélkül, a meglévőt nem írja felül)."""
+    if TTS_KOZOS:
+        for f in (ITT / ".tts").glob("*.m4a"):
+            try:
+                os.link(f, TTS_MAPPA / f.name)
+            except OSError:   # már megvan, vagy másik lemezen van
+                pass
+
+
 def takaritas() -> None:
     """Óránként: lejárt törlések, régi munkák és számlálók, túl nagyra nőtt hangtár."""
     for x in torles_lista():
@@ -647,7 +673,7 @@ def takaritas() -> None:
     vedelem.KORLAT.takarit()
     fajlok = sorted(((f.stat().st_mtime, f.stat().st_size, f) for f in TTS_MAPPA.glob("*.m4a")), key=lambda x: x[0])
     ossz = sum(x[1] for x in fajlok)
-    if ossz > HANG_TAR_MAX:
+    if ossz > HANG_TAR_MAX and not (TTS_KOZOS and CIMKE):   # közös tárból csak az éles töröl
         fix = {tts_terv(t, ny, v)[0] for ny, v, t in fix_hangok()}   # a mindenkinek közös, előre gyártott hangok maradnak
         for _t, meret, f in fajlok:
             if ossz <= HANG_TAR_MAX * 0.8:
@@ -1092,6 +1118,33 @@ def kieg_allapot(k: dict) -> dict:
     lista = [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in k["van"]} for i, n, h, ar in KIEGESZITOK]
     marad = [i for i in POLC if i not in k["van"]]
     return {"lista": lista, "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:]), "szezon": szezon(), "kuk": k["kuk"], "jar": KUK_JAR}
+
+
+# Lexi szobája: (azonosító, név, hely, ár). Egy helyen egyszerre egy darab van; a képek a web/szoba mappában (maskot/szoba_blender.py készíti őket)
+BUTOROK = [("fal_zsalya", "Zsályazöld fal", "fal", 100), ("fal_ejkek", "Éjkék fal", "fal", 120), ("fal_terrakotta", "Terrakotta fal", "fal", 120),
+           ("tajkep", "Hegyvidéki tájkép", "kep", 70), ("dinonyomat", "Dínós nyomat", "kep", 90), ("csillagterkep", "Csillagtérkép", "kep", 130), ("fenyfuzer", "Fényfüzér", "fuzer", 120),
+           ("konyvespolc", "Könyvespolc", "polc", 220), ("allolampa", "Állólámpa", "lampa", 110), ("monstera", "Könnyező\u00adpálma", "noveny", 60), ("citromfa", "Citromfa", "noveny", 110),
+           ("kerekszonyeg", "Fonott gyapjú\u00adszőnyeg", "szonyeg", 80), ("csikosszonyeg", "Szövött szőnyeg", "szonyeg", 120), ("zoldfotel", "Zsályazöld fotel", "fotel", 180), ("borfotel", "Bőrfotel", "fotel", 320),
+           ("teasasztal", "Teázóasztal", "asztal", 140), ("tavcso", "Réz távcső", "asztal", 260)]
+BUTOR_POLC = ("kerekszonyeg", "monstera", "tajkep", "zoldfotel", "allolampa", "fal_zsalya", "konyvespolc", "fenyfuzer", "dinonyomat", "teasasztal", "citromfa", "csikosszonyeg", "fal_ejkek", "csillagterkep", "borfotel",
+              "fal_terrakotta", "tavcso")
+try:
+    BUTOR_HOL = json.loads((WEB / "szoba" / "szoba.json").read_text(encoding="utf-8"))   # melyik darab hol látszik a szobában (bal, fent, szélesség, magasság – százalék)
+except (OSError, ValueError):
+    BUTOR_HOL = {}
+
+
+def szoba_most(p: dict) -> dict:
+    s = p.get("szoba") if isinstance(p.get("szoba"), dict) else {}
+    van = [i for i, *_ in BUTOROK if i in (s.get("van") or [])]
+    be = s.get("be") if isinstance(s.get("be"), dict) else {}
+    return {"van": van, "be": {h: i for i, _, h, _ in BUTOROK if i in van and be.get(h) == i}}
+
+
+def szoba_allapot(p: dict) -> dict:
+    s = szoba_most(p)
+    marad = [i for i in BUTOR_POLC if i not in s["van"]]
+    return {"lista": [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in s["van"], "hol": BUTOR_HOL.get(i)} for i, n, h, ar in BUTOROK], "be": s["be"], "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:])}
 
 
 def beallitas_latszik(b: dict, k: dict) -> dict:
@@ -1985,6 +2038,7 @@ def fix_hangok() -> list[tuple[str, str, str]]:
 
 def hangmintak() -> None:
     """Induláskor sorba állítja a hiányzó fix hangokat (hangminták, köszöntések, viccek), hogy később senkinek ne kelljen várnia rájuk."""
+    hangtar_atvesz()
     for ny, v, szoveg in fix_hangok():
         f, keszit = tts_terv(szoveg, ny, v)
         if not f.exists():
@@ -1996,6 +2050,8 @@ def _hiba_naploz(keszit, ny: str, v: str, szoveg: str):  # noqa: ANN001, ANN202
         if (hiba := keszit(cel) or ""):
             naplo("tts_hiba", hang=ny, valtozat=v, szoveg=szoveg[:120], hiba=hiba[:300])
         return hiba
+    if hasattr(keszit, "munka"):
+        f.munka = keszit.munka
     return f
 
 
@@ -2079,6 +2135,33 @@ def hangkeszito_kesz() -> bool:
     return Path(hangkeszito.PIPER).exists()
 
 
+def hang_mod(h: str, v: str) -> tuple[str, str]:
+    """(hang, hangulat) a hangkészítőnek."""
+    alap, _, hangulat = v.partition("~")
+    return alap, hangulat or ("" if h != "hu" or alap == "imre" else "vidam")
+
+
+# ---- segítő gép (pl. a HP): a hang_segito.py innen kéri a háttérben készülő hangokat; csak az otthoni hálózatról és kulccsal
+def segito_kulcs() -> str:
+    f = ADAT / "segito_kulcs"
+    try:
+        if len(k := f.read_text().strip()) >= 16:
+            return k
+    except OSError:
+        pass
+    k = secrets.token_hex(12)
+    f.write_text(k)
+    f.chmod(0o600)
+    return k
+
+
+def segito_fajlok() -> dict[str, Path]:
+    """Amit a segítő gép letölthet: a hangkészítő program és a hangmodellek."""
+    m = ITT / "hangmodellek"
+    ki = {x: ITT / x for x in ("hangkeszito.py", "kokoro_hang.py", "hang_segito.py")}
+    return ki | {f"hangmodellek/{f.relative_to(m).as_posix()}": f for f in sorted(m.rglob("*")) if f.is_file()} if m.exists() else ki
+
+
 def tts_terv(szoveg: str, h: str = "en", v: str = ""):  # noqa: ANN201
     """(hangfájl helye, elkészítő függvény) – nem készít semmit. h: en = angol hang, hu = magyar. Nincs hangcsomag: (None, hiba)."""
     szoveg = szoveg.strip()[:300]
@@ -2095,12 +2178,12 @@ def tts_terv(szoveg: str, h: str = "en", v: str = ""):  # noqa: ANN201
         if hangulat:
             v += "~" + hangulat
     szoveg = " ".join(re.sub(r"[#*_`>|~]+", " ", szoveg).split()) or szoveg   # a jelölőjeleket (kettőskereszt, csillag…) ne mondja ki
-    f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
+    f = TTS_MAPPA / (hashlib.sha1(f"{HANG_UJJ}{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
 
     def keszit(cel: Path) -> str | None:
         import hangkeszito
-        alap, _, hangulat = v.partition("~")
-        return hangkeszito.szintetizal(szoveg, alap, cel, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
+        return hangkeszito.szintetizal(szoveg, hang_mod(h, v)[0], cel, "m4a", hang_mod(h, v)[1])
+    keszit.munka = {"szoveg": szoveg, "h": h, "v": v}   # ezt kapja meg a segítő gép (hang_segito.py)
     return f, keszit
 
 
@@ -2824,7 +2907,7 @@ def allapot() -> dict:
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
+            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "szoba": szoba_allapot(p), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -3379,6 +3462,22 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
             if u.path == "/google/kesz":
                 return self.google_kesz()
+            if u.path.startswith("/segito/"):
+                if self.kulso() or not hmac.compare_digest(self.headers.get("X-Segito", ""), segito_kulcs()):
+                    return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+                if u.path == "/segito/lista":
+                    return self.kuld({"ujj": hang_program(), "fajlok": {k: f.stat().st_size for k, f in segito_fajlok().items()}})
+                if u.path == "/segito/fajl":
+                    f = segito_fajlok().get(parse_qs(u.query).get("n", [""])[0])
+                    if not f:
+                        return self.kuld({"hiba": "nincs ilyen"}, 404)
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(f.stat().st_size))
+                    self.end_headers()
+                    with open(f, "rb") as be:
+                        shutil.copyfileobj(be, self.wfile, 1 << 20)
+                    return None
+                return self.kuld({"hiba": "nincs ilyen"}, 404)
             if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/sw.js", "/adatkezeles", "/admin", *IKONOK):
                 if u.path in ("/", "/index.html"):
                     return self.kuld(kapu_oldal(self.google_adat()), tipus="text/html; charset=utf-8")
@@ -3416,6 +3515,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="text/javascript; charset=utf-8")
             if u.path in ("/rexi_elenk.glb", "/rexi_smaragd.glb", "/rexi_oliva.glb", "/rexi_menta.glb"):   # Rexi bársonyos 3D-teste színenként (Blender-modell, maskot/rexi_blender.py)
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="model/gltf-binary", gyorsitotar=True)
+            if (m := re.fullmatch(r"/szoba/([a-z_]{3,30})\.webp", u.path)) and (WEB / "szoba" / f"{m[1]}.webp").is_file():   # a kabala szobájának képei
+                return self.kuld((WEB / "szoba" / f"{m[1]}.webp").read_bytes(), tipus="image/webp", gyorsitotar=True)
             if u.path == "/kieg.webp":   # a kiegészítők képei egymás mellett (KIEGESZITOK sorrendjében)
                 return self.kuld((WEB / "kieg.webp").read_bytes(), tipus="image/webp", gyorsitotar=True)
             if u.path == "/admin":
@@ -3530,6 +3631,23 @@ class Kezelo(BaseHTTPRequestHandler):
         if not self.origin_ok():
             return self.kuld({"hiba": "tiltott eredet"}, 403)
         u = urlparse(self.path)
+        if u.path.startswith("/segito/"):   # munkakérés: {gep}; kész hang: a fájl maga, ?az=…
+            if self.kulso() or not hmac.compare_digest(self.headers.get("X-Segito", ""), segito_kulcs()):
+                return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 5_000_000:
+                return self.kuld({"hiba": "túl nagy"}, 413)
+            adat = self.rfile.read(n)
+            if u.path == "/segito/kesz":
+                return self.kuld({"ok": hangsor.SOR.atvesz(parse_qs(u.query).get("az", [""])[0], adat)})
+            if u.path == "/segito/munka":
+                import hangkeszito
+                m = hangsor.SOR.kiad(re.sub(r"[^\w. -]", "", parse_qs(u.query).get("gep", ["segítő gép"])[0])[:40])
+                if m:
+                    alap, hangulat = hang_mod(m.pop("h"), m.pop("v"))
+                    m |= {"hang": alap, "hangulat": hangulat, "tempo": hangkeszito._alap_tempo()}
+                return self.kuld({"munka": m, "ujj": hang_program()})
+            return self.kuld({"hiba": "nincs ilyen"}, 404)
         if self.tul_sok():
             return None
         if u.path.startswith("/api/admin/") and self.kulso():
@@ -3785,6 +3903,31 @@ class Kezelo(BaseHTTPRequestHandler):
                 p["kieg"] = k
                 ir("profil.json", p)
                 return self.kuld({"ok": True, "kieg": kieg_allapot(k), "uj": x})
+            if u.path == "/api/szoba":   # a kabala szobája: vásárlás KUK-ért (a polcról), berakás, kivétel
+                p = profil()
+                s = szoba_most(p)
+                x = next((dict(zip(("id", "nev", "hely", "ar"), b)) for b in BUTOROK if b[0] == adat.get("id")), None)
+                if not x or adat.get("mit") not in ("vesz", "be", "ki"):
+                    return self.kuld({"hiba": "Ilyen darab nincs."}, 400)
+                if adat["mit"] == "vesz":
+                    if x["id"] not in szoba_allapot(p)["polc"]:
+                        return self.kuld({"hiba": "Ezt most nem lehet megvenni."}, 400)
+                    k = kieg_most(p, cel_lista())
+                    if k["kuk"] < x["ar"]:
+                        return self.kuld({"hiba": f"Ehhez még {x['ar'] - k['kuk']} KUK kell. Leckékkel gyűjtheted."}, 400)
+                    k["kuk"] -= x["ar"]
+                    p["kieg"] = k
+                    s["van"].append(x["id"])
+                elif x["id"] not in s["van"]:
+                    return self.kuld({"hiba": "Ez a darab még nincs meg."}, 400)
+                if adat["mit"] == "ki":
+                    if s["be"].get(x["hely"]) == x["id"]:
+                        s["be"].pop(x["hely"])
+                else:
+                    s["be"][x["hely"]] = x["id"]
+                p["szoba"] = s
+                ir("profil.json", p)
+                return self.kuld({"ok": True, "szoba": szoba_allapot(p), "kuk": kieg_most(p, cel_lista())["kuk"]})
             if u.path == "/api/javaslatok":   # témajavaslatok új tanfolyam előtt (AI nélkül); a válaszokat megjegyezzük
                 p = profil()
                 if isinstance(adat.get("valasz"), dict):
