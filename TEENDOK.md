@@ -198,4 +198,20 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Én fül → a kerek képre koppintva: fénykép készítése kamerával vagy kép feltöltése, kivágás húzással és nagyítással, levétel. Kép nélkül marad a választott jel.
 - A szerverre csak a kész 320×320-as JPEG megy (`profilkep.jpg` a profil mappájában); a kísérő adatokat (helyszín, készülék) a szerver is kidobja (`jpeg_tisztit`). Csak az látja, akinél a profil azon az eszközön látszik, és az admin.
 - Az admin 👥 Tanulók fülén a „Kép levétele” gombbal le lehet venni egy nem odaillő képet.
-- Google-belépés: Illés 2026-12-30-án a teszt oldalon az igazi Google-fiókjával is összekötötte a profilját. A Google-gombos belépést még nem jelezte vissza.
+- Google-belépés: Illés 2026-12-30-án a teszt oldalon az igazi Google-fiókjával is összekötötte a profilját. A Google-gombos belépést is kipróbálta: működik.
+
+## Lexi hangja, kapaszkodás, több mondat, telepítési ajánlat (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
+- **Hang (`Vox` a web/index.html-ben):** hangfájl nélkül, szintetizálva: hümmög, dörmög, dúdol, erőlködik mászáskor, szuszog, liheg, sóhajt, ásít, horkol, szimatol, nevet, megijed; a buborékhoz szavak nélküli motyogás. A mozdulatokhoz: `MOZD_HANG`, arcokhoz: `ARC_HANG`, várakozáshoz: `VAR_HANG`. Felolvasás és hangfelvétel közben hallgat; a „Hanghatások” kapcsoló ezt is kikapcsolja.
+- **Oldalról benézés:** két mancsával a képernyő szélébe kapaszkodik, átveti a lábát, néha megcsúszik (`behajol`, `megcsuszik` a maskot/szinpad.js-ben; új tétlenségi jelenet: `oldalrol`).
+- **Mondatok (`MONDATOK`, `mondat()`):** napszak, 3 napnál hosszabb kihagyás, sorozat, koppintás, jó/rossz válasz szerint; sokáig nem ismétel.
+- **Telepítés:** belépés után telefonon felajánlja; „Most nem” után 30 napig nem kérdezi.
+- **Élesítés:** Illés 2026-12-30: „ha megvan a fénykép használat, hangos jelenetek, leteszteljük és mehet az éles oldalra is” – tehát az ő próbája UTÁN mehet a `main`-re. Előtte rákérdezni, van-e PIN-je az éles oldalon.
+
+## Új kabalafigurák – ötlet későbbre (2026-12-30, Illés)
+- Illés tippjei: jegesmedve, mosómedve, kutya, esetleg malac, csimpánz. Legfeljebb egy-két eredeti figura, és csak ami nem megy a márka rovására.
+- Javaslat: elsőnek a mosómedve (kíváncsi, ügyes kezű, illik hozzá a táska és a kotorászás), másodiknak a kutya, saját kinézettel (ne hasonlítson ismert rajzfilmfigurára). Lexi marad a főszereplő.
+- **Koppintás a közeli kabalára (Illés hibajelzése, 2026-12-30) – JAVÍTVA:** eddig a mögötte lévő gomb is megnyomódott. Most a kabala rajzát (és a buborékát) érő koppintást csak ő kapja: felnevet, szól, és elmegy; mellette a gombok működnek (`kTalalat`, `Kopog.megbok`).
+
+## Szezonális ingyenes kiegészítő – ötlet KÉSŐBBRE (2026-12-30, Illés: „az előbbi ráér”)
+- Mindig legyen egy évszakhoz vagy ünnephez illő, ingyenes kiegészítő: pl. mikulássapka, téli sapka, napszemüveg, októberfesztes darab.
+- Javaslat: aki a szezonban megkapta, annál maradjon meg. Eldöntendő: ajándék mindenkinek, vagy a szezonban végzett leckéért járjon (a többi kiegészítő csak tanulással szerezhető).
