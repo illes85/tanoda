@@ -226,7 +226,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 
 ## Lexi hangja (2026-12-30, Illés: „nagyon bénák, nem hasonlít egy állatka hangjaira”)
 - A géppel összerakott hümmögés ki van kapcsolva (`Vox.mond`, `Vox.motyog` a `web/index.html`-ben); a kopogás, ugrás, csilingelés maradt.
-- Következő: valódi, szabadon használható felvételekből minták, Illés választ közülük.
+- Minták valódi, szabadon használható (CC0) felvételekből: https://claude.ai/artifact/6oihV316gmBNT21fqMSaVC (8 lényhang számmal, 8 nyögés betűvel). Illés választ, utána épül be. Forrás: OpenGameArt „80 CC0 creature SFX”, „Baby Animals Sounds Pack”, „Penguin sounds”.
 
 ## Lexi szobája (2026-12-30, Illés kérése) – KÖVETKEZŐ nagyobb munka
 - A mostani üres, egyszínű háttér helyett igazi, meleg hangulatú szoba (fal, padló, ablak), amit KUK-ért vett bútorokkal és apróságokkal lehet díszítgetni. Itt se legyen kezdetben túl sok választék, a polcos bolt mintájára.
