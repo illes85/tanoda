@@ -355,7 +355,9 @@ def jelentkezes_dontes(jid: str, dontes: str) -> dict:
     return j
 
 
+IKONOK = ("/ikon-192.png", "/ikon-512.png", "/ikon-mask.png", "/ikon-180.png")   # kód nélkül is elérhetők (telepítés, kapu-oldal)
 KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko</title>
+<link rel=manifest href=/manifest.json><link rel=icon href=/ikon-192.png><link rel=apple-touch-icon href=/ikon-180.png><meta name=theme-color content="#131715">
 <style>body{font-family:system-ui,sans-serif;background:#131715;color:#eaf5ee;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}
 main{max-width:360px;width:100%}h1{margin:0 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{color:#93b0a0;margin:4px 0}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font:inherit;margin-top:10px}
 button{background:#7cc4a0;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}.h{min-height:1.2em;color:#ff8d8d}.o{color:#7cc4a0}</style>
@@ -2798,7 +2800,7 @@ class Kezelo(BaseHTTPRequestHandler):
         try:
             if (u.path == "/admin" or u.path.startswith("/api/admin/")) and self.kulso():
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
-            if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/ikon.svg", "/admin"):
+            if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/sw.js", "/admin", *IKONOK):
                 if u.path in ("/", "/index.html"):
                     return self.kuld(kapu_oldal(), tipus="text/html; charset=utf-8")
                 return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
@@ -2816,10 +2818,15 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld(f.read_bytes(), tipus="text/html; charset=utf-8" if f.suffix == ".html" else "audio/mp4")
             if u.path == "/healthz":   # az automatikus frissítő ellenőrzi: él-e a szerver, és fut-e háttérmunka (akkor nem indítja újra)
                 return self.kuld({"ok": True, "munka": sum(1 for m in MUNKAK.values() if m.get("allapot") == "fut")})
-            if u.path in ("/manifest.json", "/ikon.svg", "/sw.js", "/maskot3d.js"):
-                tipusok = {".json": "application/manifest+json", ".svg": "image/svg+xml", ".js": "text/javascript"}
-                f = WEB / u.path[1:]
-                return self.kuld(f.read_bytes(), tipus=tipusok[f.suffix] + "; charset=utf-8")
+            if u.path == "/manifest.json":   # telepíthető alkalmazás; a teszt-példány más nevet és más színű ikont kap, hogy a telefonon ne keveredjenek
+                man = json.loads((WEB / "manifest.json").read_text(encoding="utf-8"))
+                if CIMKE:
+                    man.update(name=f"Kuko ({CIMKE})", short_name=f"Kuko {CIMKE}")
+                return self.kuld(man, tipus="application/manifest+json; charset=utf-8")
+            if u.path in IKONOK:
+                return self.kuld((WEB / (u.path[1:].replace("ikon-", "ikon-teszt-") if CIMKE else u.path[1:])).read_bytes(), tipus="image/png", gyorsitotar=True)
+            if u.path in ("/sw.js", "/maskot3d.js"):
+                return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="text/javascript; charset=utf-8")
             if u.path in ("/rexi_elenk.glb", "/rexi_smaragd.glb", "/rexi_oliva.glb", "/rexi_menta.glb"):   # Rexi bársonyos 3D-teste színenként (Blender-modell, maskot/rexi_blender.py)
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="model/gltf-binary", gyorsitotar=True)
             if u.path == "/kieg.webp":   # a kiegészítők képei egymás mellett (KIEGESZITOK sorrendjében)

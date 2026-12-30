@@ -175,4 +175,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 4. Napi biztonsági mentés a laptopon kívülre is (admin).
 5. Terhelés- és kérésszám-korlát, szigorúbb böngésző-védelem (CSP).
 6. AI-hozzáférés rendezése: saját előfizetés helyett külön API-kulcs költségkerettel, mielőtt idegenek nagyobb számban jönnek.
-7. A fizetés és a játékpénz a béta után jöhet.
+7. A valódi pénzügyek (fizetés, előfizetés) csak akkor kerülnek sorra, ha az app tanulás szempontjából már stabil (Illés, 2026-12-30). A KUK is a béta után.
+
+## Telepíthető alkalmazás (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
+- Android (Chrome): saját ikon, teljes képernyő, magától frissül; Én fül → „Kuko a telefonodra”, és egy kártya a Ma fülön az első kész lecke után (elutasítva 30 napig nem jön). iPhone-on lépésenkénti útmutató. A teszt oldal külön névvel („Kuko teszt”) és sárga ikonnal települ.
+- Internet nélkül érthető oldalt mutat; tanulói adatot nem tárol a telefonon (`web/sw.js`). Ikonok: `web/ikon-*.png` (a kabala képéből).
+- **Később:** Play Áruház (fizetős Google fejlesztői fiók Illésnek; ugyanez az oldal csomagolva), értesítés közvetlenül a telefonra, leckék letöltése internet nélküli tanuláshoz.

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#131715" media="(prefers-color-scheme:dark)">
 <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme:light)">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/ikon.svg">
+<link rel="icon" href="/ikon-192.png"><link rel="apple-touch-icon" href="/ikon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kuko">
 <title>Kuko</title>
 <style>
 :root{--bg:#131715;--kartya:#1c2220;--kartya2:#272f2b;--vonal:#3a4540;--szoveg:#ecefe9;--halvany:#a3afa7;--zold:#7cc4a0;--zold2:#549a78;--arany:#dcb468;--piros:#e58577;--kek:#8fb9d9;--jo-bg:#1f3a2d;--rossz-bg:#40251f;--be-bg:#264537;--ki-bg:#223340;--vesz-bg:#40251f;--vesz-sz:#f0b3a8;--vesz-v:#643a31;--gomb-sz:#0d1f16;--arany-sz:#2e2107;--hiba-sz:#f0b3a8;color-scheme:dark}
@@ -167,6 +167,8 @@ body.menus #app{padding-bottom:110px}body.menus .toast{bottom:96px}
 @media(min-width:900px){#menu{top:0;right:auto;width:108px;flex-direction:column;justify-content:flex-start;gap:16px;padding:26px 8px;border-top:0;border-right:1px solid var(--vonal);box-shadow:none}#menu button{flex:none;max-width:none;width:100%;font-size:.82rem}body.menus{padding-left:108px}body.menus #app{padding-bottom:50px}}
 @media(max-width:699px){.tanfolyamok{display:grid;grid-template-columns:1fr;overflow:visible;margin:0;padding:4px 0}}
 .hos .ik,.gomb .ik{color:inherit!important}@media(prefers-color-scheme:dark){#menu button:not(.be) .mi{color:color-mix(in srgb,var(--mc) 62%,#fff)}}
+/* telepítés */
+.telep img{border-radius:13px;flex:none}.telepl{margin:0 0 14px;padding-left:22px}.telepl li{margin:8px 0}
 /* témajavaslatok */
 #jav .csira{flex:none}.jv{border-width:2px}.jv .halvany{font-size:.9rem}.jc{display:inline-block;margin-top:6px;font-size:.78rem;font-weight:700;color:var(--zold);background:var(--jo-bg);border-radius:8px;padding:2px 8px}#javq{margin-top:12px}#javq summary{font-weight:700;padding:8px 0;cursor:pointer}#sajatt{scroll-margin-top:12px}
 /* ruhatár, ajándékok */
@@ -756,7 +758,7 @@ function lapMa(){const ora=new Date().getHours(),koszon=ora<5?"Késő van már �
   const k=A.kuldetesek,jar=jatekJar(),ladak=ures||!k?"":`<div class="kartya" role="button" tabindex="0" onclick="menj('jatek')" onkeydown="if(event.key==='Enter')menj('jatek')"><div class="sor" style="margin-bottom:10px"><b class="rug">Mai küldetések</b><span class="halvany">${jar?"🎁 Jutalom vár!":k.lista.filter(q=>q.kesz).length+"/"+k.lista.length+" kész"}</span></div>
     <div class="ladak">${k.lista.map(q=>`<div class="lada ${q.atvett?"volt":q.kesz?"jar":""}"><span data-ne-ikon>${q.atvett?"✅":q.kesz?"🎁":q.emoji}</span>${q.atvett?"Átvéve":q.kesz?"Átvehető":q.elert+"/"+q.cel}</div>`).join("")}</div></div>`;
   return fejlec("🌿 Kuko")+`<div class="sor" style="gap:8px;margin:2px 0 6px">${CSIRA("")}<div class="buborek rug">${esc(uzenet)}</div></div>`+ertKartya+jelzesKartya+visszaKartya+((A.kieg||{}).valaszthato?`<button class="mrow" onclick="menj('kabala');ajandekLap()"><span class="mr">🎁</span><span class="rug">Ajándék vár rád!<div class="halvany">Befejeztél egy állomást: válassz valamit ${esc(KNEV())} ruhatárába.</div></span></button>`:"")+fo1+
-   (ures?"":`<div class="kartya"><div class="sor"><b>Mai cél</b><div class="rug"><div class="sav arany"><i style="width:${mp}%"></i></div></div><span class="halvany">${A.mai.xp}/${A.mai_xp_cel} XP</span></div></div>`)+ladak}
+   (ures?"":`<div class="kartya"><div class="sor"><b>Mai cél</b><div class="rug"><div class="sav arany"><i style="width:${mp}%"></i></div></div><span class="halvany">${A.mai.xp}/${A.mai_xp_cel} XP</span></div></div>`)+ladak+Telep.kartya()}
 /* Tanulás: a saját tanfolyamok, új kérése, kész tanfolyamok */
 function lapTan(){const lista=A.celok.map(kartyaHtml).join("")+`<div class="kartya tk ujkartya" onclick="uj()"><div class="nagy" style="font-size:2.4rem;animation:none">＋</div><b>Új tanulnivaló</b><div class="halvany">Több tanfolyamot is párhuzamosan vihetsz</div></div>`;
   return fejlec("Tanulás")+(A.celok.length?`<h3>A tanfolyamaim</h3>`:"")+`<div class="tanfolyamok">${lista}</div>`+katalogusHtml()}
@@ -806,10 +808,26 @@ function lapEn(){const f=A.felhasznalo||{},p=Math.min(100,Math.round(A.xp_szinte
    ${sor("🔊","Hangok és felolvasás","Ki olvasson fel, és mikor szóljon",`beallitasok('hang')`)}
    ${sor(f.pin?"🔒":"🔓","PIN és belépés",f.pin?"A profilod PIN-nel védett":"Még nincs PIN a profilodon",`beallitasok('pin')`)}
    ${f.vendeg?"":sor("⏰","Napi emlékeztető",Be.emlekezteto.be?"Bekapcsolva, "+esc(Be.emlekezteto.ido):"Kikapcsolva",`beallitasok('eml')`)}
+   ${Telep.kell()?sor("📲","Kuko a telefonodra","Saját ikonnal, teljes képernyőn, mint egy alkalmazás","Telep.indit()"):""}
    ${sor("🎟️","A csomagom",esc(k.nev||"Saját")+(k.cel_max?` · ${k.cel_db}/${k.cel_max} saját tanfolyam`:""),`beallitasok('csomag')`)}
    ${sor("💬","Visszajelzés","Hiba, ötlet, kérés: írd meg nekünk",`visszajelzesNyit()`)}
    ${sor("🚪","Kilépés","Vissza a „Ki tanul?” oldalra",`profilValtas()`)}
    <div class="halvany kozep" style="margin-top:14px;font-size:.8rem">Kuko · ${A.cimke?"teszt oldal":"éles oldal"} · változat: ${esc(A.valtozat||"?")}</div>`}
+/* telepíthető alkalmazás: a böngésző adja a telepítőt, ha nem adja, megmutatjuk a lépéseket */
+const Telep={e:null,mobil:/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),
+  fut:()=>matchMedia("(display-mode:standalone)").matches||navigator.standalone===true,
+  kell(){return !this.fut()&&!this.kesz&&(this.mobil||!!this.e)},
+  frissit(){if(SCR==="fo"&&(TAB==="en"||TAB==="ma")&&!document.querySelector(".lap")&&!L&&A)lapRajz()},
+  kartya(){let nem=0;try{nem=+localStorage.telep_nem||0}catch(e){}if(!this.mobil||!this.kell()||Date.now()-nem<30*864e5||!A.celok.some(c=>c.lecke_kesz>0))return "";
+    return `<div class="kartya telep"><div class="sor" style="gap:14px"><img src="/ikon-192.png" alt="" width="56" height="56"><div class="rug"><b>Tedd ki a Kukót a telefonodra!</b><div class="halvany">Saját ikonnal, teljes képernyőn nyílik, és magától frissül.</div></div></div><div class="sor" style="gap:8px;margin-top:12px"><button class="gomb" style="padding:10px" onclick="Telep.indit()">Telepítem</button><button class="gomb masodlagos" style="padding:10px" onclick="Telep.nem()">Most nem</button></div></div>`},
+  nem(){try{localStorage.telep_nem=Date.now()}catch(e){}lapRajz();toast("Rendben. Később az Én fülön találod.")},
+  async indit(){if(this.e){const e=this.e;this.e=null;e.prompt();const r=await e.userChoice.catch(()=>({}));if(r.outcome!=="accepted")this.frissit();return}
+    const ios=/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent),d=document.createElement("div");d.className="lap";d.onclick=x=>{if(x.target===d)d.remove()};
+    const lep=!isSecureContext?["Ezen a címen nem telepíthető. Nyisd meg a Kukót a https:// kezdetű címén, és próbáld újra."]:ios?["Nyisd meg ezt az oldalt a <b>Safariban</b>.","Koppints a <b>Megosztás</b> gombra (négyzet, felfelé mutató nyíllal).","Válaszd a <b>Főképernyőhöz adás</b> sort, majd a <b>Hozzáadás</b> gombot."]:["Nyisd meg ezt az oldalt a <b>Chrome</b> böngészőben.","Koppints jobb fent a <b>három pontra</b> (⋮).","Válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> vagy a <b>Telepítés</b> sort."];
+    d.innerHTML=`<div><div class="sor" style="gap:14px;margin-bottom:14px"><img src="/ikon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 class="rug" style="margin:0">Kuko a telefonodra</h2></div><ol class="telepl">${lep.map(x=>`<li>${x}</li>`).join("")}</ol>${isSecureContext?'<p class="halvany">Ezután a Kuko ikonja a többi alkalmazásod között lesz. Ha már ott van, onnan is megnyithatod.</p>':""}<button class="gomb" onclick="this.closest('.lap').remove()">Értem</button></div>`;document.body.appendChild(d)}};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();Telep.e=e;Telep.frissit()});
+addEventListener("appinstalled",()=>{Telep.kesz=true;Telep.e=null;Telep.frissit();toast("Kész! A Kuko ott van az alkalmazásaid között. 🎉")});
+if("serviceWorker" in navigator&&isSecureContext)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 async function tarsakBe(){const r=await fetch("/api/profilok").then(x=>x.json()).catch(()=>null),d=$("#tarsak");if(!r||!d)return;window._pr=r;const en=(A.felhasznalo||{}).az;
   d.innerHTML=[...(r.profilok||[])].sort((a,b)=>(b.az===en)-(a.az===en)).map(p=>`<button class="tars ${p.az===en?"en":""}" ${p.az===en?'aria-current="true"':""} onclick="${p.az===en?"beallitasok('profil')":`profilValaszt('${esc(p.az)}',${p.pin})`}"><span data-ne-ikon>${esc(p.emoji)}</span><b>${p.az===en?"Én":esc(p.nev)}</b></button>`).join("")+`<button class="tars" onclick="${r.sajat?"masikTanulo()":"ujProfil()"}"><span data-ne-ikon>＋</span><b>Új társ</b></button>`}
 function maiKor(){Sor=A.celok.filter(c=>c.allapot==="kesz"&&c.mai!==null&&!c.mai_kesz).map(c=>c.id);const e=Sor.shift();if(e)inditLecke(e,"fo")}
