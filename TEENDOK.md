@@ -228,14 +228,14 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - A géppel összerakott hümmögés ki van kapcsolva (`Vox.mond`, `Vox.motyog` a `web/index.html`-ben); a kopogás, ugrás, csilingelés maradt.
 - Minták valódi, szabadon használható (CC0) felvételekből: https://claude.ai/artifact/6oihV316gmBNT21fqMSaVC (8 lényhang számmal, 8 nyögés betűvel). Illés választ, utána épül be. Forrás: OpenGameArt „80 CC0 creature SFX”, „Baby Animals Sounds Pack”, „Penguin sounds”.
 
-## Lexi szobája (2026-12-30) – KÉSZ a teszt ágon, Illés próbájára vár
+## Lexi szobája (2026-12-30) – ÉLES (`cb08cd1`)
 - A **Lexi** fül tetején igazi szoba: fal, padló, függönyös ablak, mögötte napszak és évszak szerinti ég (télen havazik). Lentebb a **Ruhatár | Szoba** kapcsoló; 17 darab vehető KUK-ért (60–320), egyszerre 3 látszik, vásárlás előtt a szobában mutatja. Egy helyen egy darab; ami megvan, örökre megmarad.
 - Este a lámpa és a fényfüzér világít; a lámpára koppintva fel- és lekapcsol.
 - **Nem terheli a telefont:** a bútorok kész, átlátszó képek egymáson (összesen kb. 0,7 MB, csak a szükséges töltődik), 3D-ben csak Lexi él, mint eddig.
 - Képek: `maskot/szoba_blender.py` (Blender, minden darab azonos kamerával) → `maskot/szoba_csomagol.py` → `web/szoba/`. Új darab: új függvény a Blender-fájlban + sor a `BUTOROK`-ban és a `BUTOR_POLC`-ban (szerver.py). Ha a képek változnak, `SZ_V` emelése az index.html-ben.
 - Később: évszakos dísz (pl. karácsonyfa), a barátok megnézhetik egymás szobáját.
 
-## Közös hangtár és segítő gép (2026-12-30) – KÉSZ a teszt ágon; a laptopon az admin állítja be
+## Közös hangtár és segítő gép (2026-12-30) – ÉLES; a laptopon beállítva (20:45, `~/apps/tanoda-hang`, 952 hang), a HP-re még nincs telepítve
 - **`TANODA_TTS`**: a kész hangok mappája; mindkét szolgáltatásnál ugyanaz (javaslat: `%h/apps/tanoda-hang`). Induláskor a régi `.tts` hangjait magától beteszi (hivatkozással, felülírás nélkül). Nélküle minden marad a régiben.
 - Fájlzár miatt a másik példány megvárja a készülő hangot; a háttérmunkát egyszerre csak az egyik végzi, a másik addig vár, és csak azt pótolja, ami még hiányzik (pl. a teszten új viccek). Közös tárból csak az éles töröl.
 - A fájlnévben benne van a hangkészítő program ujjlenyomata: ha a `hangkeszito.py` vagy a `kokoro_hang.py` változik, új néven készülnek a hangok, nem kell törölni semmit.
