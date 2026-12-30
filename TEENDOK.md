@@ -216,7 +216,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Illés döntése:** kezdetben semmi nem jár ingyen, csak egyetlen, az évszakhoz illő darab; a többi KUK-ért vehető meg (túl sok választék hamar unalmas, a ruhatár a tanulás jutalma). Minden táska külön, saját nevű darab; koppintásra csak fel- vagy lekerül.
 - **Évszakok** (`SZEZONOK`): mikulássapka dec. 1.–jan. 6., bolyhos fülvédő feb. végéig, virágkoszorú máj. végéig, napszemüveg aug. végéig, tiroli kalap okt. 14-ig, őszi koszorú nov. végéig. A szezon végén lekerül; 100 KUK-ért örökre megtartható.
 - **KUK-ot csak tanulás ad** (`KUK_JAR`): új lecke 10, új csillag 2, befejezett állomás 30, napi küldetés 2 (mind után +4), minden 7. nap a sorozatban 20. Ugyanazért a leckéért egyszer jár (`fizetve`), újragyártva vagy újra felvéve sem kétszer.
-- **Bolt** (`POLC`): egyszerre 3 darab látszik, vásárlás után jön a következő; árak a `KIEGESZITOK`-ben (60–600). Az árat, a polcot és az egyenleget a szerver ellenőrzi.
+- **Bolt** (`POLC`): egyszerre 3 darab látszik (Illés kérésére elsőnek: kötött sapka, varázslósüveg, pilótaszemüveg), vásárlás után jön a következő; árak a `KIEGESZITOK`-ben (60–600). Az árat, a polcot és az egyenleget a szerver ellenőrzi.
 - **Régi tanulók:** a kiválasztott, csillaggal elért és épp hordott darabok megmaradtak; a ki nem választott ajándékért 150, a kész leckékért legfeljebb 50 induló KUK járt (`kieg_most`).
 - A bunda színe továbbra is ingyen választható.
 

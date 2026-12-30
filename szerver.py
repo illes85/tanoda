@@ -1018,7 +1018,7 @@ KIEGESZITOK = [("bojtos", "Kötött sapka", "fej", 120), ("fedora", "Nemezkalap"
                ("napszemuveg", "Napszemüveg", "fej", 100), ("tiroli", "Tiroli kalap", "fej", 100), ("oszilevel", "Őszi koszorú", "fej", 100)]
 KIEG_AR = {x[0]: x[3] for x in KIEGESZITOK}
 # a boltban egyszerre ennyi látszik, ebben a sorrendben; vásárlás után jön a következő (hogy maradjon mire gyűjteni)
-POLC = ("barna", "sal", "bojtos", "csokor", "kek", "szalma", "fulhallgato", "piros", "fedora", "csillagos", "sarga", "varazslo", "lila", "pilota", "baber")
+POLC = ("bojtos", "varazslo", "pilota", "barna", "sal", "csokor", "kek", "szalma", "fulhallgato", "piros", "fedora", "csillagos", "sarga", "lila", "baber")   # az első hármat Illés választotta
 POLC_DB = 3
 # az évszakok ajándéka: (azonosító, első nap, utolsó nap, meddig); az egész évet lefedi
 SZEZONOK = [("mikulas", (12, 1), (1, 6), "január 6-ig"), ("fulvedo", (1, 7), (2, 29), "február végéig"), ("viragkoszoru", (3, 1), (5, 31), "május végéig"),
