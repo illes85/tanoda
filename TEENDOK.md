@@ -215,3 +215,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## Szezonális ingyenes kiegészítő – ötlet KÉSŐBBRE (2026-12-30, Illés: „az előbbi ráér”)
 - Mindig legyen egy évszakhoz vagy ünnephez illő, ingyenes kiegészítő: pl. mikulássapka, téli sapka, napszemüveg, októberfesztes darab.
 - Javaslat: aki a szezonban megkapta, annál maradjon meg. Eldöntendő: ajándék mindenkinek, vagy a szezonban végzett leckéért járjon (a többi kiegészítő csak tanulással szerezhető).
+
+## Élesítés és új belépőoldal (2026-12-30)
+- **Élesítve:** Illés jóváhagyásával az `fb35a5c` a `main`-en, az éles oldal 12:25-kor (UTC) átállt.
+- **Új belépőoldal (Illés kérése: amíg van heti szabad hely, ne meghívókódos kapu fogadjon) – KÉSZ a teszt ágon:** „Új vagyok itt” (Google vagy csak egy név → azonnal kész a fiók és a saját kód) és „Már van fiókom” (név + PIN, vagy kód). Ha a heti 3 hely betelt, jelentkezni lehet.
+- Név + PIN belépés már közvetlenül a belépőoldalról is megy (ugyanazokkal a próbálkozási korlátokkal). Egy helyről hetente több új fiók is készülhet (a heti 3 és az óránkénti 3 a korlát).
+- A teszt és az éles külön nyilvántartás: a Google-összekötést mindkettőn külön kell megcsinálni.
