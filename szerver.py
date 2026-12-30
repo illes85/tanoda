@@ -325,7 +325,7 @@ def kapu_oldal(g: dict | None = None) -> bytes:
     Amíg van heti szabad hely, az új tanuló azonnal fiókot csinálhat; ha betelt, jelentkezhet."""
     n, g = szabad_helyek(), g or {}
     guj, nev = bool(g.get("uj")), htmlmod.escape(g.get("nev") or "", quote=True)
-    udv = f'<h2>Szia{", " + nev if nev else ""}! 👋</h2><p>Ezzel a Google-fiókkal itt még nem léptél be. Van már Kuko-fiókod?</p>' if guj else ""
+    udv = f'<h2>Szia{", " + nev if nev else ""}! 👋</h2><p>Ez a Google-fiók még nincs Kuko-fiókhoz kötve. Van már Kuko-fiókod?</p>' if guj else ""
     google = f'<button type=button class=g onclick="gb(this)">{G_JEL}<span>Folytatás Google-fiókkal</span></button><div class=v>vagy</div>' if g.get("van") and not guj else ""
     if n or guj:
         uj = (f'<form onsubmit="uj(event)"><label for=nev>Hogy hívhatunk?</label><input id=nev placeholder="A neved" maxlength=24 autocomplete=given-name value="{nev[:24] if guj and "&" not in nev else ""}"><button>{"Fiókot csinálok" if n else "Jelentkezem"}</button><div class=h id=jh role=alert></div></form>'
@@ -334,8 +334,9 @@ def kapu_oldal(g: dict | None = None) -> bytes:
         uj = ('<p>Erre a hétre beteltek a helyek. Hétfőn újra lehet fiókot csinálni, vagy jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p><form onsubmit="j(event)"><input id=nev aria-label="Neved" placeholder="A neved" maxlength=40><input id=el aria-label="Elérhetőség" placeholder="E-mail vagy telefon" maxlength=80>'
               '<textarea id=uz rows=2 maxlength=300 aria-label="Mit tanulnál" placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button>Jelentkezem</button><div class=h id=jh role=alert></div></form>')
     return (KAPU_OLDAL.replace("%UDV%", udv).replace("%GOOGLE%", google).replace("%UJ%", uj).replace("%GUJ%", "true" if guj else "false")
-            .replace("%KOT%", "<p>Lépj be egyszer, és utána összekötjük a Google-fiókoddal.</p>" if guj else "")
-            .replace("%MAS%", '<p class=a><a href="#" onclick="gm();return false">Másik Google-fiókot használok</a></p>' if guj else "").replace("%TESZT%", KAPU_TESZT if CIMKE else "").encode())
+            .replace("%KOT%", (f'<button type=button class=g onclick="gb(this)">{G_JEL}<span>Másik Google-fiókkal</span></button><p class=a>Akkor válaszd, ha eddig egy másik Google-fiókkal léptél be.</p><div class=v>vagy</div>' if g.get("van") else "")
+                     + "<p class=kp>Névvel és PIN-nel léptél be eddig? Add meg egyszer, és utána ez a Google-fiók is beenged.</p>" if guj else "")
+            .replace("%MAS%", '<p class=a id=mas><a href="#" onclick="gm();return false">Másik Google-fiókot használok</a></p>' if guj else "").replace("%TESZT%", KAPU_TESZT if CIMKE else "").encode())
 
 
 def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str, google: str = "") -> dict | None:
@@ -396,7 +397,7 @@ p{color:var(--ha);margin:4px 0}section{background:var(--k);border:1px solid var(
 input,textarea,button{width:100%;padding:13px;border-radius:13px;font:inherit}input,textarea{background:var(--bg);color:var(--sz);border:1.5px solid var(--v);margin-top:8px}input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--z);outline-offset:1px}
 button{background:var(--z);color:var(--gs);border:0;border-bottom:3px solid var(--z2);font-weight:700;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}button.m{background:var(--k2);color:var(--sz);border-bottom-color:var(--v)}
 .ful{display:flex;gap:4px;background:var(--k2);border-radius:14px;padding:4px;margin-bottom:16px}.ful button{margin:0;padding:10px 6px;border:0;border-radius:11px;background:none;color:var(--ha)}.ful button[aria-selected=true]{background:color-mix(in srgb,var(--z) 20%,var(--k));color:var(--sz);box-shadow:0 1px 4px rgba(0,0,0,.18)}section h2+p{margin-bottom:14px}[hidden]{display:none!important}button.g{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}.v{display:flex;align-items:center;gap:10px;color:var(--ha);margin:14px 0 0}.v:before,.v:after{content:"";flex:1;height:1px;background:var(--v)}
-.a{font-size:.9rem;margin-top:12px}.h{color:var(--p)}.h:not(:empty){margin-top:8px}.o{color:var(--z)}a{color:var(--z)}.kod{font-size:2rem;font-weight:800;letter-spacing:4px;color:var(--z);text-align:center;margin:12px 0}footer{text-align:center;margin-top:16px;font-size:.9rem}.t{background:#f5c04a;border:0;color:#2b1d00}.t h2{margin-bottom:4px}.t p{color:#2b1d00}.tl{display:block;text-align:center;background:#2b1d00;color:#fff;border-radius:13px;padding:12px;margin-top:12px;font-weight:700;text-decoration:none}</style>
+.a{font-size:.9rem;margin-top:12px}.g+.a{margin-top:8px}.kp{margin-top:12px}.h{color:var(--p)}.h:not(:empty){margin-top:8px}.o{color:var(--z)}a{color:var(--z)}.kod{font-size:2rem;font-weight:800;letter-spacing:4px;color:var(--z);text-align:center;margin:12px 0}footer{text-align:center;margin-top:16px;font-size:.9rem}.t{background:#f5c04a;border:0;color:#2b1d00}.t h2{margin-bottom:4px}.t p{color:#2b1d00}.tl{display:block;text-align:center;background:#2b1d00;color:#fff;border-radius:13px;padding:12px;margin-top:12px;font-weight:700;text-decoration:none}</style>
 <main><header><img src=/ikon-192.png alt="" width=84 height=84><h1>Kuko</h1><p>Tanulj bármit, napi pár percben. Lexi, a dínó végig veled tart.</p></header>%TESZT%<div id=lap>
 <section>%UDV%<div class=ful role=tablist><button type=button role=tab id=fu aria-controls=pu aria-selected=false onclick="ful('u')">Új vagyok</button><button type=button role=tab id=fv aria-controls=pv aria-selected=false onclick="ful('v')">Van már fiókom</button></div>
 <div id=pg hidden>%GOOGLE%</div>
@@ -406,7 +407,7 @@ button{background:var(--z);color:var(--gs);border:0;border-bottom:3px solid var(
 <div class=h id=gh role=alert></div>%MAS%</section>
 <footer><a href="/adatkezeles">Hogyan kezeljük az adataidat?</a></footer></div></main>
 <script>const $=i=>document.getElementById(i),P=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba. Próbáld újra."}));
-const GUJ=%GUJ%,ful=x=>{for(const f of "uv"){$("f"+f).setAttribute("aria-selected",f===x);$("p"+f).hidden=f!==x}$("pg").hidden=false};
+const GUJ=%GUJ%,ful=x=>{for(const f of "uv"){$("f"+f).setAttribute("aria-selected",f===x);$("p"+f).hidden=f!==x}$("pg").hidden=false;if($("mas"))$("mas").hidden=x==="v"};
 const kn=x=>{$("fk").hidden=!x;$("fn").hidden=!!x;$(x?"kod":"bn").focus()};
 async function kuld(e,f){e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;try{await f()}finally{b.disabled=false}}
 const k=e=>kuld(e,async()=>{const r=await P("/api/meghivo",{kod:$("kod").value});if(r.ok)location.reload();else $("h").textContent=r.hiba||"Hibás kód."});
