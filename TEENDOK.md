@@ -156,7 +156,8 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Elfogadva (Illés, 2026-12-29):** a játékpénzt tanulással lehessen gyűjteni (lecke, küldetés, sorozat), valódi pénzért ne lehessen venni; az extrák csak díszek legyenek, a tanulásban ne adjanak előnyt; mindig látszódjon előre, mi mennyibe kerül (nincs meglepetésdoboz).
 - Ötletek az „egyebekre”: Lexi szobájának berendezése, évszakos ruhatár, különleges jelenetek, bundaszínek, könyvborítók.
 - **Elfogadva (Illés, 2026-12-29):** amit valaki már megvett, az az előfizetés lemondása után is megmarad. Lexi berendezhető szobája különösen tetszik neki.
-- **Eldöntendő:** a játékpénz neve (tippek: Levél, Makk, Kuk, Csillám, Talentum); mi csak prémium, és mi vehető játékpénzért is.
+- **A játékpénz neve: KUK** (Illés döntése, 2026-12-30).
+- **Eldöntendő:** mi csak prémium, és mi vehető KUK-ért is.
 - Összefügg: Ajándékok a felhasználóknak (az admin kiegészítőt és játékpénzt is adhatna). Feltétele: fizetés beépítése.
 
 ## Stílus-irányelv (2026-12-29, Illés döntése)
