@@ -12,7 +12,7 @@ import urllib.request
 from urllib.parse import urlencode
 
 # Az ügyfél-azonosító nem titok (a belépéskor a böngészőben is látszik), ezért lehet a tárolóban. Üresen a Google-gomb sehol nem látszik.
-UGYFEL = os.environ.get("TANODA_GOOGLE_ID", "").strip()
+UGYFEL = os.environ.get("TANODA_GOOGLE_ID", "871768896629-rfa463js1vgaf6s2s1s6nt592h65jdn3.apps.googleusercontent.com").strip()
 CIMEK = [x.strip() for x in os.environ.get("TANODA_GOOGLE_CIMEK", "kukoteszt.szilab.hu,kuko.szilab.hu").split(",") if x.strip()]
 SEMA = "https"
 BELEP_URL = "https://accounts.google.com/o/oauth2/v2/auth"

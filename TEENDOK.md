@@ -35,12 +35,12 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 **Hiányzik a terv szerint:** jelszavas regisztráció (most profil + opcionális PIN); általános kérésszám-korlát és globális egyidejűség-korlát (a laptop 4 GB / 2 mag); szigorú CSP és biztonsági fejlécek (most csak nosniff); adatvédelmi tájékoztató + törlési lehetőség; üzemeltetés (figyelés, külső mentés).
 **Illés döntése kell:** (1) elérési út: Cloudflare Tunnel (DNS-átvitel) / VPS / egyelőre Tailscale Funnel zárt próbára (csak *.ts.net név); (2) aldomain neve; (3) **AI-keret**: a vendégek ma Illés Claude Pro-előfizetésén (`claude -p`) generálnak – ez valószínűleg ellentétes a feltételekkel és elviszi a közös heti keretet → külön Anthropic API-kulcs költségkerettel, és/vagy előre elkészített bemutató tanfolyam; (4) regisztráció: meghívókóddal (ajánlott).
 
-## 7. Google-fiókos belépés (Illés ötlete, 2026-12-06; megépítve 2026-12-30) – KÉSZ a teszt ágon, az azonosítóra vár
+## 7. Google-fiókos belépés (Illés ötlete, 2026-12-06; megépítve 2026-12-30) – KÉSZ a teszt ágon
 - A kódos belépés mellett „Belépés Google-fiókkal” a kapu-oldalon és a „Ki tanul?” oldalon; meglévő profil összekötése / leválasztása: Én → PIN és belépés.
 - Kód: `google_be.py` (aláírás-ellenőrzés a Google nyilvános kulcsával, csak standard könyvtár; titkos kulcs és Google-szkript nem kell). Csak nevet és azonosítót kérünk, e-mail-címet nem; az azonosítónak is csak a lenyomatát tároljuk.
 - Új Google-fiókosra ugyanaz a felvétel érvényes, mint másra (heti szabad helyek, különben a Jelentkezők oldalon jóváhagyás; nekik nem kell kódot küldeni).
-- **Kell hozzá Illéstől:** a Google „Client ID” (nem titok). A `google_be.py` `UGYFEL` alapértékébe kerül (vagy `TANODA_GOOGLE_ID` a laptopon). Amíg üres, a gomb sehol nem látszik. A Google-nál beírandó visszatérési címek: `https://kukoteszt.szilab.hu/google/vissza` és `https://kuko.szilab.hu/google/vissza`. A „Client secret”-re nincs szükség, ne kerüljön sehová.
-- Az igazi Google-lal még nem volt kipróbálva (csak utánzattal): az azonosító beírása után az első dolog ez.
+- Az azonosító (Client ID, nem titok) a `google_be.py` `UGYFEL` értékében van (2026-12-30, Illés „Kuko” Google-projektje; `TANODA_GOOGLE_ID`-vel felülírható). A Google-nál beírt visszatérési címek: `https://kukoteszt.szilab.hu/google/vissza` és `https://kuko.szilab.hu/google/vissza`. A „Client secret”-re nincs szükség, ne kerüljön sehová.
+- Az igazi Google-lal még nem volt kipróbálva végig (csak utánzattal): az első dolog Illés próbája a teszt oldalon.
 
 ## 8. Kész tanfolyamok katalógusa (2026-12-06)
 - Az admin profil egy kész tanfolyam oldalán az „🔧 Admin: 📚 Katalógusba” gombbal sablonként elmenti (adat/katalogus/*.json, a saját haladás nélkül). Minden profil a főoldalon a „Kész tanfolyamok” alatt egy gombbal felveheti: **AI-hívás nélkül** (a leckék megvannak, a hang-gyorsítótár közös). Beleszámít a tanfolyam-korlátba (max_cel).
