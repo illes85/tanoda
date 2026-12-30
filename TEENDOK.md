@@ -149,13 +149,13 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Lecke végén a „Tovább az ösvényen” gomb az ösvényre visz akkor is, ha a Ma fülről indult.
 
 ## Ruhatár: megnyerhető kiegészítők (2026-12-29, Illés kérése) – KÉSZ a teszt ágon
-- Az ösvény minden befejezett állomásáért egy választható darab (kötött sapka, nemezkalap, fejhallgató, szalmakalap, gyapjúsál, bársony csokor); a ritkák az összegyűjtött csillagokért nyílnak: csillagos táska 10, varázslósüveg 30, pilótaszemüveg 60, arany babérkoszorú 100 (`KIEGESZITOK` a `szerver.py`-ban).
+- (2026-12-30 óta az állomásért választható és a csillagért járó darabok helyett KUK-bolt van, lásd: Ruhatár: évszak ajándéka és KUK-bolt.)
 - Az anyagok (vászon, bőr, kötött gyapjú, fonat, bársony, réz) a `maskot/anyagok.js`-ben, a darabok a `maskot/kiegeszito.js`-ben, a táska a `maskot/taska.js`-ben. A kis képek: `web/kieg.webp` (sorrendje = `KIEGESZITOK`).
 - Új tananyagnál a kabala a táskájából húzza elő a könyvét; leckekészítés közben keresgél, kotorászik, töpreng, jegyzetel, ceruzát hegyez.
 
 ## Prémium és játékpénzes extrák (2026-12-29, Illés ötlete) – KÉSŐBBRE, még nincs építve
 - **Illés kérése:** a fizetős prémium csomagban legyenek extra kiegészítők „meg egyebek”, **vagy** játékpénzért lehessen venni őket. Ez a jóval bővebb AI-hozzáférés **mellé** jár, ami a prémium fő értéke marad (lásd: Csomagok és keretek).
-- A mostani ruhatár (állomásért és csillagért járó darabok) mindenkinek ingyen megmarad.
+- Aki a KUK-bolt előtt már megszerzett valamit, annál megmaradt.
 - **Elfogadva (Illés, 2026-12-29):** a játékpénzt tanulással lehessen gyűjteni (lecke, küldetés, sorozat), valódi pénzért ne lehessen venni; az extrák csak díszek legyenek, a tanulásban ne adjanak előnyt; mindig látszódjon előre, mi mennyibe kerül (nincs meglepetésdoboz).
 - Ötletek az „egyebekre”: Lexi szobájának berendezése, évszakos ruhatár, különleges jelenetek, bundaszínek, könyvborítók.
 - **Elfogadva (Illés, 2026-12-29):** amit valaki már megvett, az az előfizetés lemondása után is megmarad. Lexi berendezhető szobája különösen tetszik neki.
@@ -212,9 +212,26 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Javaslat: elsőnek a mosómedve (kíváncsi, ügyes kezű, illik hozzá a táska és a kotorászás), másodiknak a kutya, saját kinézettel (ne hasonlítson ismert rajzfilmfigurára). Lexi marad a főszereplő.
 - **Koppintás a közeli kabalára (Illés hibajelzése, 2026-12-30) – JAVÍTVA:** eddig a mögötte lévő gomb is megnyomódott. Most a kabala rajzát (és a buborékát) érő koppintást csak ő kapja: felnevet, szól, és elmegy; mellette a gombok működnek (`kTalalat`, `Kopog.megbok`).
 
-## Szezonális ingyenes kiegészítő – ötlet KÉSŐBBRE (2026-12-30, Illés: „az előbbi ráér”)
-- Mindig legyen egy évszakhoz vagy ünnephez illő, ingyenes kiegészítő: pl. mikulássapka, téli sapka, napszemüveg, októberfesztes darab.
-- Javaslat: aki a szezonban megkapta, annál maradjon meg. Eldöntendő: ajándék mindenkinek, vagy a szezonban végzett leckéért járjon (a többi kiegészítő csak tanulással szerezhető).
+## Ruhatár: évszak ajándéka és KUK-bolt (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
+- **Illés döntése:** kezdetben semmi nem jár ingyen, csak egyetlen, az évszakhoz illő darab; a többi KUK-ért vehető meg (túl sok választék hamar unalmas, a ruhatár a tanulás jutalma). Minden táska külön, saját nevű darab; koppintásra csak fel- vagy lekerül.
+- **Évszakok** (`SZEZONOK`): mikulássapka dec. 1.–jan. 6., bolyhos fülvédő feb. végéig, virágkoszorú máj. végéig, napszemüveg aug. végéig, tiroli kalap okt. 14-ig, őszi koszorú nov. végéig. A szezon végén lekerül; 100 KUK-ért örökre megtartható.
+- **KUK-ot csak tanulás ad** (`KUK_JAR`): új lecke 10, új csillag 2, befejezett állomás 30, napi küldetés 2 (mind után +4), minden 7. nap a sorozatban 20. Ugyanazért a leckéért egyszer jár (`fizetve`), újragyártva vagy újra felvéve sem kétszer.
+- **Bolt** (`POLC`): egyszerre 3 darab látszik, vásárlás után jön a következő; árak a `KIEGESZITOK`-ben (60–600). Az árat, a polcot és az egyenleget a szerver ellenőrzi.
+- **Régi tanulók:** a kiválasztott, csillaggal elért és épp hordott darabok megmaradtak; a ki nem választott ajándékért 150, a kész leckékért legfeljebb 50 induló KUK járt (`kieg_most`).
+- A bunda színe továbbra is ingyen választható.
+
+## Lexi hangja (2026-12-30, Illés: „nagyon bénák, nem hasonlít egy állatka hangjaira”)
+- A géppel összerakott hümmögés ki van kapcsolva (`Vox.mond`, `Vox.motyog` a `web/index.html`-ben); a kopogás, ugrás, csilingelés maradt.
+- Következő: valódi, szabadon használható felvételekből minták, Illés választ közülük.
+
+## Lexi szobája (2026-12-30, Illés kérése) – KÖVETKEZŐ nagyobb munka
+- A mostani üres, egyszínű háttér helyett igazi, meleg hangulatú szoba (fal, padló, ablak), amit KUK-ért vett bútorokkal és apróságokkal lehet díszítgetni. Itt se legyen kezdetben túl sok választék, a polcos bolt mintájára.
+- Kaphat 3D hatást, de ne terhelje a telefont: gyenge eszközön magától egyszerűbb (rajzolt) változatra váltson, mint a bunda.
+
+## Barátok (2026-12-30, Illés ötlete) – TERV, még nincs építve
+- Összekapcsolódás barátokkal: látjuk egymás profilképét, pontjait, sorozatát (lángját), haladását, és hogy ki honnan való (pl. Fót, Pest vármegye). Később alkotható **avatár**, akár KUK-ért.
+- **Javaslat az adatokra** (Illés rám bízta): kötelező csak a becenév és egy jel vagy avatár. A fénykép, pontok, sorozat, haladás és lakóhely külön ki-be kapcsolható, a lakóhely alapból kikapcsolva. Csak az láthatja, akit a tanuló elfogadott barátnak.
+- Meghívás kóddal vagy linkkel, nem névkereséssel (idegenek ne találjanak rá senkire); barátság bármikor bontható, tiltás is legyen. Az adatkezelési tájékoztatót bővíteni kell; gyerekprofilnál külön óvatosság.
 
 ## Élesítés és új belépőoldal (2026-12-30)
 - **Élesítve:** Illés jóváhagyásával az `fb35a5c` a `main`-en, az éles oldal 12:25-kor (UTC) átállt.

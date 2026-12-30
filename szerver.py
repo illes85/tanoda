@@ -1007,11 +1007,30 @@ def profil() -> dict:
     return p
 
 
-# ---------------------------------------------------------------------------------------------------- megnyerhető kiegészítők
-# Minden kész állomás (modul) után a tanuló választhat egyet az alapok közül; a ritkák összegyűjtött csillagokért maguktól nyílnak meg.
-KIEGESZITOK = [("bojtos", "Kötött sapka", "fej", 0), ("fedora", "Nemezkalap", "fej", 0), ("fulhallgato", "Fejhallgató", "fej", 0), ("szalma", "Szalmakalap", "fej", 0),
-               ("sal", "Gyapjúsál", "nyak", 0), ("csokor", "Bársony csokor", "nyak", 0),
-               ("csillagos", "Csillagos táska", "taska", 10), ("varazslo", "Varázsló\u00adsüveg", "fej", 30), ("pilota", "Pilóta\u00adszemüveg", "fej", 60), ("baber", "Arany babérkoszorú", "fej", 100)]
+# ---------------------------------------------------------------------------------------------------- kiegészítők és a KUK (játékpénz)
+# Kezdetben nincs semmi, csak az évszakhoz illő ajándék (egyszerre egy, mindenkinek ingyen). A többi KUK-ért vehető meg, KUK csak tanulásból van.
+# (azonosító, név, hely, ár) – a sorrend a képek sorrendje a kieg.webp-ben: új darab csak a végére kerülhet
+KIEGESZITOK = [("bojtos", "Kötött sapka", "fej", 120), ("fedora", "Nemezkalap", "fej", 150), ("fulhallgato", "Fejhallgató", "fej", 150), ("szalma", "Szalmakalap", "fej", 120),
+               ("sal", "Gyapjúsál", "nyak", 80), ("csokor", "Bársony csokor", "nyak", 90),
+               ("csillagos", "Csillagos táska", "taska", 200), ("varazslo", "Varázsló\u00adsüveg", "fej", 300), ("pilota", "Pilóta\u00adszemüveg", "fej", 400), ("baber", "Arany babérkoszorú", "fej", 600),
+               ("barna", "Barna táska", "taska", 60), ("kek", "Kék táska", "taska", 80), ("piros", "Rozsdaszínű táska", "taska", 80), ("sarga", "Mustársárga táska", "taska", 80), ("lila", "Szilvakék táska", "taska", 80),
+               ("mikulas", "Mikulás\u00adsapka", "fej", 100), ("fulvedo", "Bolyhos fülvédő", "fej", 100), ("viragkoszoru", "Virágkoszorú", "fej", 100),
+               ("napszemuveg", "Napszemüveg", "fej", 100), ("tiroli", "Tiroli kalap", "fej", 100), ("oszilevel", "Őszi koszorú", "fej", 100)]
+KIEG_AR = {x[0]: x[3] for x in KIEGESZITOK}
+# a boltban egyszerre ennyi látszik, ebben a sorrendben; vásárlás után jön a következő (hogy maradjon mire gyűjteni)
+POLC = ("barna", "sal", "bojtos", "csokor", "kek", "szalma", "fulhallgato", "piros", "fedora", "csillagos", "sarga", "varazslo", "lila", "pilota", "baber")
+POLC_DB = 3
+# az évszakok ajándéka: (azonosító, első nap, utolsó nap, meddig); az egész évet lefedi
+SZEZONOK = [("mikulas", (12, 1), (1, 6), "január 6-ig"), ("fulvedo", (1, 7), (2, 29), "február végéig"), ("viragkoszoru", (3, 1), (5, 31), "május végéig"),
+            ("napszemuveg", (6, 1), (8, 31), "augusztus végéig"), ("tiroli", (9, 1), (10, 14), "október 14-ig"), ("oszilevel", (10, 15), (11, 30), "november végéig")]
+KUK_JAR = {"lecke": 10, "csillag": 2, "allomas": 30, "kuldetes": 2, "bonusz": 4, "het": 20}
+
+
+def szezon(nap: date | None = None) -> dict:
+    d = nap or ma()
+    n = (d.month, d.day)
+    x = next(x for x in SZEZONOK if (x[1] <= n <= x[2] if x[1] <= x[2] else n >= x[1] or n <= x[2]))
+    return {"id": x[0], "meddig": x[3]}
 
 
 def lecke_csillag(e: dict | None) -> int:
@@ -1023,8 +1042,10 @@ def kieg_gyujtes(p: dict, celok: list[dict]) -> dict:
     """A profilban tárolt gyűjtést kiegészíti a tanfolyamok mostani állásával (törölt tanfolyam eredménye is megmarad)."""
     t = p.get("kieg") or {}
     k = {"allomasok": list(t.get("allomasok", [])), "csillagok": dict(t.get("csillagok", {})), "van": list(t.get("van", []))}
+    if "kuk" in t:
+        k.update(kuk=t["kuk"], fizetve=list(t.get("fizetve", [])))
     for c in celok:
-        lk, kulcs, i, csillag = c.get("leckek", {}), c.get("katalogus_id") or c.get("id", ""), 0, 0
+        lk, kulcs, i, csillag = c.get("leckek", {}), kieg_kulcs(c), 0, 0
         for mi, m in enumerate(c.get("terv", {}).get("modulok", [])):
             sajat = [lk.get(str(i + n), {}) for n in range(len(m.get("leckek", [])))]
             i += len(sajat)
@@ -1037,12 +1058,46 @@ def kieg_gyujtes(p: dict, celok: list[dict]) -> dict:
     return k
 
 
-def kieg_allapot(k: dict) -> dict:
+def kieg_kulcs(c: dict) -> str:
+    return c.get("katalogus_id") or c.get("id", "")
+
+
+def kieg_most(p: dict, celok: list[dict]) -> dict:
+    """A tanuló ruhatára és KUK-ja. Aki még a régi rendszerben gyűjtött (állomásért, csillagért járó darabok), annál minden megmarad, amit megszerzett vagy épp hord."""
+    k = kieg_gyujtes(p, celok)
+    if "kuk" in k:
+        return k
     ossz = sum(k["csillagok"].values())
-    alap = [x[0] for x in KIEGESZITOK if not x[3]]
-    van = [x for x in alap if x in k["van"]]
-    lista = [{"id": i, "nev": n, "hely": h, "kell": cs, "van": (ossz >= cs) if cs else i in van} for i, n, h, cs in KIEGESZITOK]
-    return {"lista": lista, "csillag": ossz, "allomas": len(k["allomasok"]), "valaszthato": max(0, min(len(k["allomasok"]), len(alap)) - len(van)), "maradt": len(alap) - len(van)}
+    kesz = [f"{kieg_kulcs(c)}:{i}" for c in celok for i, x in c.get("leckek", {}).items() if x.get("kesz")]
+    fuggo = max(0, min(len(k["allomasok"]), 6) - len(k["van"]))   # még ki nem választott ajándékok: egy-egy sapka ára
+    k["van"] += [i for i, kell in (("csillagos", 10), ("varazslo", 30), ("pilota", 60), ("baber", 100)) if ossz >= kell and i not in k["van"]]
+    b = p.get("beallitasok") or {}
+    taska = b.get("taska") or ("barna" if kesz else "nincs")
+    if taska in KIEG_AR and taska not in k["van"]:
+        k["van"].append(taska)
+    k.update(kuk=fuggo * 150 + min(50, len(kesz) * KUK_JAR["lecke"]), fizetve=kesz)
+    return k
+
+
+def kieg_hordhato(k: dict) -> dict[str, str]:
+    """Ami most felvehető: a megvett darabok és az évszak ajándéka (azonosító → hely)."""
+    sz = szezon()["id"]
+    return {i: h for i, _, h, _ in KIEGESZITOK if i in k["van"] or i == sz}
+
+
+def kieg_allapot(k: dict) -> dict:
+    lista = [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in k["van"]} for i, n, h, ar in KIEGESZITOK]
+    marad = [i for i in POLC if i not in k["van"]]
+    return {"lista": lista, "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:]), "szezon": szezon(), "kuk": k["kuk"], "jar": KUK_JAR}
+
+
+def beallitas_latszik(b: dict, k: dict) -> dict:
+    """A tárolt beállítások, de csak a most hordható ruhadarabokkal (a szezon után az ajándék magától lekerül)."""
+    van = kieg_hordhato(k)
+    b = {x: v for x, v in b.items() if x not in ("fejdisz", "nyakdisz", "taska") or not v or v == "nincs" or v in van}
+    if "taska" not in b and "barna" in van:
+        b["taska"] = "barna"   # a régi alapértelmezett táska, amit külön sosem mentett el
+    return b
 
 
 def szint_adat(xp: int) -> dict:
@@ -2734,7 +2789,8 @@ def allapot() -> dict:
     celok = cel_lista()
     sz = szint_adat(p["xp"])
     mai = p["napi"].get(ma().isoformat(), {"xp": 0, "leckek": 0})
-    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "valtozat": valtozat(), "cimke": bool(CIMKE), "eles_cim": ELES_CIM if CIMKE else "", "beallitasok": p["beallitasok"],
+    k = kieg_most(p, celok)
+    return {"xp": p["xp"], **sz, "sorozat": hatso_sorozat(p), "fagyasztas": p["fagyasztas"], "mai": mai, "mai_xp_cel": 50, "valtozat": valtozat(), "cimke": bool(CIMKE), "eles_cim": ELES_CIM if CIMKE else "", "beallitasok": beallitas_latszik(p["beallitasok"], k),
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "ertesitesek": ertesitesek(aktualis()),
@@ -2742,7 +2798,7 @@ def allapot() -> dict:
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(kieg_gyujtes(p, celok)), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
+            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -2815,16 +2871,18 @@ def kuldetes_atvesz(kid: str) -> dict:
     if kid == "bonusz":
         if not allap["mind_kesz"] or allap["bonusz_atvett"]:
             raise ValueError("A napi bónusz most nem vehető át.")
-        nyer = NAPI_BONUSZ
+        nyer, kuk = NAPI_BONUSZ, KUK_JAR["bonusz"]
     else:
         q = next((x for x in allap["lista"] if x["id"] == kid), None)
         if not q or not q["kesz"] or q["atvett"]:
             raise ValueError("Ezt a küldetést most nem lehet átvenni.")
-        nyer = q["xp"]
+        nyer, kuk = q["xp"], KUK_JAR["kuldetes"]
     mai.setdefault("kuld_atvett", []).append(kid)
     szint = xp_jovair(p, nyer)
+    p["kieg"] = kieg_most(p, cel_lista())
+    p["kieg"]["kuk"] += kuk
     ir("profil.json", p)
-    return {"xp": nyer, "uj_szint": szint, "allapot": allapot()}
+    return {"xp": nyer, "kuk": kuk, "uj_szint": szint, "allapot": allapot()}
 
 
 def villam_kerdesek(db: int = 12) -> dict:
@@ -2891,8 +2949,8 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
     helyes = max(0, min(int(adat.get("helyes", 0)), 60))
     ossz = max(1, min(int(adat.get("osszes", 1)), 60))
     arany = helyes / ossz
-    gyujt = kieg_gyujtes(p, [c])
-    elott = kieg_allapot(gyujt)
+    gyujt = kieg_most(p, cel_lista())   # a lecke előtti állás: ebből számoljuk, mennyi KUK jár
+    napi_elso = p["utolso_nap"] != ma().isoformat()
     elso = not lk.get("kesz")  # újrajátszásnál nincs bónusz, csak gyakorlás
     # XP: helyes válaszok ×10, kombó-bónusz (kliens számolja, itt korlátozzuk), lecke-befejezés +20, hibátlan +30
     kombo = max(0, min(int(adat.get("kombo_bonusz", 0)), 40))
@@ -2967,15 +3025,27 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
     if all(c["leckek"].get(str(i), {}).get("kesz") for i in range(len(ls))):
         ad("cel1")
         c["allapot"] = "befejezve"
-    p["kieg"] = kieg_gyujtes({"kieg": gyujt}, [c])
-    utan = kieg_allapot(p["kieg"])
+    k = p["kieg"] = kieg_gyujtes({"kieg": gyujt}, [c])
+    kulcs, reszek = kieg_kulcs(c), []
+    if elso and f"{kulcs}:{idx}" not in k["fizetve"]:   # ugyanazért a leckéért csak egyszer jár (újra felvett tanfolyamnál sem)
+        k["fizetve"].append(f"{kulcs}:{idx}")
+        reszek.append(["Lecke", KUK_JAR["lecke"]])
+    if (n := k["csillagok"].get(kulcs, 0) - gyujt["csillagok"].get(kulcs, 0)) > 0:
+        reszek.append(["Csillagok", n * KUK_JAR["csillag"]])
+    if (n := len(k["allomasok"]) - len(gyujt["allomasok"])) > 0:
+        reszek.append(["Befejezett állomás", n * KUK_JAR["allomas"]])
+    if napi_elso and p["sorozat"] and p["sorozat"] % 7 == 0:
+        reszek.append([f"{p['sorozat']} napos sorozat", KUK_JAR["het"]])
+    nyert = sum(x[1] for x in reszek)
+    k["kuk"] += nyert
+    elerheto = [i for i in kieg_allapot(k)["polc"] if k["kuk"] - nyert < KIEG_AR[i] <= k["kuk"]]
     ir(f"cel_{cid}.json", c)
     ir("profil.json", p)
     # a következő leckét (és hangját) a háttérben előkészítjük, hogy holnap azonnal induljon; mindig 1 lecke előre
     b = beosztas(c)
     elore_biztosit(cid)
     return {"xp": xp, "arany": round(arany, 2), "uj_szint": uj_szint if uj_szint > regi_szint else None, "kituzok": uj,
-            "ajandek": {"valaszthat": utan["allomas"] > elott["allomas"] and utan["valaszthato"] > 0, "uj": [b for a, b in zip(elott["lista"], utan["lista"]) if b["van"] and not a["van"]]},
+            "kuk": {"nyert": nyert, "reszek": reszek, "van": k["kuk"], "elerheto": elerheto},
             "sorozat": p["sorozat"], "allapot": allapot()}
 
 
@@ -3662,13 +3732,16 @@ class Kezelo(BaseHTTPRequestHandler):
                 except ValueError:
                     b = b""
                 return self.kuld({"ok": True, "kep": kep_ment(aktualis(), b)})
-            if u.path == "/api/kiegeszito":   # ajándékválasztás egy kész állomásért
+            if u.path == "/api/kiegeszito":   # vásárlás KUK-ért: a polcról, vagy az évszak ajándékának végleges megtartása
                 p = profil()
-                k = kieg_gyujtes(p, cel_lista())
+                k = kieg_most(p, cel_lista())
                 a = kieg_allapot(k)
-                x = next((x for x in a["lista"] if x["id"] == adat.get("id") and not x["kell"] and not x["van"]), None)
-                if not x or not a["valaszthato"]:
-                    return self.kuld({"hiba": "Ezt most nem választhatod. Fejezz be egy állomást az ösvényen!"}, 400)
+                x = next((x for x in a["lista"] if x["id"] == adat.get("id") and not x["van"] and x["id"] in (*a["polc"], a["szezon"]["id"])), None)
+                if not x:
+                    return self.kuld({"hiba": "Ezt most nem lehet megvenni."}, 400)
+                if k["kuk"] < x["ar"]:
+                    return self.kuld({"hiba": f"Ehhez még {x['ar'] - k['kuk']} KUK kell. Leckékkel gyűjtheted."}, 400)
+                k["kuk"] -= x["ar"]
                 k["van"].append(x["id"])
                 p["kieg"] = k
                 ir("profil.json", p)
@@ -3692,12 +3765,11 @@ class Kezelo(BaseHTTPRequestHandler):
                     p["beallitasok"]["motor"] = adat["motor"]
                 if adat.get("kabala") in ("dino", "lapi"):
                     p["beallitasok"]["kabala"] = adat["kabala"]
-                if adat.get("taska") in ("barna", "piros", "kek", "sarga", "lila", "nincs"):
-                    p["beallitasok"]["taska"] = adat["taska"]
-                if any(k in adat for k in ("fejdisz", "nyakdisz")) or adat.get("taska") == "csillagos":   # csak a már megnyert darab vehető fel
-                    van = {x["id"]: x["hely"] for x in kieg_allapot(kieg_gyujtes(p, cel_lista()))["lista"] if x["van"]}
+                if any(k in adat for k in ("fejdisz", "nyakdisz", "taska")):   # csak a megvett darab vagy az évszak ajándéka vehető fel
+                    p["kieg"] = kieg_most(p, cel_lista())
+                    van = kieg_hordhato(p["kieg"])
                     for k, hely in (("fejdisz", "fej"), ("nyakdisz", "nyak"), ("taska", "taska")):
-                        if (k != "taska" and adat.get(k) == "") or van.get(str(adat.get(k))) == hely:
+                        if adat.get(k) == ("nincs" if k == "taska" else "") or van.get(str(adat.get(k))) == hely:
                             p["beallitasok"][k] = adat[k]
                 if adat.get("rexiSzin") in ("elenk", "smaragd", "oliva", "menta"):
                     p["beallitasok"]["rexiSzin"] = adat["rexiSzin"]
