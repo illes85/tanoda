@@ -65,6 +65,8 @@ systemctl --user enable --now tanoda-autofrissit@teszt.timer tanoda-autofrissit@
 loginctl enable-linger "$USER"      # a laptopon bejelentkezés nélkül is fusson
 systemctl --user list-timers | grep tanoda
 ```
+**Karbantartás-felirat (2026-12-30):** újraindítás közben a port helyén a `karbantartas.py` „Rövid karbantartás” oldala felel (503). Az új szerver induláskor magától visszakéri tőle a portot, az oldal magától visszatér; aki épp tanul, annál egy kis sáv jelenik meg, és a mentés magától újra elmegy. Beállítani nem kell semmit. Kézi újraindításhoz: `cd <mappa> && python3 karbantartas.py <port> & sleep 1; systemctl --user restart <szolgáltatás>`.
+
 Kipróbálás kézzel: `~/apps/tanoda-teszt/auto_frissit.sh teszt && tail -3 ~/apps/auto_frissit.log`
 (A szkript az éles mappát is kezeli: az `eles` mód a `~/apps/tanoda` mappát és a `main` ágat frissíti, de maga a szkript a teszt-mappából fut, így nem kell hozzá az élesre semmit előre feltenni.)
 

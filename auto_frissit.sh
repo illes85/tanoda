@@ -28,9 +28,14 @@ if [ -n "$MUNKA" ] && [ "$MUNKA" -gt 0 ]; then naplo "fut $MUNKA háttérmunka, 
 
 git checkout -q -B "$AG" "origin/$AG" || { naplo "az átváltás nem sikerült"; exit 1; }
 # a hangokat nem kell törölni: ha a hangkészítő program változik, új néven készülnek (szerver.py, hang_ujj)
+# Amíg a szerver újraindul, a portján a „Rövid karbantartás” oldal áll (karbantartas.py); az új szerver induláskor magától visszakéri a portot.
+KARB=""
+if [ -f karbantartas.py ]; then python3 karbantartas.py "$PORT" >/dev/null 2>&1 & KARB=$!; sleep .4; fi
+karb_le() { [ -n "$KARB" ] && kill "$KARB" 2>/dev/null; wait $KARB 2>/dev/null; KARB=""; }
 $SYSTEMCTL restart "$SZOLG"
 # „él” = bármilyen HTTP-válasz jön (a régi kód a /healthz-ra „belépés szükséges”-t felel, az is élő szervert jelent)
-ok=0; for i in 1 2 3 4 5 6 7 8; do sleep 2; K=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz"); [ "$K" != "000" ] && { ok=1; break; }; done
+ok=0; for i in 1 2 3 4 5 6 7 8; do sleep 2; V=$(curl -s -m 4 -w '%{http_code}' "http://127.0.0.1:$PORT/healthz"); case "$V" in *000|*'"karbantartas"'*) ;; *) ok=1; break ;; esac; done
+karb_le   # rendes esetben ekkorra már magától kilépett
 if [ "$ok" = 1 ]; then naplo "frissítve: ${REGI:0:7} → ${UJ:0:7}"; else
   naplo "HIBA: az új változat (${UJ:0:7}) nem indult el, visszaállok erre: ${REGI:0:7}"
   echo "$UJ" > "$ROSSZ"; git checkout -q -B "$AG" "$REGI"; $SYSTEMCTL restart "$SZOLG"

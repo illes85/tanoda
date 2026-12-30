@@ -268,3 +268,6 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Roham esetén:** egyszerre 24 kérés várhat hangra (`TANODA_HANG_VARO`), a többi rögtön a készülék saját hangján szól (a viccnél írva), így az oldal gyors marad.
 - **Mérés:** admin → gép állapota: „Hanggyártás sora”, „Hang készítése”; ha valaki 5 mp-nél többet vár, a naplóba kerül (`hang_varakozas`).
 - **Ha kevés lesz a laptop: a HP bevonása (Illés ötlete).** A sor erre készült: a HP egy kis programmal háttérmunkát (HAMAROSAN, RAER) kérne el, és a kész hangot küldené vissza. Akkor érdemes, ha a `hang_varakozas` rendszeres.
+
+## Karbantartás-felirat az automatikus frissítésnél (2026-12-30, Illés kérése) – a teszt ágon
+- `karbantartas.py` + `auto_frissit.sh` + a szerver indulása + az index.html `fetch` burkolója. Próbán: a kiesés 1,3 mp helyett kb. 0,06 mp, tanulás közbeni mentés nem veszett el, hibás változatnál a visszaállásig kint marad.

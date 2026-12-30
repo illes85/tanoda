@@ -14,6 +14,7 @@ import hangcsomag
 import hangsor
 import modszer
 import temak
+import karbantartas
 import vedelem
 import sakk
 import admin_dash
@@ -4555,7 +4556,15 @@ def main() -> None:
     if hangkeszito_kesz():
         threading.Thread(target=hangmintak, daemon=True).start()
     threading.Thread(target=takarito_szal, daemon=True).start()
-    srv = vedelem.Kiszolgalo((BIND, PORT), Kezelo)
+    volt = karbantartas.atvesz(PORT)   # frissítéskor addig a „Rövid karbantartás” oldal áll a porton: visszakérjük tőle
+    for i in range(100):
+        try:
+            srv = vedelem.Kiszolgalo((BIND, PORT), Kezelo)
+            break
+        except OSError:
+            if not volt or i == 99:
+                raise
+            time.sleep(.05)
     print(f"Tanoda fut: http://{BIND}:{PORT} (házi hálózat: {lan_url()})", flush=True)
     srv.serve_forever()
 

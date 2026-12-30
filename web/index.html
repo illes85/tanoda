@@ -101,6 +101,7 @@ a{color:var(--kek)}
 .kituzo b{font-size:1.55rem;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;color:#fff;background:linear-gradient(145deg,#d3a552,#9c6426);box-shadow:0 3px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.35)}.kituzo b .ik{color:#fff!important}.kituzo b .ik svg{fill:none!important;stroke-width:2.2}.kituzo.nincs{opacity:.55}.kituzo.nincs b{background:var(--kartya2);color:var(--halvany);box-shadow:none}.kituzo.nincs b .ik{color:var(--halvany)!important}
 #konfetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 .hangjelzes{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--vonal,rgba(128,128,128,.35));color:var(--halvany,inherit);font-size:.85rem;padding:6px 14px;border-radius:14px;z-index:49;max-width:90%;text-align:center;pointer-events:none;opacity:.95}
+.karb{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:grid;gap:2px;width:max-content;max-width:calc(100% - 24px);padding:11px 18px;border-radius:14px;background:var(--kartya);border:1px solid var(--vonal);box-shadow:0 6px 24px rgba(0,0,0,.22);text-align:center}.karb span{color:var(--halvany);font-size:.92rem}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--zold);padding:10px 16px;border-radius:14px;z-index:50;max-width:90%}
 
 /* ---------- animációk, kabala ---------- */
@@ -341,6 +342,10 @@ const md=t=>{let h=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`
   const sorok=h.split(/\n/);let o="",lista=false;
   for(const s of sorok){if(/^\s*[-•*]\s+/.test(s)){if(!lista){o+="<ul>";lista=true}o+="<li>"+s.replace(/^\s*[-•*]\s+/,"")+"</li>"}else{if(lista){o+="</ul>";lista=false}if(s.trim())o+="<p>"+s+"</p>"}}
   return o+(lista?"</ul>":"")};
+// frissítéskor pár másodpercig a „karbantartás” oldal felel a szerver helyett: kiírjuk, kivárjuk, és ugyanazt a kérést magától újraküldjük (a szerver még nem kapta meg, így nem lehet dupla)
+let _karb=null;const karbVar=()=>_karb||(_karb=(async()=>{const d=document.createElement("div");d.className="karb";d.setAttribute("role","status");d.innerHTML="<b>Rövid karbantartás</b><span>Pár másodperc, és magától folytatódik.</span>";document.body.appendChild(d);
+  const veg=Date.now()+60000;let jo=false;while(!jo&&Date.now()<veg){await new Promise(r=>setTimeout(r,800));jo=await _fetch("/healthz",{cache:"no-store"}).then(r=>r.ok).catch(()=>false)}d.remove();_karb=null;return jo})());
+const _fetch=window.fetch.bind(window);window.fetch=async(u,o)=>{const r=await _fetch(u,o);return r.status===503&&r.headers.get("X-Karbantartas")&&await karbVar()?_fetch(u,o):r};
 const api=async(u,b)=>{const r=await fetch(u,b===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
   const j=await r.json().catch(()=>({hiba:"Hálózati hiba"}));if(j.kapu){location.reload();return j}if(r.status===401){j._401=true;belepes()}else if(!r.ok&&!j.hiba)j.hiba="Hiba ("+r.status+")";return j};
 // hibajelentés a szervernek (naplo.jsonl), hogy lássuk, ha valami elromlik – legfeljebb 5 db oldalbetöltésenként
