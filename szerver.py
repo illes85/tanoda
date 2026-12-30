@@ -319,24 +319,21 @@ G_JEL = ('<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><pa
 
 
 def kapu_oldal(g: dict | None = None) -> bytes:
-    """Belépőoldal az internet felől érkezőknek. Amíg van heti szabad hely: rögtön fiókot lehet csinálni; ha betelt: jelentkezés."""
+    """Belépőoldal az internet felől érkezőknek: egy kártya, két fül (Új vagyok / Van már fiókom), mindkettőn a Google-gombbal.
+    Amíg van heti szabad hely, az új tanuló azonnal fiókot csinálhat; ha betelt, jelentkezhet."""
     n, g = szabad_helyek(), g or {}
-    gomb = f'<button type=button class=g onclick="gb(this)">{G_JEL}<span>Folytatás Google-fiókkal</span></button>' if g.get("van") else ""
-    if g.get("uj"):
-        nev = htmlmod.escape(g.get("nev") or "", quote=True)
-        uj = (f'<section><h2>Szia{", " + nev if nev else ""}! 👋</h2><p>Ezzel a Google-fiókkal itt még nem léptél be. Melyik igaz rád?</p>'
-              '<button type=button onclick="mv(1)">Már van Kuko-fiókom</button><p class=a>Lépj be egyszer a régi módon, és utána összekötjük a Google-fiókoddal.</p>'
-              f'<button type=button class=m data-nev="{nev}" onclick="gu(this)">{"Új vagyok, fiókot csinálok" if n else "Új vagyok, jelentkezem"}</button>'
-              + ("" if n else "<p class=a>Erre a hétre beteltek a helyek. Ha jóváhagytuk a jelentkezésed, ugyanezzel a Google-fiókkal tudsz belépni.</p>")
-              + '<div class=h id=gh role=alert></div><p class=a><a href="#" onclick="gm();return false">Másik Google-fiókot használok</a></p></section>')
-    elif n:
-        uj = (f'<section><h2>Új vagyok itt</h2>{gomb}{"<div class=v>vagy</div>" if gomb else ""}<form onsubmit="uj(event)"><label for=nev>Hogy hívhatunk?</label><input id=nev placeholder="A neved" maxlength=24 autocomplete=given-name>'
-              f'<button id=ub>Fiókot csinálok</button></form><div class=h id=jh role=alert></div><div class=h id=gh role=alert></div><p class=a>Ingyenes, e-mail-cím sem kell hozzá. Ezen a héten még {n} új hely van.</p></section>')
+    guj, nev = bool(g.get("uj")), htmlmod.escape(g.get("nev") or "", quote=True)
+    udv = f'<h2>Szia{", " + nev if nev else ""}! 👋</h2><p>Ezzel a Google-fiókkal itt még nem léptél be. Van már Kuko-fiókod?</p>' if guj else ""
+    google = f'<button type=button class=g onclick="gb(this)">{G_JEL}<span>Folytatás Google-fiókkal</span></button><div class=v>vagy</div>' if g.get("van") and not guj else ""
+    if n or guj:
+        uj = (f'<form onsubmit="uj(event)"><label for=nev>Hogy hívhatunk?</label><input id=nev placeholder="A neved" maxlength=24 autocomplete=given-name value="{nev[:24] if guj and "&" not in nev else ""}"><button>{"Fiókot csinálok" if n else "Jelentkezem"}</button><div class=h id=jh role=alert></div></form>'
+              + (f"<p class=a>Ingyenes, e-mail-cím sem kell hozzá. Ezen a héten még {n} új hely van.</p>" if n else "<p class=a>Erre a hétre beteltek a helyek. Ha jóváhagytuk a jelentkezésed, ugyanezzel a Google-fiókkal tudsz belépni.</p>"))
     else:
-        uj = (f'{f"<section>{gomb}<div class=h id=gh role=alert></div></section>" if gomb else ""}<section><h2>Új vagyok itt</h2><p>Erre a hétre beteltek a helyek. Hétfőn újra lehet fiókot csinálni, vagy jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p>'
-              '<form onsubmit="j(event)"><input id=nev aria-label="Neved" placeholder="A neved" maxlength=40><input id=el aria-label="Elérhetőség" placeholder="Hogyan érjelek el? (e-mail vagy telefon)" maxlength=80>'
-              '<textarea id=uz rows=2 maxlength=300 aria-label="Mit tanulnál" placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button>Jelentkezem</button><div class=h id=jh role=alert></div></form></section>')
-    return KAPU_OLDAL.replace("%UJ%", uj).replace("%REJT%", " hidden" if g.get("uj") else "").replace("%TESZT%", KAPU_TESZT if CIMKE else "").encode()
+        uj = ('<p>Erre a hétre beteltek a helyek. Hétfőn újra lehet fiókot csinálni, vagy jelentkezz, és ha jóváhagyom, kapsz egy kódot.</p><form onsubmit="j(event)"><input id=nev aria-label="Neved" placeholder="A neved" maxlength=40><input id=el aria-label="Elérhetőség" placeholder="E-mail vagy telefon" maxlength=80>'
+              '<textarea id=uz rows=2 maxlength=300 aria-label="Mit tanulnál" placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button>Jelentkezem</button><div class=h id=jh role=alert></div></form>')
+    return (KAPU_OLDAL.replace("%UDV%", udv).replace("%GOOGLE%", google).replace("%UJ%", uj).replace("%GUJ%", "true" if guj else "false")
+            .replace("%KOT%", "<p>Lépj be egyszer, és utána összekötjük a Google-fiókoddal.</p>" if guj else "")
+            .replace("%MAS%", '<p class=a><a href="#" onclick="gm();return false">Másik Google-fiókot használok</a></p>' if guj else "").replace("%TESZT%", KAPU_TESZT if CIMKE else "").encode())
 
 
 def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str, google: str = "") -> dict | None:
@@ -391,37 +388,41 @@ KAPU_OLDAL = """<!doctype html><html lang=hu><meta charset=utf-8><meta name=view
 <meta name=theme-color content="#131715" media="(prefers-color-scheme:dark)"><meta name=theme-color content="#f6f4ee" media="(prefers-color-scheme:light)">
 <style>:root{--bg:#131715;--k:#1c2220;--k2:#272f2b;--v:#3a4540;--sz:#ecefe9;--ha:#a3afa7;--z:#7cc4a0;--z2:#549a78;--gs:#0d1f16;--p:#f0b3a8;color-scheme:dark}
 @media(prefers-color-scheme:light){:root{--bg:#f6f4ee;--k:#fff;--k2:#eeebe2;--v:#d9d4c6;--sz:#1f2925;--ha:#5f675f;--z:#26714f;--z2:#184f37;--gs:#fff;--p:#8f2f27;color-scheme:light}}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--sz);display:grid;place-items:center;min-height:100vh;margin:0;padding:20px 16px;line-height:1.45}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--sz);display:grid;justify-items:center;align-content:start;min-height:100vh;margin:0;padding:max(20px,8vh) 16px 24px;line-height:1.45}
 main{max-width:380px;width:100%}header{text-align:center;margin-bottom:18px}header img{width:84px;height:84px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.18)}h1{margin:10px 0 2px;font-size:1.8rem}h2{font-size:1.12rem;margin:0 0 10px}
 p{color:var(--ha);margin:4px 0}section{background:var(--k);border:1px solid var(--v);border-radius:18px;padding:18px;margin-top:14px}label{display:block;font-weight:700;margin-top:10px}
 input,textarea,button{width:100%;padding:13px;border-radius:13px;font:inherit}input,textarea{background:var(--bg);color:var(--sz);border:1.5px solid var(--v);margin-top:8px}input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--z);outline-offset:1px}
 button{background:var(--z);color:var(--gs);border:0;border-bottom:3px solid var(--z2);font-weight:700;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}button.m{background:var(--k2);color:var(--sz);border-bottom-color:var(--v)}
-button.g{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}.v{display:flex;align-items:center;gap:10px;color:var(--ha);margin:14px 0 0}.v:before,.v:after{content:"";flex:1;height:1px;background:var(--v)}
+.ful{display:flex;gap:4px;background:var(--k2);border-radius:14px;padding:4px;margin-bottom:16px}.ful button{margin:0;padding:10px 6px;border:0;border-radius:11px;background:none;color:var(--ha)}.ful button[aria-selected=true]{background:color-mix(in srgb,var(--z) 20%,var(--k));color:var(--sz);box-shadow:0 1px 4px rgba(0,0,0,.18)}section h2+p{margin-bottom:14px}[hidden]{display:none!important}button.g{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}.v{display:flex;align-items:center;gap:10px;color:var(--ha);margin:14px 0 0}.v:before,.v:after{content:"";flex:1;height:1px;background:var(--v)}
 .a{font-size:.9rem;margin-top:12px}.h{color:var(--p)}.h:not(:empty){margin-top:8px}.o{color:var(--z)}a{color:var(--z)}.kod{font-size:2rem;font-weight:800;letter-spacing:4px;color:var(--z);text-align:center;margin:12px 0}footer{text-align:center;margin-top:16px;font-size:.9rem}.t{background:#f5c04a;border:0;color:#2b1d00}.t h2{margin-bottom:4px}.t p{color:#2b1d00}.tl{display:block;text-align:center;background:#2b1d00;color:#fff;border-radius:13px;padding:12px;margin-top:12px;font-weight:700;text-decoration:none}</style>
 <main><header><img src=/ikon-192.png alt="" width=84 height=84><h1>Kuko</h1><p>Tanulj bármit, napi pár percben. Lexi, a dínó végig veled tart.</p></header>%TESZT%<div id=lap>
-%UJ%
-<button type=button class=m id=mb%REJT% aria-expanded=false onclick="mv()">Már van fiókom</button>
-<section id=mar hidden><h2>Belépés</h2><form onsubmit="n(event)"><input id=bn aria-label="Neved" placeholder="A neved" maxlength=24 autocomplete=username><input id=bp aria-label="PIN" placeholder="PIN" type=password inputmode=numeric maxlength=12 autocomplete=current-password><button>Belépek</button><div class=h id=bh role=alert></div></form>
-<div class=v>vagy</div><form onsubmit="k(event)"><label for=kod>Kóddal</label><input id=kod placeholder="Saját kód vagy meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button class=m>Belépek a kóddal</button><div class=h id=h role=alert></div></form></section>
+<section>%UDV%<div class=ful role=tablist><button type=button role=tab id=fu aria-controls=pu aria-selected=false onclick="ful('u')">Új vagyok</button><button type=button role=tab id=fv aria-controls=pv aria-selected=false onclick="ful('v')">Van már fiókom</button></div>
+<div id=pg hidden>%GOOGLE%</div>
+<div id=pu role=tabpanel aria-labelledby=fu hidden>%UJ%</div>
+<div id=pv role=tabpanel aria-labelledby=fv hidden>%KOT%<form id=fn onsubmit="n(event)"><input id=bn aria-label="Neved" placeholder="A neved" maxlength=24 autocomplete=username><input id=bp aria-label="PIN" placeholder="PIN" type=password inputmode=numeric maxlength=12 autocomplete=current-password><button>Belépek</button><div class=h id=bh role=alert></div><p class=a><a href="#" onclick="kn(1);return false">Nincs PIN-em, vagy elfelejtettem</a></p></form>
+<form id=fk onsubmit="k(event)" hidden><label for=kod>A saját kódod</label><input id=kod placeholder="8 betű és szám" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h role=alert></div><p class=a><a href="#" onclick="kn(0);return false">Inkább névvel és PIN-nel</a></p></form></div>
+<div class=h id=gh role=alert></div>%MAS%</section>
 <footer><a href="/adatkezeles">Hogyan kezeljük az adataidat?</a></footer></div></main>
 <script>const $=i=>document.getElementById(i),P=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba. Próbáld újra."}));
-const mv=x=>{const m=$("mar");m.hidden=x?false:!m.hidden;$("mb").setAttribute("aria-expanded",!m.hidden);if(!m.hidden){m.scrollIntoView({block:"nearest",behavior:"smooth"});$("bn").focus({preventScroll:true})}};
+const GUJ=%GUJ%,ful=x=>{for(const f of "uv"){$("f"+f).setAttribute("aria-selected",f===x);$("p"+f).hidden=f!==x}$("pg").hidden=false};
+const kn=x=>{$("fk").hidden=!x;$("fn").hidden=!!x;$(x?"kod":"bn").focus()};
 async function kuld(e,f){e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;try{await f()}finally{b.disabled=false}}
 const k=e=>kuld(e,async()=>{const r=await P("/api/meghivo",{kod:$("kod").value});if(r.ok)location.reload();else $("h").textContent=r.hiba||"Hibás kód."});
 const n=e=>kuld(e,async()=>{const r=await P("/api/belep",{belepnev:$("bn").value,pin:$("bp").value});if(r.ok)location.reload();else $("bh").textContent=r.hiba||"Nem sikerült a belépés."});
 const uj=e=>kuld(e,async()=>{const nev=$("nev").value.trim().replace(/\\s+/g," ");if(nev.length<2){$("jh").textContent="Írd be a neved (legalább 2 betű).";return}
-const r=await P("/api/jelentkezes",{nev,azonnal:true});if(r.betelt)return location.reload();if(!r.kod){$("jh").textContent=r.hiba||"Nem sikerült.";return}
+if(GUJ)return gu(nev);const r=await P("/api/jelentkezes",{nev,azonnal:true});if(r.betelt)return location.reload();if(!r.kod){$("jh").textContent=r.hiba||"Nem sikerült.";return}
 await P("/api/belep",{nev});$("lap").innerHTML='<section><h2 id=sn></h2><p>Ez a te <b>saját kódod</b>. Mentsd el: ezzel lépsz be másik telefonról vagy gépről is, a haladásod pedig megmarad. Ne add oda másnak.</p><div class=kod id=sk></div><button onclick="location.reload()">Elmentettem, kezdjük!</button><button class=m id=ms>Kimásolom</button></section>';
 $("sn").textContent="Kész a fiókod, "+nev+"! 🎉";$("sk").textContent=r.kod;$("ms").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(r.kod).then(()=>$("ms").textContent="Kimásolva ✓",()=>{});scrollTo(0,0)});
 const j=e=>kuld(e,async()=>{const r=await P("/api/jelentkezes",{nev:$("nev").value,elerhetoseg:$("el").value,uzenet:$("uz").value});if(r.kod)return location.reload();
 $("jh").className=r.ok?"h o":"h";$("jh").textContent=r.ok?"Köszönöm! Hamarosan jelentkezem a kóddal.":(r.hiba||"Nem sikerült.")});
-const gi=(t,o)=>{const e=$("gh")||$("h");if(e===$("h")&&$("mar").hidden)mv();e.className=o?"h o":"h";e.textContent=t};
+const gi=(t,o)=>{$("gh").className=o?"h o":"h";$("gh").textContent=t};
 async function gb(b){b.disabled=true;const r=await P("/api/google/indul",{});if(r.url)location.href=r.url;else{b.disabled=false;gi(r.hiba||"Nem sikerült.")}}
-async function gu(b){b.disabled=true;const r=await P("/api/google/uj",{});if(r.ok&&!r.var){const v=b.dataset.nev.slice(0,24).trim();if(v.length>1)await P("/api/belep",{nev:v});return location.reload()}b.disabled=false;gi(r.var?GU.var:r.hiba||"Nem sikerült.",r.var)}
+async function gu(nev){const r=await P("/api/google/uj",{});if(r.ok&&!r.var){await P("/api/belep",{nev});return location.reload()}gi(r.var?GU.var:r.hiba||"Nem sikerült.",r.var)}
 async function gm(){await P("/api/google/megse",{});location.reload()}
 const GU={var:"Megkaptuk a jelentkezésed! 💚 Ha jóváhagytuk, ugyanezzel a Google-gombbal tudsz belépni. Nézz vissza később.",lejart:"Lejárt a belépés, kezdd újra.",megse:"Nem fejezted be a Google-belépést.",hiba:"A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be a kódoddal.",
 torolt:"Ez a profil törlésre vár. Ha vissza szeretnéd kapni, szólj a Kuko gazdájának.",tiltva:"Ezzel a Google-fiókkal most nem tudsz belépni."},gq=new URLSearchParams(location.search).get("g");
-if(gq){history.replaceState(null,"","/");if(GU[gq])gi(GU[gq],gq==="var")}</script>"""
+if(gq){history.replaceState(null,"","/");if(GU[gq])gi(GU[gq],gq==="var")}
+if(!GUJ){let v=0;try{v=localStorage.tanoda_be}catch(e){}ful(v?"v":"u")}</script>"""
 
 
 def kapu_profilok(azon: str) -> list[str]:
@@ -684,7 +685,7 @@ def felh_lista() -> list[dict]:
     for d in sorted(FELH_MAPPA.iterdir()) if FELH_MAPPA.exists() else []:
         m = felh_meta(d.name)
         if m and not m.get("torles"):   # a törlésre váró profil sehol nem látszik
-            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "kep": m.get("kep", ""), "pin": bool(m.get("pin_hash"))})
+            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "kep": m.get("kep", ""), "pin": bool(m.get("pin_hash")), "g": bool(m.get("google"))})
     return out
 
 
@@ -3035,6 +3036,14 @@ class Kezelo(BaseHTTPRequestHandler):
         pin_siker(kulcsok)
         return ""
 
+    def friss_be(self, slug: str) -> None:
+        """Most adott meg jó PIN-t: a Google-fiók összekötésénél 10 percig nem kérjük újra (csak ezen az eszközön, csak ennél a profilnál)."""
+        self.suti_ki("tanoda_pf", jegy_ir({"f": "pf", "slug": slug, "gen": nemzedek(slug)}, 10), 600)
+
+    def friss_pin(self, slug: str) -> bool:
+        j = jegy_olvas(self.suti("tanoda_pf"), "pf")
+        return bool(j and j["slug"] == slug and j["gen"] == nemzedek(slug))
+
     def ujra_be(self, slug: str, kapu: tuple[str, str] | None = None) -> None:
         """Nemzedék- vagy kódcsere után ez az eszköz bent marad."""
         if kapu and self.kapu_azon() is not None:
@@ -3214,7 +3223,7 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": "Előbb lépj be a profilodba."}, 401)
                 if slug == ADMIN_FELH and not (felh_meta(slug) or {}).get("pin_hash"):
                     return self.kuld({"hiba": "Az admin profilhoz előbb állíts be PIN-t."}, 400)
-                if hiba := self.pin_kell(slug, adat.get("pin")):
+                if not self.friss_pin(slug) and (hiba := self.pin_kell(slug, adat.get("pin"))):
                     return self.kuld({"hiba": hiba, "pin": True}, 403)
             s, n = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
             self.suti_ki("tanoda_g", jegy_ir({"f": "ker", "s": s, "n": n, "slug": slug, "gen": nemzedek(slug) if slug else ""}, 10), 600, "None")
@@ -3352,7 +3361,7 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/allapot":
                 self.kapcsol(slug)   # a már belépett régi tanulók eszköze és kódja is magától összekapcsolódik
                 a, m = allapot(), felh_meta(slug) or {}
-                a["google"] = {**self.google_adat(), "kotve": bool(m.get("google")), "kotve_nev": m.get("google_nev", "")}
+                a["google"] = {**self.google_adat(), "friss": self.friss_pin(slug), "kotve": bool(m.get("google")), "kotve_nev": m.get("google_nev", "")}
                 return self.kuld(a)
             if u.path == "/api/adataim":
                 if not vedelem.KORLAT.mehet("adat:" + slug, 5, 3600):
@@ -3427,7 +3436,7 @@ class Kezelo(BaseHTTPRequestHandler):
             if not ok:
                 PIN_HIBAK[ip] = [hibak[0] + 1, time.time()]
                 naplo("hibas_meghivokod", cim=self.headers.get("Host", "")[:60], probalkozas=hibak[0] + 1)   # a beírt kód nem kerül naplóba
-                return self.kuld({"hiba": "Hibás meghívókód."}, 403)
+                return self.kuld({"hiba": "Ez a kód nem jó. Nézd meg, nem maradt-e ki egy betű."}, 403)
             PIN_HIBAK.pop(ip, None)
             regi = self.lathato() if self.hozzaferes() else (self.eszkoz() or [])
             self.kapu_suti(*ok)
@@ -3499,6 +3508,8 @@ class Kezelo(BaseHTTPRequestHandler):
                                 ertesites_kuld(x, "Valaki többször rossz PIN-nel próbált belépni a profilodba egy másik eszközről. Ha nem te voltál, válassz új, nehezebb PIN-t a beállításokban.")
                         return self.kuld(rossz, 403)
                     pin_siker(kulcsok)
+                    if (felh_meta(slug_be) or {}).get("pin_hash"):
+                        self.friss_be(slug_be)
                     if kivul:   # mint a Google-belépésnél: a profil saját kódja nyitja a kaput ezen az eszközön
                         regi = self.eszkoz() or []
                         kod = profil_kod(slug_be)
@@ -3532,6 +3543,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"ok": True})
             if u.path == "/api/kilep":
                 self.suti_be(None)
+                self.suti_ki("tanoda_pf", "", 0)
                 return self.kuld({"ok": True})
             if u.path == "/api/pin":
                 slug = aktualis()
@@ -3580,7 +3592,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 slug = aktualis()
                 if slug == ADMIN_FELH and not (felh_meta(slug) or {}).get("pin_hash"):
                     return self.kuld({"hiba": "Az admin profilhoz előbb állíts be PIN-t."}, 400)
-                if hiba := self.pin_kell(slug, adat.get("pin")):
+                if not (u.path == "/api/google_kot" and self.friss_pin(slug)) and (hiba := self.pin_kell(slug, adat.get("pin"))):
                     return self.kuld({"hiba": hiba, "pin": True}, 403)
                 if u.path == "/api/google_kot":
                     if not (g := self.google_uj()):
