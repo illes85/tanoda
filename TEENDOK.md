@@ -220,6 +220,10 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Régi tanulók:** a kiválasztott, csillaggal elért és épp hordott darabok megmaradtak; a ki nem választott ajándékért 150, a kész leckékért legfeljebb 50 induló KUK járt (`kieg_most`).
 - A bunda színe továbbra is ingyen választható.
 
+## Koppintás bemászás közben (2026-12-30, Illés ötlete) – KÉSZ a teszt ágon
+- Ha a kabala épp bemászna, és rákoppintasz, abbahagyja: alulról lepottyan (Lexi utána kiint: „Jól vagyok!”), oldalról kicsúszik, fentről végigzuhan a képernyőn (`leesik`, `kicsuszik`, `kipottyan` a `maskot/szinpad.js`-ben, `leesik()` a `kSzinpad`-ban). Ha már bent van, marad a kuncogás.
+- Kell még hozzá egy kis meglepett nyögés; a hangminták közül Illés választja ki.
+
 ## Lexi hangja (2026-12-30, Illés: „nagyon bénák, nem hasonlít egy állatka hangjaira”)
 - A géppel összerakott hümmögés ki van kapcsolva (`Vox.mond`, `Vox.motyog` a `web/index.html`-ben); a kopogás, ugrás, csilingelés maradt.
 - Következő: valódi, szabadon használható felvételekből minták, Illés választ közülük.

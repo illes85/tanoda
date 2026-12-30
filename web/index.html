@@ -535,12 +535,13 @@ const Kopog={utolso:Date.now(),db:0,el:null,idok:[],vedve:0,
   kovetkezo(){let z=[];try{z=JSON.parse(localStorage.kabala_zsak||"[]")}catch(e){}const jo=n=>KOZELROL[n]&&(n!=="taska"||vanTaska());z=z.filter(jo);
     if(!z.length){z=Object.keys(KOZELROL).filter(n=>n!==this.elozo&&jo(n));for(let i=z.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[z[i],z[j]]=[z[j],z[i]]}}
     const n=z.pop();this.elozo=n;try{localStorage.kabala_zsak=JSON.stringify(z)}catch(e){}return n},
-  vege(){const e=this.el;if(!e)return;this.el=null;this.megbok=null;Vox.elhalkul();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
+  vege(){const e=this.el;if(!e)return;this.el=null;this.jon=0;this.megbok=null;Vox.elhalkul();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
 /* Koppintás a közeli kabalára: ha tényleg őt (vagy a buborékát) éri az ujj, a mögötte lévő gomb nem kapja meg; mellette minden működik tovább.
    A rajz átlátszó részei nem számítanak: a vászon képpontjait nézi, ujjnyi (12 px) ráhagyással */
 const kTalalat=(x,y)=>{const o=document.querySelector(".kopogo");if(!o)return false;const benne=(r,m=0)=>x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m;
   const kb=o.querySelector(".kb.van");if(kb&&benne(kb.getBoundingClientRect()))return true;
-  const v=o.querySelector(".kf canvas");if(!v||!v.width)return false;const R=v.getBoundingClientRect(),m=12;if(!benne(R,m))return false;
+  const v=o.querySelector(".kf canvas");if(!v||!v.width)return false;const R=v.getBoundingClientRect(),m=Kopog.jon>Date.now()?28:12;   // bemászás közben mozog: nagyobb ráhagyás
+  if(!benne(R,m))return false;
   try{const k=v.width/R.width,n=Math.ceil(m*k),q=v.getContext("2d").getImageData(Math.round((x-R.left)*k)-n,Math.round((y-R.top)*k)-n,2*n+1,2*n+1).data;for(let i=3;i<q.length;i+=16)if(q[i]>150)return true}catch(e){}return false};
 let _kFog=false;
 ["pointerdown","mousedown","pointerup","mouseup","click","dblclick","contextmenu"].forEach(t=>window.addEventListener(t,e=>{if(!e.isTrusted||e.target.closest&&e.target.closest(".kpacsi")||t==="click"&&!e.detail)return;   // a billentyűzetről indított kattintás mindig átmegy
@@ -566,7 +567,7 @@ function kSzinpad(hol="asztal",szeles){const d=document.createElement("div");d.c
   const tol=hol==="asztal"?K.tol(w,h):0,vet=(x,y,z)=>{const p=K.vetit(w,h,x,y,z);return[p[0]+x0,p[1]+y0+tol]},fel=z=>w/2/(K.vetit(w,h,1,0,z)[0]-w/2);
   const s={d,W,H,w,h,kf,T:hol==="asztal"?230:60,x:0,z:-.95,fent:false,fel,vet,uvegre:(x,y)=>K.uvegre(w,h,x-x0,y-y0-tol),
     at(ms,f){Kopog.idok.push(setTimeout(f,ms))},ki(f,ms=0){s.at(s.T+ms,f)},var(ms){s.T+=ms},
-    most(n,o){cs.mozdulat.push([n,o||{}]);const h=MOZD_HANG[n]&&MOZD_HANG[n](o||{});if(h&&(h[2]||{}).v!==0)s.hang(h[1],{...h[2],t:h[0]})},
+    most(n,o){cs.mozdulat.push([n,o||{}]);Kopog.jon=/^(kukkant|felmaszik|behajol|belog|megcsuszik)$/.test(n)?Date.now()+K.ido(n,o||{},faj,{x:s.x,z:s.z})*1000+120:0;s.mostO=o||{};const h=MOZD_HANG[n]&&MOZD_HANG[n](o||{});if(h&&(h[2]||{}).v!==0)s.hang(h[1],{...h[2],t:h[0]})},
     /* a kabala saját hangja; késleltetve is csak akkor szólal meg, ha addig itt marad */
     hang(n,o={}){const {t=0,...b}=o;s.at(t*1000,()=>Vox.mond(n,b))},
     m(n,o={}){const t=s.T;s.at(t,()=>s.most(n,o));s.T+=K.ido(n,o,faj,{x:s.x,z:s.z})*1000;if(o.x!=null&&/lep|kukkant|megjelen/.test(n))s.x=o.x;if(o.z!=null)s.z=o.z;if(/felmaszik|megjelen/.test(n))s.fent=true;if(/leugrik|lebuk|kukkant/.test(n))s.fent=false;return s},
@@ -580,7 +581,14 @@ function kSzinpad(hol="asztal",szeles){const d=document.createElement("div");d.c
     elo(fel){s.m("kukkant");if(fel){s.m("felmaszik");s.ki(()=>cs.dataset.fent="1",-500);s.m("lep",{z:-.85})}},
     /* természetes távozás: leugrik az asztal mögé (néha még kiint), vagy lebukik */
     vege(ms=0){s.T+=ms;s.ki(()=>{s.csend();s.poz("les");d.querySelectorAll(".kpacsi").forEach(b=>b.remove())});if(hol==="felul")s.m("kilog");else if(hol==="oldal")s.m("kihuz");else if(s.fent){s.m("leugrik");if(faj==="dino"&&Math.random()<.6)s.m("mancsint")}else s.m("lebuk");s.ki(()=>Kopog.vege())}};
-  Kopog.megbok=()=>{Kopog.megbok=()=>Kopog.vege();Kopog.utolso=Date.now();rez(20);Kopog.idok.forEach(clearTimeout);Kopog.idok=[];d.querySelectorAll(".kpacsi").forEach(b=>b.remove());
+  /* bemászás közben érte a koppintás: azonnal abbahagyja, és lepottyan, kicsúszik vagy végigzuhan a képernyőn */
+  const leesik=()=>{Kopog.megbok=()=>{};s.csend();s.poz("ijed",1);const b=o=>s.szol(mondat("leesik",["Hoppááá! 😱","Jaj, jaj, jaj! 😱","Hé, ne már! 😱","Ajjaj, csúszik! 😱"]),o);let t=1150;
+    if(hol==="oldal"){s.most("kicsuszik",{w:s.mostO.w});b({alul:Math.max(8,kf.offsetTop-30),x:W-w*.55})}
+    else if(hol==="felul"){s.most("kipottyan",{y:s.mostO.y??6});b({alul:h*.68});kf.animate&&kf.animate([{transform:"none"},{transform:`translateY(${H*1.25}px)`}],{duration:640,delay:300,easing:"cubic-bezier(.5,0,.9,.6)",fill:"forwards"});s.at(420,s.csend)}
+    else{const x=s.mostO.x||0;s.most("leesik",{d:x>0?-1:1});b({magas:.62});s.at(620,s.csend);
+      if(faj==="dino"){t=2700;s.at(1350,()=>{cs.dataset.fent="0";s.most("mancsint");s.szol(mondat("leesik2",["Jól vagyok! 😅","Semmi baj, puhára estem! 😅","Ezt még gyakorlom… 😅","Meg se láttad, ugye? 😳"]),{magas:.5})})}}
+    s.at(t,()=>Kopog.vege())};
+  Kopog.megbok=()=>{const jon=Date.now()<Kopog.jon&&!matchMedia("(prefers-reduced-motion:reduce)").matches;Kopog.megbok=()=>Kopog.vege();Kopog.utolso=Date.now();rez(20);Kopog.idok.forEach(clearTimeout);Kopog.idok=[];d.querySelectorAll(".kpacsi").forEach(b=>b.remove());if(jon)return leesik();
     s.poz("kuncog",1);Vox.mond("hihi");s.szol(mondat("bok",["Hihi, ez csikis! 😄","Hé, ez az orrom! 😄","Megtaláltál! 😄","Jól van, jól van, megyek! 😄","Hoppá, útban vagyok? 😅"]),hol==="oldal"?{alul:Math.max(8,kf.offsetTop-30),x:W-w*.55}:hol==="felul"?{alul:h*.68}:{});Kopog.idok.push(setTimeout(()=>Kopog.vege(),1700))};
   return s}
 /* A tétlenségi jelenetek. Új viselkedés: egy újabb név itt. */
