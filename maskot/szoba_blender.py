@@ -214,7 +214,7 @@ def allolampa():
 
 @darab
 def fenyfuzer():
-    vez = anyag("#4a4038", 0.7); iz = anyag("#ffc46a", 0.4, feny=1.7); fog = anyag("#3a322b", 0.5); szog = [-2.55, -1.12, 0.3, 1.6, 2.6]
+    vez = anyag("#4a4038", 0.7); iz = anyag("#ffc46a", 0.4, feny=1.7); fog = anyag("#3a322b", 0.5); szog = [-3.95, -2.55, -1.12, 0.3, 1.6, 2.6, 3.9]
     for a, b in zip(szog, szog[1:]):
         p = [(a + (b - a) * t, HF - 0.05, 3.06 - 0.2 * 4 * t * (1 - t)) for t in [i / 10 for i in range(11)]]; cso(p, 0.005, vez)
         for i in range(1, 10, 2): x, y, z = p[i]; henger(x, y, z - 0.018, 0.011, 0.035, fog, perem=0); gomb(x, y - .004, z - 0.058, 0.024, iz, (1, 1, 1.35))
@@ -313,7 +313,7 @@ def borfotel(): fotelt("#a5663b", True)
 
 def keret(x, z, w, h, kep, szin="#8a5f38"):
     m = FA(szin, (9, 9, 9)); pp = anyag("#f6f0e3", .9)
-    for s in (-1, 1): doboz(x + s * w / 2, HF - .02, z, .035, .035, h + .035, m, .006); doboz(x, HF - .02, z + s * h / 2, w + .035, .035, .035, m, .006)
+    for s in (-1, 1): doboz(x + s * w / 2, HF - .02, z, .035, .035, h + .035, m, .006); doboz(x, HF - .021, z + s * h / 2, w + .035, .035, .035, m, .006)   # egy hajszállal előrébb: ha két lap egy síkban van, fekete folt lesz
     lap(x, HF - .012, z, w, h, pp); lap(x, HF - .014, z, w - .13, h - .13, anyag("#ffffff", .8, kep=kep))
 
 
