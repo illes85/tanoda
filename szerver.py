@@ -7,7 +7,9 @@ a Claude csak a tartalmat írja (tokentakarékosság). Csak a gépről / a Tails
 
 Futtatás: tanoda.service (felhasználói systemd) → http://127.0.0.1:8090
 """
+import base64
 import difflib
+import google_be
 import hangcsomag
 import modszer
 import temak
@@ -246,6 +248,7 @@ def titok() -> bytes:
 
 JELENT_ZAR = threading.Lock()
 KOZOS_KERET_ZAR = threading.Lock()
+GOOGLE_ZAR = threading.Lock()
 JELENT_IP: dict[str, list] = {}   # ip → jelentkezések időpontjai (óránként legfeljebb 3)
 
 
@@ -309,13 +312,25 @@ def szabad_helyek(lista: list[dict] | None = None) -> int:
     return max(0, min(HETI_SZABAD - db, PROFIL_MAX - len(felh_lista()) - var))
 
 
-def kapu_oldal() -> bytes:
-    n = szabad_helyek()
-    return KAPU_OLDAL.replace("%SZABAD%", f"🎉 Ezen a héten még {n} új tanuló kód nélkül, azonnal beléphet." if n else
+G_JEL = ('<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+         '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+         '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>')
+
+
+def kapu_oldal(g: dict | None = None) -> bytes:
+    n, g = szabad_helyek(), g or {}
+    if g.get("uj"):
+        resz = (f'<div class=kk><h2 style="margin-top:0">Szia{", " + htmlmod.escape(g["nev"]) if g.get("nev") else ""}! 👋</h2><p>Ez a Google-fiók még nincs összekötve Kuko-profillal.</p><button onclick="gu(this)">Új vagyok itt</button>'
+                '<p style="margin-top:14px"><b>Már van profilod?</b> Írd be lent a saját kódodat, és belépés után felajánljuk az összekötést.</p><button class=m onclick="gm()">Másik Google-fiókot használok</button><div class=h id=gh></div></div>')
+    elif g.get("van"):
+        resz = f'<button class=g onclick="gb(this)">{G_JEL}<span>Belépés Google-fiókkal</span></button><div class=h id=gh></div>'
+    else:
+        resz = ""
+    return KAPU_OLDAL.replace("%GOOGLE%", resz).replace("%SZABAD%", f"🎉 Ezen a héten még {n} új tanuló kód nélkül, azonnal beléphet." if n else
                               "Erre a hétre betelt a kód nélküli belépés. Jelentkezz, és ha jóváhagyom, kapsz egy kódot.").encode()
 
 
-def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str) -> dict | None:
+def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str, google: str = "") -> dict | None:
     """Új jelentkező. Ha van még heti szabad hely, azonnal személyes kódot kap (ezt adja vissza), különben jóváhagyásra vár (None)."""
     nev, elerhetoseg, uzenet = " ".join(str(nev).split())[:40], str(elerhetoseg).strip()[:80], str(uzenet).strip()[:300]
     if len(nev) < 2:
@@ -328,7 +343,7 @@ def jelentkezes_felvesz(nev: str, elerhetoseg: str, uzenet: str, ip: str) -> dic
         if sum(1 for x in lista if x.get("allapot") == "uj") >= 60:
             raise ValueError("Most sok a jelentkező, kérlek próbáld később.")
         uj = {"id": uuid.uuid4().hex[:8], "ido": datetime.now().isoformat(timespec="seconds"), "nev": nev, "elerhetoseg": elerhetoseg,
-              "uzenet": uzenet, "allapot": "uj", "kod": ""}
+              "uzenet": uzenet, "allapot": "uj", "kod": "", **({"google": google} if google else {})}
         het = het_jel(date.today())
         jel = hmac.new(titok(), f"ip|{ip}".encode(), hashlib.sha256).hexdigest()[:16]   # maga az IP-cím nem kerül mentésre
         # egy helyről hetente egy ember, hogy valaki ne vihesse el egyedül az összes helyet
@@ -367,9 +382,9 @@ KAPU_OLDAL = """<!doctype html><meta charset=utf-8><meta name=viewport content="
 <link rel=manifest href=/manifest.json><link rel=icon href=/ikon-192.png><link rel=apple-touch-icon href=/ikon-180.png><meta name=theme-color content="#131715">
 <style>body{font-family:system-ui,sans-serif;background:#131715;color:#eaf5ee;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}
 main{max-width:360px;width:100%}h1{margin:0 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{color:#93b0a0;margin:4px 0}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;font:inherit;margin-top:10px}
-button{background:#7cc4a0;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}.h{min-height:1.2em;color:#ff8d8d}.o{color:#7cc4a0}</style>
+button{background:#7cc4a0;color:#06210f;font-weight:800}button.m{background:#1f3629;color:#eaf5ee}button.g{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:600;margin-top:18px}.kk{background:#1b211e;border-radius:16px;padding:16px;margin-top:18px}.h{min-height:1.2em;color:#ff8d8d}.o{color:#7cc4a0}</style>
 <main><h1>🦉 Kuko</h1><p>Kísérleti tanulóoldal. %SZABAD%</p><div id=lap>
-<h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h></div></form>
+%GOOGLE%<h2>Van meghívókódom</h2><form onsubmit="k(event)"><input id=kod placeholder="Meghívókód" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><button>Belépek</button><div class=h id=h></div></form>
 <h2>Még nincs kódom</h2><form onsubmit="j(event)"><input id=nev placeholder="Neved" maxlength=40><input id=el placeholder="Hogyan érjelek el? (e-mail / telefon, nem kötelező)" maxlength=80>
 <textarea id=uz rows=3 maxlength=300 placeholder="Mit tanulnál szívesen? (nem kötelező)"></textarea><button class=m>Jelentkezem</button><div class=h id=jh></div></form>
 <p>A megadott adatot csak a belépésedhez és a kapcsolattartáshoz használom. <a href="/adatkezeles" style="color:#7cc4a0">Hogyan kezeljük az adataidat?</a></p></div></main>
@@ -377,7 +392,14 @@ button{background:#7cc4a0;color:#06210f;font-weight:800}button.m{background:#1f3
 async function k(e){e.preventDefault();const r=await P("/api/meghivo",{kod:$("kod").value});if(r.ok)location.reload();else $("h").textContent=r.hiba||"Hibás kód."}
 async function j(e){e.preventDefault();const r=await P("/api/jelentkezes",{nev:$("nev").value,elerhetoseg:$("el").value,uzenet:$("uz").value});
 if(r.kod){$("lap").innerHTML='<h2>Bent vagy! Ez a te saját kódod:</h2><p style="font-size:2rem;font-weight:800;letter-spacing:4px;color:#7cc4a0" id=sk></p><p><b>Írd fel vagy mentsd el!</b> Ezzel tudsz másik telefonról vagy gépről is belépni a saját profilodba. Ne add oda másnak.</p><button onclick="location.reload()">Felírtam, kezdjük!</button>';$("sk").textContent=r.kod;return}
-$("jh").className=r.ok?"h o":"h";$("jh").textContent=r.ok?"Köszönöm! Hamarosan jelentkezem a kóddal.":(r.hiba||"Nem sikerült.")}</script>"""
+$("jh").className=r.ok?"h o":"h";$("jh").textContent=r.ok?"Köszönöm! Hamarosan jelentkezem a kóddal.":(r.hiba||"Nem sikerült.")}
+const gi=(t,o)=>{const e=$("gh")||$("h");e.className=o?"h o":"h";e.textContent=t};
+async function gb(b){b.disabled=true;const r=await P("/api/google/indul",{});if(r.url)location.href=r.url;else{b.disabled=false;gi(r.hiba||"Nem sikerült.")}}
+async function gu(b){b.disabled=true;const r=await P("/api/google/uj",{});if(r.ok&&!r.var)return location.reload();b.disabled=false;gi(r.var?GU.var:r.hiba||"Nem sikerült.",r.var)}
+async function gm(){await P("/api/google/megse",{});location.reload()}
+const GU={var:"Megkaptuk a jelentkezésed! 💚 Ha jóváhagytuk, ugyanezzel a Google-gombbal tudsz belépni. Nézz vissza később.",lejart:"Lejárt a belépés, kezdd újra.",megse:"Nem fejezted be a Google-belépést.",hiba:"A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be a kódoddal.",
+torolt:"Ez a profil törlésre vár. Ha vissza szeretnéd kapni, szólj a Kuko gazdájának.",tiltva:"Ezzel a Google-fiókkal most nem tudsz belépni."},gq=new URLSearchParams(location.search).get("g");
+if(gq){history.replaceState(null,"","/");if(GU[gq])gi(GU[gq],gq==="var")}</script>"""
 
 
 def kapu_profilok(azon: str) -> list[str]:
@@ -408,6 +430,46 @@ def profil_kod(slug: str) -> str:
 
 def eszkoz_alair(ertek: str) -> str:
     return ertek + "." + hmac.new(titok(), f"eszkoz|{ertek}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+# ---- Google-fiókos belépés (a kódos mellett): a profil meta.json-jában a Google-azonosító lenyomata („google”) és a fiók neve („google_nev”)
+def jegy_ir(adat: dict, perc: int) -> str:
+    """Rövid életű, aláírt süti-érték (a böngésző nem tudja átírni)."""
+    t = base64.urlsafe_b64encode(json.dumps({**adat, "l": int(time.time()) + perc * 60}, ensure_ascii=False).encode()).decode().rstrip("=")
+    return t + "." + hmac.new(titok(), f"jegy|{t}".encode(), hashlib.sha256).hexdigest()
+
+
+def jegy_olvas(ertek: str, fajta: str) -> dict | None:
+    t, _, al = ertek.partition(".")
+    if not t or not hmac.compare_digest(al.encode(), hmac.new(titok(), f"jegy|{t}".encode(), hashlib.sha256).hexdigest().encode()):
+        return None
+    d = json.loads(base64.urlsafe_b64decode(t + "=" * (-len(t) % 4)))
+    return d if d.get("f") == fajta and d.get("l", 0) > time.time() else None
+
+
+def google_jel(sub: str) -> str:
+    return hmac.new(titok(), f"google|{sub}".encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def google_profil(jel: str) -> str | None:
+    """A Google-fiókhoz kötött profil (a törlésre váró is)."""
+    return next((d.name for d in sorted(FELH_MAPPA.iterdir()) if (felh_meta(d.name) or {}).get("google") == jel), None) if jel and FELH_MAPPA.exists() else None
+
+
+def google_jelentkezes(jel: str) -> dict | None:
+    return next((x for x in reversed(jelentkezesek()) if x.get("google") == jel), None) if jel else None
+
+
+def google_kot(slug: str, jel: str, nev: str) -> None:
+    with GOOGLE_ZAR:
+        masik = google_profil(jel)
+        if masik and masik != slug:
+            raise ValueError("Ez a Google-fiók már egy másik profilhoz tartozik.")
+        m = felh_meta(slug)
+        if m.get("google") and m["google"] != jel:
+            raise ValueError("Ehhez a profilhoz már tartozik egy másik Google-fiók. Előbb válaszd le azt.")
+        m.update(google=jel, google_nev=nev)
+        meta_ment(slug, m)
 
 
 def nemzedek(slug: str) -> str:
@@ -516,6 +578,7 @@ def vegleg_torol(slug: str) -> bool:
             for x in lista:
                 if x.get("id") == m["kapu"]:
                     x.update(nev="(törölt)", elerhetoseg="", uzenet="", allapot="visszavonva", kod="")
+                    x.pop("google", None)
             ir_g("jelentkezesek.json", lista)
     _sorok_nelkul(slug)
     shutil.rmtree(d)
@@ -524,7 +587,7 @@ def vegleg_torol(slug: str) -> bool:
 
 def adat_csomag(slug: str) -> bytes:
     """A tanuló minden adata egy ZIP-ben: olvasható összefoglaló (HTML) és a nyers fájlok."""
-    e, m = htmlmod.escape, {k: v for k, v in (felh_meta(slug) or {}).items() if k in ("nev", "emoji", "letrehozva", "csomag")}
+    e, m = htmlmod.escape, {k: v for k, v in (felh_meta(slug) or {}).items() if k in ("nev", "emoji", "letrehozva", "csomag", "google_nev")}
     sajat = {"profil": m, "visszajelzesek": [x for x in visszajelzesek() if x.get("user") == slug], "ertesitesek": [x for x in olvas_g("ertesitesek.json", []) if x.get("user") == slug],
              "feladat_jelzesek": [x for x in olvas_g("jelzesek.json", []) if x.get("user") == slug], "hibanaplo": [x for x in _jsonl("naplo.jsonl") if x.get("user") == slug]}
     kapu = (felh_meta(slug) or {}).get("kapu")
@@ -2991,9 +3054,126 @@ class Kezelo(BaseHTTPRequestHandler):
             return None
         return slug if self.kapu_azon() is None or self.profil_el(slug) else None
 
-    def suti_ki(self, nev: str, ertek: str, elettartam: int = 31536000) -> None:
-        biztonsagos = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
-        self._fej = getattr(self, "_fej", []) + [("Set-Cookie", f"{nev}={ertek}; Path=/; Max-Age={elettartam}; HttpOnly; SameSite=Lax{biztonsagos}")]
+    def atiranyit(self, cel: str) -> None:
+        self._fej = getattr(self, "_fej", []) + [("Location", cel)]
+        self.kuld(b"", 303, "text/plain; charset=utf-8")
+
+    def google_uj(self) -> dict | None:
+        """A Google-lal igazolt, de még profilhoz nem kötött fiók ({jel, nev}) ezen az eszközön."""
+        return jegy_olvas(self.suti("tanoda_gu"), "uj")
+
+    def google_adat(self) -> dict:
+        g = self.google_uj()
+        return {"van": google_be.van(self.headers.get("Host", "")), "uj": bool(g), "nev": (g or {}).get("nev", "")}
+
+    def google_vissza(self) -> None:
+        """A Google ide küldi vissza a böngészőt (más oldalról jövő POST: a saját sütijeink közül csak a tanoda_g jön vele)."""
+        n = int(self.headers.get("Content-Length") or 0)
+        a = {k: v[0] for k, v in parse_qs(self.rfile.read(n).decode("utf-8", "replace")).items()} if 0 < n < 20_000 else {}
+        ker = jegy_olvas(self.suti("tanoda_g"), "ker")
+        self.suti_ki("tanoda_g", "", 0, "None")
+        if not ker or not hmac.compare_digest(str(ker["s"]).encode(), a.get("state", "").encode()):
+            return self.atiranyit("/?g=lejart")
+        if a.get("error"):
+            return self.atiranyit("/?g=megse")
+        try:
+            g = google_be.ellenoriz(a.get("id_token", ""), ker["n"])
+        except (ValueError, OSError) as ex:
+            naplo("google_hiba", hiba=str(ex)[:200])
+            return self.atiranyit("/?g=hiba")
+        self.suti_ki("tanoda_gk", jegy_ir({"f": "kesz", "jel": google_jel(g["sub"]), "nev": g["nev"], "slug": ker["slug"], "gen": ker["gen"]}, 2), 120)
+        return self.atiranyit("/google/kesz")
+
+    def google_kesz(self) -> None:
+        """Az igazolt Google-fiókkal: összekötés, belépés a hozzá kötött profilba, vagy új fiókként továbbvitel."""
+        g = jegy_olvas(self.suti("tanoda_gk"), "kesz")
+        self.suti_ki("tanoda_gk", "", 0)
+        if not g:
+            return self.atiranyit("/?g=lejart")
+        jel, nev = g["jel"], g["nev"]
+        if g["slug"]:   # összekötés a belépett profillal
+            slug = self.azonosit() if self.hozzaferes() else None
+            if slug != g["slug"] or nemzedek(slug) != g["gen"]:
+                return self.atiranyit("/?g=lejart")
+            try:
+                google_kot(slug, jel, nev)
+            except ValueError:
+                return self.atiranyit("/?g=foglalt")
+            return self.atiranyit("/?g=kotve")
+        slug = google_profil(jel)
+        if slug:
+            m = felh_meta(slug)
+            if m.get("torles"):
+                return self.atiranyit("/?g=torolt")
+            if not self.profil_el(slug):   # a hozzáférését az admin visszavonta
+                return self.atiranyit("/?g=tiltva")
+            if KAPU and self.kulso():
+                regi = self.lathato() if self.hozzaferes() else (self.eszkoz() or [])
+                try:
+                    kod = profil_kod(slug)
+                except ValueError:   # admin profil PIN nélkül
+                    return self.atiranyit("/?g=tiltva")
+                self.kapu_suti(felh_meta(slug)["kapu"], kod)
+                self.eszkoz_be([x for x in regi if x != slug] + [slug])
+            self.suti_ki("tanoda_gu", "", 0)
+            self.suti_be(slug)
+            return self.atiranyit("/")
+        self.suti_ki("tanoda_gu", jegy_ir({"f": "uj", "jel": jel, "nev": nev}, 60), 3600)
+        j = google_jelentkezes(jel)
+        if j and j.get("allapot") == "jovahagyva" and j.get("kod") and not kapu_profilok(j["id"]):   # azóta jóváhagyták
+            self.kapu_suti(j["id"], j["kod"])
+        elif j and j.get("allapot") == "uj":
+            return self.atiranyit("/?g=var")
+        return self.atiranyit("/?g=uj")
+
+    def google_api(self, mit: str) -> None:
+        """Belépés előtt is elérhető Google-műveletek: indítás, új tanuló felvétele, elvetés."""
+        adat = self.torzs()
+        cim = self.headers.get("Host", "")
+        if mit == "megse":
+            self.suti_ki("tanoda_gu", "", 0)
+            return self.kuld({"ok": True})
+        if not google_be.van(cim):
+            return self.kuld({"hiba": "A Google-belépés ezen a címen nem elérhető."}, 400)
+        if not vedelem.KORLAT.mehet("google:" + self.kliens_ip(), 20, 600):
+            return self.kuld({"hiba": "Túl sok próbálkozás. Várj pár percet."}, 429)
+        if mit == "indul":
+            slug = ""
+            if adat.get("kot"):
+                slug = (self.azonosit() if self.hozzaferes() else None) or ""
+                if not slug:
+                    return self.kuld({"hiba": "Előbb lépj be a profilodba."}, 401)
+                if slug == ADMIN_FELH and not (felh_meta(slug) or {}).get("pin_hash"):
+                    return self.kuld({"hiba": "Az admin profilhoz előbb állíts be PIN-t."}, 400)
+                if hiba := self.pin_kell(slug, adat.get("pin")):
+                    return self.kuld({"hiba": hiba, "pin": True}, 403)
+            s, n = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+            self.suti_ki("tanoda_g", jegy_ir({"f": "ker", "s": s, "n": n, "slug": slug, "gen": nemzedek(slug) if slug else ""}, 10), 600, "None")
+            return self.kuld({"ok": True, "url": google_be.belepo_url(cim, s, n)})
+        g = self.google_uj()   # mit == "uj": új tanuló, még nincs kódja
+        if not g:
+            return self.kuld({"hiba": "Lejárt a Google-belépés. Kezdd újra a Google-gombbal."}, 400)
+        if google_profil(g["jel"]):
+            return self.kuld({"hiba": "Ehhez a Google-fiókhoz már van profil. Lépj be a Google-gombbal."}, 400)
+        with GOOGLE_ZAR:
+            j = google_jelentkezes(g["jel"])
+            if not j:
+                try:
+                    nev = g["nev"] if len(g["nev"]) >= 2 else "Google-tanuló"
+                    jelentkezes_felvesz(nev, "", "(Google-fiókkal jelentkezett: jóváhagyás után a Google-gombbal lép be, kódot nem kell küldened)", self.kliens_ip(), g["jel"])
+                except ValueError as ex:
+                    return self.kuld({"hiba": str(ex)}, 400)
+                j = google_jelentkezes(g["jel"])
+        if j.get("allapot") == "uj":
+            return self.kuld({"ok": True, "var": True})
+        if j.get("allapot") != "jovahagyva" or not j.get("kod"):
+            return self.kuld({"hiba": "Ezzel a Google-fiókkal most nem tudsz belépni."}, 403)
+        self.kapu_suti(j["id"], j["kod"])
+        return self.kuld({"ok": True})
+
+    def suti_ki(self, nev: str, ertek: str, elettartam: int = 31536000, hely: str = "Lax") -> None:
+        biztonsagos = "; Secure" if hely == "None" or self.headers.get("X-Forwarded-Proto") == "https" else ""
+        self._fej = getattr(self, "_fej", []) + [("Set-Cookie", f"{nev}={ertek}; Path=/; Max-Age={elettartam}; HttpOnly; SameSite={hely}{biztonsagos}")]
 
     def kapu_suti(self, azon: str, kod: str) -> None:
         self.suti_ki("tanoda_h", meghivo_jel(azon, kod))
@@ -3023,9 +3203,11 @@ class Kezelo(BaseHTTPRequestHandler):
         try:
             if (u.path == "/admin" or u.path.startswith("/api/admin/")) and self.kulso():
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+            if u.path == "/google/kesz":
+                return self.google_kesz()
             if not self.hozzaferes() and u.path not in ("/healthz", "/manifest.json", "/sw.js", "/adatkezeles", "/admin", *IKONOK):
                 if u.path in ("/", "/index.html"):
-                    return self.kuld(kapu_oldal(), tipus="text/html; charset=utf-8")
+                    return self.kuld(kapu_oldal(self.google_adat()), tipus="text/html; charset=utf-8")
                 return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
             if u.path == "/" or u.path == "/index.html":
                 lap = (WEB / "index.html").read_bytes()
@@ -3082,16 +3264,18 @@ class Kezelo(BaseHTTPRequestHandler):
             if u.path == "/api/profilok":
                 azon = self.kapu_azon()
                 if azon is None:
-                    return self.kuld({"profilok": felh_lista(), "max": PROFIL_MAX, "uj": True})
+                    return self.kuld({"profilok": felh_lista(), "max": PROFIL_MAX, "uj": True, "google": self.google_adat()})
                 lat = self.lathato()
-                return self.kuld({"profilok": [f for f in felh_lista() if f["az"] in lat], "max": PROFIL_MAX, "uj": not kapu_profilok(azon), "sajat": True})
+                return self.kuld({"profilok": [f for f in felh_lista() if f["az"] in lat], "max": PROFIL_MAX, "uj": not kapu_profilok(azon), "sajat": True, "google": self.google_adat()})
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
             _T.slug = slug
             if u.path == "/api/allapot":
                 self.kapcsol(slug)   # a már belépett régi tanulók eszköze és kódja is magától összekapcsolódik
-                return self.kuld(allapot())
+                a, m = allapot(), felh_meta(slug) or {}
+                a["google"] = {**self.google_adat(), "kotve": bool(m.get("google")), "kotve_nev": m.get("google_nev", "")}
+                return self.kuld(a)
             if u.path == "/api/adataim":
                 if not vedelem.KORLAT.mehet("adat:" + slug, 5, 3600):
                     return self.kuld({"hiba": "Egy órán belül ötször töltheted le. Próbáld később."}, 429)
@@ -3145,6 +3329,8 @@ class Kezelo(BaseHTTPRequestHandler):
         self.kuld(f.read_bytes(), tipus="audio/mp4", gyorsitotar=True)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/google/vissza":   # a Google oldaláról érkezik: a saját aláírt süti + state + nonce védi
+            return None if self.tul_sok() else self.google_vissza()
         if not self.origin_ok():
             return self.kuld({"hiba": "tiltott eredet"}, 403)
         u = urlparse(self.path)
@@ -3152,6 +3338,8 @@ class Kezelo(BaseHTTPRequestHandler):
             return None
         if u.path.startswith("/api/admin/") and self.kulso():
             return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+        if m := re.fullmatch(r"/api/google/(indul|uj|megse)", u.path):
+            return self.google_api(m.group(1))
         if u.path == "/api/meghivo":
             ip = "m:" + self.kliens_ip()
             hibak = hiba_szam(ip)
@@ -3235,6 +3423,9 @@ class Kezelo(BaseHTTPRequestHandler):
                         if azon is not None and kapu_profilok(azon):
                             return self.kuld({"hiba": "Ehhez a kódhoz már van profil. Új tanulónak saját kód kell."}, 400)
                         slug_be = felh_letrehoz(str(adat.get("nev", "")), str(adat.get("emoji", "")), str(adat.get("pin", "")), azon if azon and azon != "0" else "")
+                        if (g := self.google_uj()) and not google_profil(g["jel"]):   # Google-lal jött: a profil rögtön a fiókjához kötődik
+                            google_kot(slug_be, g["jel"], g["nev"])
+                            self.suti_ki("tanoda_gu", "", 0)
                 self.kapcsol(slug_be)
                 self.suti_be(slug_be)
                 return self.kuld({"ok": True, "az": slug_be})
@@ -3295,6 +3486,27 @@ class Kezelo(BaseHTTPRequestHandler):
                     meta["pin_segit"] = datetime.now().isoformat(timespec="minutes")
                     meta_ment(az, meta)
                 return self.kuld({"ok": True})
+            if u.path in ("/api/google_kot", "/api/google_bont"):   # a már igazolt fiók összekötése, illetve leválasztása
+                slug = aktualis()
+                if slug == ADMIN_FELH and not (felh_meta(slug) or {}).get("pin_hash"):
+                    return self.kuld({"hiba": "Az admin profilhoz előbb állíts be PIN-t."}, 400)
+                if hiba := self.pin_kell(slug, adat.get("pin")):
+                    return self.kuld({"hiba": hiba, "pin": True}, 403)
+                if u.path == "/api/google_kot":
+                    if not (g := self.google_uj()):
+                        return self.kuld({"hiba": "Lejárt a Google-belépés. Kezdd újra a Google-gombbal."}, 400)
+                    google_kot(slug, g["jel"], g["nev"])
+                    self.suti_ki("tanoda_gu", "", 0)
+                    return self.kuld({"ok": True})
+                meta = felh_meta(slug)
+                jel = meta.pop("google", "")
+                meta.pop("google_nev", None)
+                meta_ment(slug, meta)
+                with JELENT_ZAR:
+                    lista = jelentkezesek()
+                    if jel and any(x.get("google") == jel for x in lista):
+                        ir_g("jelentkezesek.json", [{k: v for k, v in x.items() if k != "google" or v != jel} for x in lista])
+                return self.kuld({"ok": True, "kod": profil_kod(slug) if slug != ADMIN_FELH else ""})
             if u.path == "/api/sajat_kod":
                 slug = aktualis()
                 if hiba := self.pin_kell(slug, adat.get("pin")):
