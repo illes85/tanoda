@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Lexi szobája: az üres szoba (falszínenként) és minden bútor külön, átlátszó rétegként, azonos kamerával és fénnyel, a saját árnyékával.
-Így a telefon csak képeket rak egymásra, 3D-számolás nélkül. Futtatás (Blender Python-csomagjával):  python szoba_blender.py KIMENET [méret] [minta] [darab,darab…]"""
+A képkeret minden irányban TAG-szor szélesebb a látottnál, hogy legyen hová oldalra nézni; a mélységet külön méri ki (melyseg.npz), ebből lesz a telefonon valódi térhatás (web/szoba3d.js).
+Futtatás (Blender Python-csomagjával):  python szoba_blender.py KIMENET [méret] [minta] [darab,darab…]     (a méret a látott kereté)
+Mélység, pár másodperc:                 python szoba_blender.py KIMENET melyseg"""
 import math
 import random
 import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
-KI = Path(sys.argv[1]); MERET = int(sys.argv[2]) if len(sys.argv) > 2 else 540; MINTA = int(sys.argv[3]) if len(sys.argv) > 3 else 32
+KI = Path(sys.argv[1]); MELY = sys.argv[2:3] == ["melyseg"]; MERET = int(sys.argv[2]) if len(sys.argv) > 2 and not MELY else 540; TAG = 1.3; MINTA = int(sys.argv[3]) if len(sys.argv) > 3 else 32
 CSAK = sys.argv[4].split(",") if len(sys.argv) > 4 else None
 KI.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -123,7 +126,7 @@ szoba = csoport("szoba")
 mfal = anyag(FALAK["alap"], 0.92, domb=0.12, lepk=38, folt=0.03); mfeher = anyag("#f4eee2", 0.55, domb=0.03, lepk=30)
 AX, AZ, AW, AH = -1.12, 1.82, 1.16, 1.42   # ablaknyílás közepe és mérete
 bal, jobb, al, fel = AX - AW / 2, AX + AW / 2, AZ - AH / 2, AZ + AH / 2
-for x0, x1, z0, z1 in [(-5, bal, 0, 4.2), (jobb, 5, 0, 4.2), (bal, jobb, 0, al), (bal, jobb, fel, 4.2)]:
+for x0, x1, z0, z1 in [(-5, bal, 0, 5.4), (jobb, 5, 0, 5.4), (bal, jobb, 0, al), (bal, jobb, fel, 5.4)]:
     doboz((x0 + x1) / 2, HF + 0.1, (z0 + z1) / 2, x1 - x0, 0.2, z1 - z0, mfal, 0)
 doboz(0, HF - 0.018, 0.09, 10, 0.036, 0.18, mfeher, 0.01); doboz(0, HF - 0.03, 0.022, 10, 0.05, 0.044, mfeher, 0.01)            # szegélyléc
 doboz(0, HF - 0.02, 0.93, 10, 0.045, 0.05, mfeher, 0.012); doboz(0, HF - 0.006, 0.55, 10, 0.012, 0.74, mfeher, 0)               # lambéria
@@ -318,15 +321,15 @@ KEPEK = Path(__file__).with_name("szoba_kepek")
 
 
 @darab
-def tajkep(): keret(.2, 2.02, .78, .6, KEPEK / "taj.png")
+def tajkep(): keret(.47, 2.02, .78, .6, KEPEK / "taj.png")
 
 
 @darab
-def csillagterkep(): keret(.2, 2.02, .66, .84, KEPEK / "csillag.png", "#b08a4c")
+def csillagterkep(): keret(.47, 2.02, .66, .84, KEPEK / "csillag.png", "#b08a4c")
 
 
 @darab
-def dinonyomat(): keret(.2, 2.02, .8, .62, KEPEK / "dino.png", "#4a3426")
+def dinonyomat(): keret(.47, 2.02, .8, .62, KEPEK / "dino.png", "#4a3426")
 
 
 @darab
@@ -355,10 +358,20 @@ def fenykep():
     def ter(hely, cel, ero, meret, szin):
         l = bpy.data.lights.new("l", "AREA"); l.energy, l.size, l.color = ero, meret, szin; o = bpy.data.objects.new("l", l); o.location = hely; o.rotation_euler = (Vector(cel) - Vector(hely)).to_track_quat("-Z", "Y").to_euler(); S.collection.objects.link(o)
     ter((-4.2, -2.6, 4.6), (0, 1, .9), 330, 3.4, (1, .9, .77)); ter((4.5, -4, 3), (0, 1, 1), 85, 4, (.78, .87, 1)); ter((AX, HF + .9, AZ + .5), (AX + .7, 0, 0), 60, 1.2, (1, .95, .85))
-    c = bpy.data.cameras.new("c"); c.angle = math.radians(31); o = bpy.data.objects.new("c", c); o.location = (0, -7.4, 1.95); o.rotation_euler = (Vector((0, .6, 1.3)) - o.location).to_track_quat("-Z", "Y").to_euler(); S.collection.objects.link(o); S.camera = o
+    c = bpy.data.cameras.new("c"); c.angle = 2 * math.atan(TAG * math.tan(math.radians(15.5))); o = bpy.data.objects.new("c", c); o.location = (0, -7.4, 1.95); o.rotation_euler = (Vector((0, .6, 1.3)) - o.location).to_track_quat("-Z", "Y").to_euler(); S.collection.objects.link(o); S.camera = o
     S.render.engine = "CYCLES"; S.cycles.samples = MINTA; S.cycles.use_denoising = True; S.cycles.denoiser = "OPENIMAGEDENOISE"; S.cycles.max_bounces = 6; S.render.use_persistent_data = True
-    S.render.resolution_x = S.render.resolution_y = MERET; S.render.film_transparent = True; S.render.image_settings.file_format = "PNG"; S.render.image_settings.color_mode = "RGBA"
+    S.render.resolution_x = S.render.resolution_y = round(MERET * TAG); S.render.film_transparent = True; S.render.image_settings.file_format = "PNG"; S.render.image_settings.color_mode = "RGBA"
     S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = .35
+
+
+def melyseg(nevek=None, n=360):   # sugarakkal méri ki, milyen messze van a kamera síkjától az, ami a kép egyes pontjain látszik (0: semmi)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); M = S.camera.matrix_world; o = M.translation; t = TAG * math.tan(math.radians(15.5)); ki = np.zeros((n, n), "f4")
+    k = S.render; a = (0, n, 0, n) if nevek is None else (int(k.border_min_x * n), int(k.border_max_x * n) + 1, int((1 - k.border_max_y) * n), int((1 - k.border_min_y) * n) + 1)
+    for j in range(a[2], min(n, a[3])):
+        for i in range(a[0], min(n, a[1])):
+            d = M.to_3x3() @ Vector((((i + .5) / n * 2 - 1) * t, (1 - (j + .5) / n * 2) * t, -1)); ok, h, _, _, ob, _ = S.ray_cast(dg, o, d.normalized())
+            if ok and (nevek is None or ob.name in nevek): ki[j, i] = (h - o).length / d.length
+    return ki
 
 
 def ment(nev): S.render.filepath = str(KI / f"{nev}.png"); bpy.ops.render.render(write_still=True); print("KÉSZ", nev, flush=True)
@@ -374,11 +387,18 @@ def keretbe(cs):   # csak a darab környékét számolja (árnyékráhagyással)
 
 
 fenykep()
+if MELY:
+    ki = {"fal": melyseg(n=200)}
+    for nev, f in DARAB.items():
+        R.seed(nev); cs = csoport(nev); f(); keretbe(cs); ki[nev] = melyseg({o.name for o in cs.objects})
+        for o in list(cs.objects): bpy.data.objects.remove(o)
+        print("MÉLYSÉG", nev, int((ki[nev] > 0).sum()), round(float(ki[nev][ki[nev] > 0].min()), 2), round(float(ki[nev].max()), 2), flush=True)
+    np.savez_compressed(KI / "melyseg.npz", **ki); sys.exit()
 for nev, szin in FALAK.items():
     if CSAK and "fal_" + nev not in CSAK: continue
     n = mfal.node_tree.nodes; next(x for x in n if x.type == "HUE_SAT").inputs["Color"].default_value = lin(szin); ment("fal_" + nev)
 for o in szoba.objects: o.is_shadow_catcher = True
 for nev, f in DARAB.items():
     if CSAK and nev not in CSAK: continue
-    cs = csoport(nev); f(); keretbe(cs); ment(nev)
+    R.seed(nev); cs = csoport(nev); f(); keretbe(cs); ment(nev)
     for o in list(cs.objects): bpy.data.objects.remove(o)

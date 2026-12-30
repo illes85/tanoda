@@ -33,6 +33,9 @@ P.tapsol = ujP("idle", { hL: [-0.3, 0.4, 1.05], hR: [0.3, 0.4, 1.05], szem: 0.7,
 P.tancol = ujP("orul", { hL: [-1.1, 1.0, 0.5], hR: [1.1, 1.0, 0.5], szem: 0.7, nyit: 0.6, farok: 3.2 });
 P.forog = ujP("orul", { hL: [-1.2, 0.5, 0.2], hR: [1.2, 0.5, 0.2], szem: 0.6, nyit: 0.8, farok: 3.5 });
 P.edz = ujP("idle", { hL: [-1.05, 0.85, 0.55], hR: [1.05, 0.85, 0.55], sy: -0.05, ssz: -0.3, mosoly: 1, nyit: 0, fRx: -0.1, tRx: -0.08, farok: 1.5 });
+P.sunyi = ujP("idle", { hL: [-0.42, 0.42, 0.72], hR: [0.42, 0.42, 0.72], szem: 0.72, mosoly: 0.55, sy: -0.05, tRx: 0.07, farok: 1.2 });   // gyanúsan körbepislog, mielőtt elsomfordál
+P.oson = ujP("sunyi", { hL: [-0.45, 0.62, 0.85], hR: [0.45, 0.62, 0.85], tRx: 0.2, fRx: -0.1, nx: 0.1 });   // lábujjhegyen oson
+P.seta = ujP("idle", { hL: [-0.72, 0.25, 0.4], hR: [0.72, 0.25, 0.4], mosoly: 0.9, farok: 2 });   // séta: a szobából ki, és vissza
 P.fut = ujP("idle", { hL: [-0.55, 0.2, 0.9], hR: [0.55, 0.2, 0.9], szem: 0.9, mosoly: 0.8, nyit: 0.4, tRx: 0.16, fRx: 0.05, farok: 3 });
 P.bolint = ujP("idle", { mosoly: 1, szem: 0.8, farok: 1.2 });
 P.razza = ujP("szomoru", { mosoly: 0.3, ssz: 0.2, ny: 0, farok: 0.4 });
@@ -318,6 +321,9 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   else if (a === "tancol") { const w = Math.sin(ossz * 4.2); gx = w * 0.24; roll = w * 0.13; ugras = Math.abs(Math.sin(ossz * 4.2)) * 0.13; cel.hL[1] = 1.0 + Math.sin(ossz * 8.4) * 0.5; cel.hR[1] = 1.0 - Math.sin(ossz * 8.4) * 0.5; cel.fRz = w * 0.12; }
   else if (a === "forog") { const u = Math.min(1, t / 1.15); gyaw = (1 - Math.pow(1 - u, 3)) * Math.PI * 2; ugras = Math.sin(Math.PI * Math.min(1, t / 0.9)) * 0.42; nyom = t < 0.15 ? t / 0.15 : 0; }
   else if (a === "edz") { const e = Math.max(0, Math.sin(ossz * 5.5)); cel.hL[1] += e * 0.14; cel.hR[1] += e * 0.14; nyom = 0.25 * e; cel.fRx -= e * 0.05; }
+  else if (a === "sunyi") { const u = t / 1.5, w = u < 0.12 ? 0 : u < 0.46 ? -1 : u < 0.86 ? 1 : 0; cel.nx = w * 0.9; p.sunyiN = sima(p.sunyiN || 0, w, 1 - Math.exp(-dt * 12)); fy = p.sunyiN * 0.55; nyom = 0.25; }
+  else if (a === "oson") { const f = Math.sin(ossz * 7.5); futas = f * 1.25; ugras = 0.05 + Math.abs(f) * 0.05; roll = f * 0.05; cel.hL[1] += f * 0.1; cel.hR[1] -= f * 0.1; const v = Math.sin(Math.max(0, Math.min(1, (t - 0.75) / 0.6)) * Math.PI); fy = -Math.sign(+p.el.dataset.fordul || 1) * v * 0.75; cel.nx = -Math.sign(+p.el.dataset.fordul || 1) * v; }   // útközben egyszer hátrasandít
+  else if (a === "seta") { const f = Math.sin(ossz * 8); futas = f; ugras = Math.abs(f) * 0.06; cel.hL[2] += f * 0.45; cel.hR[2] -= f * 0.45; roll = f * 0.06; }
   else if (a === "fut") { const f = Math.sin(ossz * 11); futas = f; ugras = Math.abs(f) * 0.1; cel.hL[2] = 0.9 + f * 0.4; cel.hR[2] = 0.9 - f * 0.4; cel.hL[1] = 0.2 + Math.max(0, f) * 0.3; cel.hR[1] = 0.2 + Math.max(0, -f) * 0.3; roll = f * 0.05; }
   else if (a === "bolint") { cel.fRx = 0.04 + Math.sin(t * 10) * 0.16 * Math.max(0, 1 - t / 0.9); cel.hR[1] = 0.0; }
   else if (a === "razza") { fy = Math.sin(t * 11) * 0.4 * Math.max(0, 1 - t / 1.1); cel.fRz = Math.sin(t * 11) * 0.03 * Math.max(0, 1 - t); }
@@ -394,7 +400,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   const lel = Math.sin(ossz * 2.2) * 0.5 + 0.5;
   D.g.rotation.order = "YXZ";
   if (st) { D.g.rotation.set(st.dont, gyaw + st.yaw, st.dol); D.g.position.set(st.x + gx, st.y + ugras, st.z); nyom -= st.nyul; p.dNez.x *= 0.6; p.dNez.y *= 0.6; }
-  else { D.g.position.set(gx, ugras, 0); D.g.rotation.set(0, gyaw, 0); }
+  else { p.fordul = (p.fordul || 0) + ((+p.el.dataset.fordul || 0) - (p.fordul || 0)) * (1 - Math.exp(-dt * 9)); D.g.position.set(gx, ugras, 0); D.g.rotation.set(0, gyaw + p.fordul, 0); }   // data-fordul: merre néz séta közben
   D.nyuj.scale.set(1 + nyom * 0.08 - lel * 0.006, 1 - nyom * 0.14 + lel * 0.014 + (ugras > 0.05 ? 0.07 : 0), 1 + nyom * 0.08 - lel * 0.006);
   D.torzs.rotation.set(Q.tRx, p.dNez.x * 0.12, Math.sin(ossz * 1.1) * 0.02 + roll); D.torzs.position.y = 1.3;
   D.fej.rotation.set(Q.fRx - p.dNez.y * 0.16, p.dNez.x * 0.35 + fy, Q.fRz + Math.sin(ossz * 1.3) * 0.015);
@@ -426,7 +432,7 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   D.konyv.visible = !st || a === "olvas";
   D.konyv.position.set(Q.bk[0], Q.bk[1] + konyvDobas * 0.32, Q.bk[2] + 0.2);
   D.konyv.rotation.set(Q.bkR[0] - konyvDobas * 0.25, Q.bkR[1], Q.bkR[2]);
-  D.lab.forEach((l, i) => { l.position.y = (a === "fut" ? Math.max(0, i ? -futas : futas) * 0.28 : ugras > 0.05 ? 0.07 : 0) + Math.max(0, i ? labEmel : -labEmel); });
+  D.lab.forEach((l, i) => { l.position.y = (a === "fut" || a === "seta" || a === "oson" ? Math.max(0, i ? -futas : futas) * 0.28 : ugras > 0.05 ? 0.07 : 0) + Math.max(0, i ? labEmel : -labEmel); });
   D.lab.forEach((l, i) => {   // láb: a csípő körül fordul; a színpadon lép, átvetődik, lelóg
     const s = i ? 1 : -1; if (!st) { l.position.set(s * 0.46, l.position.y, 0.1); l.rotation.x = 0; return; }
     const [em, el, sz] = i ? st.lR : st.lL, cy = 0.75 - st.gug * 0.12, hossz = 0.75 - st.gug * 0.12;

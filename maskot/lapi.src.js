@@ -150,12 +150,12 @@ function ujPeldany(el) {
   el.style.cursor = "pointer";
   const GESZTUSOK = ["integet", "tancol", "forog", "bator", "edz", "csodalkozik", "szalutal", "tapsol", "orul", "billeg", "oromtanc", "figura", "kacsint", "szeret", "meghajol", "buszke", "kuncog", "izgul", "hegyez"];   // koppintásra mindig más mozdulat (Lapinál LAPI_ALIAS)
   let utolso = "", db = 0;
-  el.addEventListener("pointerdown", () => { let g; do { g = GESZTUSOK[Math.floor(Math.random() * GESZTUSOK.length)]; } while (g === utolso); utolso = g; db++; el.dataset.a = g; el.dataset.n = String(performance.now()); window.dispatchEvent(new CustomEvent("lapi-kattint", { detail: { szam: db, gesztus: g } })); setTimeout(() => { if (el.dataset.a === g) el.dataset.a = "idle"; }, 1900); });
+  el.addEventListener(el.closest(".szk") ? "click" : "pointerdown", () => { let g; do { g = GESZTUSOK[Math.floor(Math.random() * GESZTUSOK.length)]; } while (g === utolso); utolso = g; db++; el.dataset.a = g; el.dataset.n = String(performance.now()); window.dispatchEvent(new CustomEvent("lapi-kattint", { detail: { szam: db, gesztus: g } })); setTimeout(() => { if (el.dataset.a === g) el.dataset.a = "idle"; }, 1900); });
   peldanyok.add(p);
   return p;
 }
 
-const LAPI_ALIAS = { taska: "orul", kotor: "orul", elohuz: "orul", gyorskotor: "orul", kotorasz: "gondol", keresgel: "gondol", ragcsal: "gondol", jegyzetel: "idle", ijed: "szomoru", olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
+const LAPI_ALIAS = { seta: "idle", sunyi: "idle", oson: "idle", taska: "orul", kotor: "orul", elohuz: "orul", gyorskotor: "orul", kotorasz: "gondol", keresgel: "gondol", ragcsal: "gondol", jegyzetel: "idle", ijed: "szomoru", olvas: "idle", tanit: "idle", figyel: "gondol", integet: "orul", tapsol: "orul", tancol: "orul", forog: "orul", edz: "orul", fut: "orul", bolint: "orul", bator: "orul", szalutal: "orul", csodalkozik: "orul", nyujtozik: "idle", razza: "szomoru", billeg: "idle", oromtanc: "orul", figura: "orul", kacsint: "idle", szeret: "idle", meghajol: "idle", buszke: "idle", kuncog: "idle", izgul: "idle", hegyez: "olvas", bocsi: "szomoru", szegyenlos: "szomoru", uff: "idle", bamul: "gondol", kopog: "idle" };   // a dínó új állapotai Lapinál
 function lapiKocka(p, ido, dt, st, rajz) {
   const el = p.el, a = CEL[el.dataset.a] ? el.dataset.a : (LAPI_ALIAS[el.dataset.a] || "idle");
   if (a !== p.allapot || el.dataset.n !== p.n) { p.allapot = a; p.n = el.dataset.n; p.t0 = ido; }
@@ -169,6 +169,9 @@ function lapiKocka(p, ido, dt, st, rajz) {
   } else if (a === "szomoru") { cel.ferde = Math.sin(t * 9) * 0.03 * Math.max(0, 1 - t); }
   else if (a === "beszel") { cel.nyit = 0.12 + 0.62 * Math.abs(Math.sin(ossz * 9.3)) * (0.6 + 0.4 * Math.sin(ossz * 3.1)); cel.elore = Math.sin(ossz * 4) * 0.02; }
   if (el.dataset.a === "kopog") { const u = t - 0.3; if (u >= 0 && u < 1.05) cel.kar = 0.5 + 0.9 * Math.pow(Math.sin(Math.PI * ((u % 0.35) / 0.35)), 2); }   // kopogás a kijelzőn
+  if (el.dataset.a === "sunyi") cel.nezX = t < 0.2 || t > 1.3 ? 0 : t < 0.7 ? -1 : 1;
+  if (el.dataset.a === "seta" || el.dataset.a === "oson") ugras = Math.abs(Math.sin(ossz * 7)) * 0.16;
+  p.fordul = sima(p.fordul || 0, +el.dataset.fordul || 0, 1 - Math.exp(-dt * 9));
   // pislogás
   p.pislog -= dt; if (p.pislog <= 0) { p.pislogT = 0; p.pislog = 2.5 + Math.random() * 3; }
   let pis = 1; if (p.pislogT >= 0) { p.pislogT += dt; pis = Math.max(0.05, Math.abs(1 - Math.sin(Math.min(1, p.pislogT / 0.16) * Math.PI))); if (p.pislogT > 0.16) p.pislogT = -1; }
@@ -183,7 +186,7 @@ function lapiKocka(p, ido, dt, st, rajz) {
 
   // --- a modell beállítása
   const l = lapi, r = resz, lel = Math.sin(ossz * 2.2) * 0.5 + 0.5;
-  l.position.set(0, ugras, 0); l.rotation.set(0, 0, 0);
+  l.position.set(0, ugras, 0); l.rotation.set(0, p.fordul, 0);
   const sy = 1 - nyom * 0.14 + lel * 0.012 + (ugras > 0.05 ? 0.07 : 0), sxz = 1 + nyom * 0.08 - lel * 0.006 - (ugras > 0.05 ? 0.035 : 0);
   r.nyuj.scale.set(sxz, sy, sxz); r.test.position.y = 1.3;
   r.lab.forEach((q, i) => { q.position.set((i ? 1 : -1) * 0.42, 0, 0.08); q.rotation.x = 0; }); arnyek.position.y = 0.01; arnyek.visible = true;
@@ -295,7 +298,10 @@ function kepkocka(p, ido, dt) {
   const tipus = document.documentElement.dataset.kabala === "lapi" ? "lapi" : "dino";
   lapi.visible = tipus === "lapi"; dino.g.visible = tipus === "dino";
   fenyBe(tipus);
-  const kozel = !!p.el.dataset.szin; if (!kozel) { szinpadVege(); const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); camera.lookAt(...nez); }
+  const kozel = !!p.el.dataset.szin; if (!kozel) { szinpadVege(); const [pos, nez] = KAMERA[tipus]; camera.position.set(...pos); if (p.el.dataset.nezet) {   // a szobájában: ha körbenéznek (szoba3d.js), őt is ugyanonnan látjuk
+    const [fo, bo] = p.el.dataset.nezet.split(",").map(Number), x = pos[0] - nez[0], y = pos[1] - nez[1], z = pos[2] - nez[2], h = Math.hypot(x, z), e = Math.atan2(y, h) + bo, a = Math.atan2(x, z) + fo, r = Math.hypot(h, y);
+    camera.position.set(nez[0] + r * Math.cos(e) * Math.sin(a), nez[1] + r * Math.sin(e), nez[2] + r * Math.cos(e) * Math.cos(a)); }
+    camera.lookAt(...nez); }
   if (tipus === "lapi" && !kozel) return lapiKocka(p, ido, dt);
   const rect = p.el.getBoundingClientRect(), S = SZINTEK[szint], kell = (kozel ? 400 : Math.max(rect.width, rect.height)) * Math.min(2, devicePixelRatio || 1);
   if (dino.modell && !dino.fordit) {   // a bunda csak akkor jelenik meg, amikor a videokártya előkészült rá (nincs beragadás)

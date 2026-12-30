@@ -1146,7 +1146,7 @@ def szoba_most(p: dict) -> dict:
 def szoba_allapot(p: dict) -> dict:
     s = szoba_most(p)
     marad = [i for i in BUTOR_POLC if i not in s["van"]]
-    return {"lista": [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in s["van"], "hol": BUTOR_HOL.get(i)} for i, n, h, ar in BUTOROK], "be": s["be"], "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:])}
+    return {"lista": [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in s["van"], "hol": BUTOR_HOL.get(i), "arny": BUTOR_HOL.get("a_" + i)} for i, n, h, ar in BUTOROK], "be": s["be"], "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:])}
 
 
 def beallitas_latszik(b: dict, k: dict) -> dict:
@@ -3513,10 +3513,12 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld(man, tipus="application/manifest+json; charset=utf-8")
             if u.path in IKONOK:
                 return self.kuld((WEB / (u.path[1:].replace("ikon-", "ikon-teszt-") if CIMKE else u.path[1:])).read_bytes(), tipus="image/png", gyorsitotar=True)
-            if u.path in ("/sw.js", "/maskot3d.js"):
+            if u.path in ("/sw.js", "/maskot3d.js", "/szoba3d.js"):
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="text/javascript; charset=utf-8")
             if u.path in ("/rexi_elenk.glb", "/rexi_smaragd.glb", "/rexi_oliva.glb", "/rexi_menta.glb"):   # Rexi bársonyos 3D-teste színenként (Blender-modell, maskot/rexi_blender.py)
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="model/gltf-binary", gyorsitotar=True)
+            if u.path == "/szoba/melyseg.json":   # a szobaképek mélységrácsa a térhatáshoz
+                return self.kuld((WEB / "szoba" / "melyseg.json").read_bytes(), tipus="application/json", gyorsitotar=True)
             if (m := re.fullmatch(r"/szoba/([a-z_]{3,30})\.webp", u.path)) and (WEB / "szoba" / f"{m[1]}.webp").is_file():   # a kabala szobájának képei
                 return self.kuld((WEB / "szoba" / f"{m[1]}.webp").read_bytes(), tipus="image/webp", gyorsitotar=True)
             if u.path == "/kieg.webp":   # a kiegészítők képei egymás mellett (KIEGESZITOK sorrendjében)

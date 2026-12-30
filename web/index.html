@@ -214,14 +214,14 @@ button.link{background:none;border:0;padding:4px 0;color:var(--kek);font-weight:
 .tarsak{display:flex;gap:10px;overflow-x:auto;padding:4px 2px}.tars{flex:none;width:84px;background:none;border:0;font-weight:700;font-size:.82rem;padding:0}.tars span{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 4px;border-radius:50%;background:var(--kartya2);border:3px solid var(--vonal);font-size:1.8rem}.tars.en span{border-color:#6c5a9c}.tars b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .szoba{text-align:center}
 .szk{position:relative;aspect-ratio:1;max-width:560px;margin:0 auto;border-radius:24px;overflow:hidden;isolation:isolate;background:#e9dcc6;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 26px rgba(40,30,20,.16);touch-action:pan-y}
-.szk .szr,.szk .szeg{position:absolute;inset:0;pointer-events:none}.szk img{position:absolute;display:block;max-width:none;transform:translateX(calc(var(--px,0)*var(--m,0)*1px));transition:transform .25s ease-out}.szk img.uj{animation:szuj .5s cubic-bezier(.3,1.5,.5,1)}
+.szk .szr,.szk .szeg{position:absolute;inset:0;pointer-events:none}.szw{position:absolute;inset:-15%}.szk img{position:absolute;display:block;max-width:none}.sz3{position:absolute;inset:0;width:100%;height:100%;display:none}.d3 .sz3{display:block}.d3 .szw img:not(.fz){visibility:hidden}.d3 .szeg{clip-path:inset(12% 48% 38% 3%)}.d3 .szeg .domb{left:-2%;width:48%}.szk{user-select:none;-webkit-user-select:none}.szk img.uj{animation:szuj .5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes szuj{from{opacity:0;transform:translateY(-18px) scale(.94)}}
 .szk .csira{position:absolute;left:21%;bottom:-1%;width:58%;height:58%;margin:0;z-index:5}
 .szeg{clip-path:inset(24% 60% 49% 17%)}.szeg i{position:absolute;display:block}.szeg .nap{width:7%;aspect-ratio:1;border-radius:50%;left:29%;top:28%}.szeg .domb{left:12%;width:34%;height:16%;top:43%;border-radius:50% 50% 0 0/60% 60% 0 0}.szeg .domb+.domb{left:22%;top:45%;width:36%}
 .szeg .ho{inset:14% 58% 40% 16%;background:radial-gradient(circle at 20% 20%,#fff 1.3px,transparent 1.8px) 0 0/34px 42px,radial-gradient(circle at 70% 60%,#fffc 1px,transparent 1.5px) 0 0/26px 30px;animation:szho 7s linear infinite}@keyframes szho{to{background-position:17px 84px,-13px 60px}}
 .szk .este{position:absolute;inset:0;pointer-events:none;z-index:4;mix-blend-mode:multiply}.szk .fenyk{position:absolute;pointer-events:none;z-index:4;mix-blend-mode:soft-light;border-radius:50%}
 .lampagomb{position:absolute;z-index:6;border:0;background:none;padding:0;border-radius:14px}
-@media(prefers-reduced-motion:reduce){.szeg .ho{animation:none}.szk img{transition:none;transform:none}.szk img.uj{animation:none}}
+@media(prefers-reduced-motion:reduce){.szeg .ho{animation:none}.szk img.uj{animation:none}}
 .bkep{display:block;position:relative;aspect-ratio:1.15;margin:0 4px 5px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,#c98a45 8%,var(--kartya))}.bkep img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}.bkep.fal img{inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 0}
 #ruhatar .ruha{hyphens:manual;min-width:0}.kapcs{display:flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--szoveg) 8%,var(--kartya));margin-bottom:14px}.kapcs button{flex:1;border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:9px 6px;border-radius:999px;min-height:42px}.kapcs button[aria-pressed=true]{background:var(--zold);color:var(--gomb-sz)}
 .trukk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.trukk button{background:var(--kartya);border:2px solid var(--vonal);border-bottom-width:4px;border-radius:14px;padding:8px 2px;font-size:.78rem;font-weight:700}.trukk span{display:block;font-size:1.45rem;line-height:1.3}.trukk button:active{transform:translateY(2px)}
@@ -429,6 +429,8 @@ const sfx=(()=>{let ac=null;
     kop:()=>kopp(1250+Math.random()*120,.42,{d:.06,cs:.05}),mancs:()=>kopp(760,.2,{d:.05}),uveg:()=>kopp(900,.14,{d:.05,cs:.015}),lepes:()=>kopp(700+Math.random()*120,.09,{d:.04}),
     dobb:()=>{kopp(620,.32,{d:.09});ton(120,.16,{v:.22,f2:60})},huzz:()=>{ton(300,.22,{tip:"sawtooth",v:.035,f2:430,lp:1300})},hopp:()=>ton(320,.2,{tip:"triangle",v:.07,f2:820}),csusszan:()=>{for(let i=0;i<7;i++)kopp(2300-i*190,.1,{t:i*.028,d:.04})},reccs:()=>{kopp(3400,.5,{d:.07,cs:.06});kopp(900,.4,{d:.08});for(let i=0;i<11;i++)kopp(2300+Math.random()*3200,.1+Math.random()*.16,{t:.04+Math.random()*Math.random()*.5,d:.025,cs:Math.random()<.4?.03:0})},szalag:()=>{for(let i=0;i<9;i++)kopp(1700+i*130,.13,{t:i*.024,d:.03})},
     cupp:()=>{ton(420,.05,{v:.12,f2:1300});ton(1500,.05,{v:.05,t:.05,f2:800})},
+    oson:ms=>{for(let i=0;i*419<ms-150;i++)setTimeout(()=>{if(Seta.megy)ton(N([-12,-9,-5,-9,-7][i%5]),.13,{tip:"triangle",v:.075})},i*419)},   // lábujjhegyen, pengetve
+    hopp:()=>ton(N(-5),.28,{f2:N(12),v:.08}),
     yay:()=>{[0,7,12].forEach((n,i)=>ton(N(n+7),.14,{tip:"triangle",t:i*.09,v:.1}));setTimeout(()=>sfx.nevet(4),330)},_ctx:ctx}})();
 /* ---------- a kabala saját hangja: hümmög, dörmög, nyög, szuszog, sóhajt (hangszál + szájüreg-szűrők, hangfájl nélkül) ----------
    Egy hang szótagokból áll: [mikor, hossz, magasság eleje, közepe, vége (a saját alaphangjához képest), száj eleje, száj vége, hangerő, levegő 0–1, reszelősség 0–1].
@@ -545,8 +547,8 @@ function buborek(t){const b=$("#bub");if(b){b.textContent=t;b.style.animation="n
    Bármilyen mozdulatra azonnal elmegy, a koppintást nem fogja el (kivéve a pacsi / csiki gombját). Egyszerre csak egy helyen látszik. */
 const Kopog={utolso:Date.now(),db:0,el:null,idok:[],vedve:0,
   VAR:[20000,60000,180000],   // tétlenség (ms) az első, második, harmadik megszólalásig; utána csend, amíg nem történik valami
-  mozdul(e){if(e&&e.target&&e.target.closest&&e.target.closest(".kpacsi,.kb.kerdez")||Date.now()<this.vedve)return;this.utolso=Date.now();this.db=0;if(this.el)this.vege()},
-  nyugi(){return Be.kopog!==false&&!document.hidden&&!this.el&&!Felolv.beszel&&!Felolv.aud&&!matchMedia("(prefers-reduced-motion:reduce)").matches
+  mozdul(e){if(e&&e.target&&e.target.closest&&e.target.closest(".kpacsi,.kb.kerdez")||Date.now()<this.vedve)return;this.utolso=Date.now();this.db=0;if(this.el)this.vege();else if(Seta.megy)Seta.vissza()},
+  nyugi(){return Be.kopog!==false&&!document.hidden&&!this.el&&!Seta.c&&!Felolv.beszel&&!Felolv.aud&&!matchMedia("(prefers-reduced-motion:reduce)").matches
     &&!!document.querySelector(".csira,#menu")&&!document.querySelector(".kopogo,.lap,.miniappablak,.rec,#vu,#hangjelzes")},
   szabad(){const a=document.activeElement;return this.nyugi()&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)},
   figyel(){const olvas=typeof L!=="undefined"&&L&&document.querySelector("#lj")&&L.i===0?40000:0;   // a lecke első, olvasós oldalán türelmesebb
@@ -557,7 +559,17 @@ const Kopog={utolso:Date.now(),db:0,el:null,idok:[],vedve:0,
     if(!z.length){z=Object.keys(KOZELROL).filter(n=>n!==this.elozo&&jo(n));for(let i=z.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[z[i],z[j]]=[z[j],z[i]]}}
     const n=z.pop();this.elozo=n;try{localStorage.kabala_zsak=JSON.stringify(z)}catch(e){}return n},
   hallgat(){const a=this.hang;if(a){a.onplaying=a.onended=a.onerror=null;a.pause()}},
-  vege(){const e=this.el;if(!e)return;this.el=null;this.jon=0;this.megbok=null;Vox.elhalkul();this.hallgat();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
+  vege(){const e=this.el;if(!e)return;this.el=null;this.jon=0;this.megbok=null;Vox.elhalkul();this.hallgat();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el){document.body.classList.remove("kozelrol");Seta.vissza()}},420)}};
+/* Egyszerre csak egy helyen lehet: ha a szobájában látjuk, előbb gyanúsan körbepislog, és lábujjhegyen kioson arra, amerről majd felbukkan (alul, fent, jobbra vagy balra), és csak aztán jön a jelenet; a végén ugyanonnan jön vissza.
+   Ha közben a felhasználó csinál valamit, a jelenet elmarad, és visszafordul. */
+const Seta={c:null,megy:false,ora:0,HOVA:{jobb:["oson",1.2,2100,"translateX(142%)","linear"],bal:["oson",-1.2,2100,"translateX(-142%)","linear"],lent:["oson",0,1700,"translateY(158%) scale(1.5)","cubic-bezier(.45,.1,.85,.75)"],fent:["bator",0,750,"translateY(-195%)","cubic-bezier(.6,-.25,.9,.6)"]},
+  itt(){const s=document.querySelector("#szk"),c=s&&s.querySelector(".csira");if(!c||matchMedia("(prefers-reduced-motion:reduce)").matches)return null;const r=s.getBoundingClientRect();return r.bottom>90&&r.top<innerHeight-90?c:null},
+  poz(c,a,f){c.dataset.a=a;c.dataset.n=String(performance.now());c.dataset.fordul=f},
+  lep(ido,ez,t){const c=this.c;c.style.transformOrigin="50% 100%";c.style.transition=`transform ${ido}ms ${ez},opacity .25s`;c.style.transform=t},
+  ki(hova,kezd){const c=this.itt();if(!c||this.c)return this.c?0:kezd();const [a,f,ido,t,ez]=this.HOVA[hova];this.c=c;this.hova=hova;this.megy=true;this.poz(c,"sunyi",0);
+    this.ora=setTimeout(()=>{this.poz(c,a,f);this.lep(ido,ez,t);if(a==="oson")sfx.oson(ido);else sfx.hopp();this.ora=setTimeout(()=>{this.megy=false;if(!c.isConnected){this.c=null;return}if(document.hidden)return this.vissza();kezd()},ido+120)},1500)},
+  vissza(){const c=this.c;if(!c||this.jon)return;clearTimeout(this.ora);this.megy=false;if(!c.isConnected){this.c=null;return}const [,f,ido]=this.HOVA[this.hova],W=c.offsetWidth||1,m=new DOMMatrix(getComputedStyle(c).transform),ut=Math.min(1,Math.max(Math.abs(m.e),Math.abs(m.f))/W/1.4),d=Math.max(200,Math.min(1400,ido)*ut);
+    this.jon=true;this.poz(c,this.hova==="fent"?"idle":"seta",-f);this.lep(d,this.hova==="fent"?"cubic-bezier(.2,.6,.4,1)":"linear","none");this.ora=setTimeout(()=>{this.poz(c,"idle",0);c.style.transition=c.style.transform="";this.jon=false;this.c=null},d)}};
 /* Koppintás a közeli kabalára: ha tényleg őt (vagy a buborékát) éri az ujj, a mögötte lévő gomb nem kapja meg; mellette minden működik tovább.
    A rajz átlátszó részei nem számítanak: a vászon képpontjait nézi, ujjnyi (12 px) ráhagyással */
 const kTalalat=(x,y)=>{const o=document.querySelector(".kopogo");if(!o)return false;const benne=(r,m=0)=>x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m;
@@ -708,7 +720,7 @@ const KOZEL_LECKE={
   visszajott:["integet",[["Megjöttél, %! Hiányoztál! 💚","Megjöttél! Már vártalak! 💚"],["Itt is vagy, %! Hol jártál? 😄","Itt is vagy! Fogtam a helyedet! 😄"]],"csiling"]};
 function kozelLecke(e){const k=KOZEL_LECKE[e];if(!k||!Kopog.nyugi())return;
   if(e!=="visszajott"){if(typeof L==="undefined"||!L||(L._kozel||0)>=2||L._kozelE===e)return;L._kozel=(L._kozel||0)+1;L._kozelE=e}
-  if(!k3d())return;const s=kSzinpad("oldal");s.ki(()=>{s.poz(k[0]);sfx[k[2]]()});const w=s.fel(-.5);s.m("behajol",{w});s.ki(()=>s.szol(kSzia(...mondat("kl_"+e,k[1])),{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}),-350);if(Math.random()<.3){s.var(1700);s.ki(()=>s.csend());s.m("megcsuszik",{w});s.ki(()=>s.szol("Hoppá! Megvagyok! 😅",{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}));s.vege(1700)}else s.vege(2600)}
+  if(!k3d())return;Seta.ki("jobb",()=>{const s=kSzinpad("oldal");s.ki(()=>{s.poz(k[0]);sfx[k[2]]()});const w=s.fel(-.5);s.m("behajol",{w});s.ki(()=>s.szol(kSzia(...mondat("kl_"+e,k[1])),{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}),-350);if(Math.random()<.3){s.var(1700);s.ki(()=>s.csend());s.m("megcsuszik",{w});s.ki(()=>s.szol("Hoppá! Megvagyok! 😅",{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}));s.vege(1700)}else s.vege(2600)})}
 /* Közeli jelenetek a tevékenységekhez (nem tétlenségre): lecke előtt, után, szintlépésnél, új ruhadarabnál. Néha, véletlenszerűen, hogy meglepetés maradjon;
    csak akkor jön, ha a tanuló épp nem nyúl a képernyőhöz, és bármilyen érintésre elmegy. kozelTett(mi, {esely, var, hol}) */
 const KOZEL_TETT={
@@ -724,13 +736,14 @@ function kozelTett(e,{esely=1,var:ms=2500,hol=()=>true,szam=""}={}){if(Math.rand
   if(esely<1&&Date.now()-ut<6e5)return;   // a véletlen felbukkanások között legalább 10 perc
   let n=0;const kezd=()=>{if(!hol())return;if(!Kopog.szabad()||!k3d()||Date.now()-Kopog.utolso<1500){if(++n<5)setTimeout(kezd,1200);return}
     try{localStorage.kabala_tett=Date.now()}catch(x){}
-    if(KOZEL_NAGY[e])return KOZEL_NAGY[e](kSzinpad());if(e==="tokeletes"&&Math.random()<.4)return KOZELROL.pacsi(kSzinpad());
-    const [a,l,h]=KOZEL_TETT[e],nev=kNev(),t=mondat("kt_"+e,l.filter(x=>nev||!x.includes("%"))).replace("%",nev).replace("#",szam),s=kSzinpad("oldal"),w=s.fel(-.5);
-    s.ki(()=>{s.poz(a);sfx[h]()});s.m("behajol",{w});s.ki(()=>s.szol(t,{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}),-350);s.vege(2700)};setTimeout(kezd,ms)}
+    if(KOZEL_NAGY[e])return Seta.ki("lent",()=>KOZEL_NAGY[e](kSzinpad()));if(e==="tokeletes"&&Math.random()<.4)return Seta.ki("lent",()=>KOZELROL.pacsi(kSzinpad()));
+    Seta.ki("jobb",()=>{const [a,l,h]=KOZEL_TETT[e],nev=kNev(),t=mondat("kt_"+e,l.filter(x=>nev||!x.includes("%"))).replace("%",nev).replace("#",szam),s=kSzinpad("oldal"),w=s.fel(-.5);
+    s.ki(()=>{s.poz(a);sfx[h]()});s.m("behajol",{w});s.ki(()=>s.szol(t,{alul:Math.max(8,s.kf.offsetTop-30),x:s.W-s.w*.55}),-350);s.vege(2700)})};setTimeout(kezd,ms)}
 const k3d=()=>!!window.KabalaSzin&&window.__lapi3d!=="nincs";
 /* ha az eszközön nem megy a 3D: egyszerű, rajzolt változat */
 function kopogtat2d(){const d=document.createElement("div");d.className="kopogo";d.innerHTML=`<div class="kf" style="left:50%;bottom:0;width:260px;height:260px;margin-left:-130px">${CSIRA("kz","orul")}</div><div class="kb van" style="bottom:270px">Kopp-kopp! Itt vagy még? 😄</div>`;document.body.appendChild(d);document.body.classList.add("kozelrol");Kopog.el=d;[300,600,900].forEach(t=>Kopog.idok.push(setTimeout(()=>sfx.kop(),t)));Kopog.idok.push(setTimeout(()=>Kopog.vege(),4500))}
-function kopogtat(nev){if(Kopog.el||document.querySelector(".kopogo"))return;if(!k3d())return kopogtat2d();if(RITKA[nev]||!nev&&ritkaJon())return RITKA.repedes(kSzinpad());const n=KOZELROL[nev]?nev:Kopog.kovetkezo();KOZELROL[n](kSzinpad(n==="fejjellefele"?"felul":n==="oldalrol"?"oldal":"asztal",KOZELROL[n].szeles))}
+function kopogtat(nev){if(Kopog.el||Seta.c||document.querySelector(".kopogo"))return;if(!k3d())return kopogtat2d();if(RITKA[nev]||!nev&&ritkaJon())return Seta.ki("lent",()=>RITKA.repedes(kSzinpad()));const n=KOZELROL[nev]?nev:Kopog.kovetkezo();
+  Seta.ki({fejjellefele:"fent",oldalrol:"jobb",atfut:"bal"}[n]||"lent",()=>KOZELROL[n](kSzinpad(n==="fejjellefele"?"felul":n==="oldalrol"?"oldal":"asztal",KOZELROL[n].szeles)))}
 ["pointerdown","keydown","input","wheel","touchmove","scroll"].forEach(t=>window.addEventListener(t,e=>Kopog.mozdul(e),{passive:true,capture:true}));
 document.addEventListener("visibilitychange",()=>{Kopog.mozdul();if(document.hidden)Kopog.elment=Date.now();else if(Kopog.elment&&Date.now()-Kopog.elment>120000)setTimeout(()=>{if(Kopog.szabad())kozelLecke("visszajott")},900)});setInterval(()=>Kopog.figyel(),1000);
 const veletlen=l=>l[Math.random()*l.length|0];
@@ -1063,7 +1076,7 @@ function kiegVesz(id){const x=kiegDarab(id),k=A.kieg;if(!x||x.van)return;const v
   if(van)$("#kv_g").onclick=async()=>{$("#kv_g").disabled=true;const r=await api("/api/kiegeszito",{id});if(!r.kieg){$("#kv_g").disabled=false;$("#kv_h").textContent=r.hiba||"Most nem sikerült, próbáld újra.";return}
     A.kieg=r.kieg;d.remove();const y=kiegDarab(id);konfetti();if(y.hely==="taska"&&Be.kabala==="lapi"){ruhatarRajz();sfx.csiling()}else kiegFel(id,true);toast(`${y.nev.replace(/\u00ad/g,"")}: a tiéd!`);kozelTett("kieg",{esely:.99,var:2300});if(SCR==="fo"&&!$("#lj"))menuBe()}}
 /* A kabala szobája: kész képek egymáson (nincs 3D-számolás); hátulról előre haladó sorrend, m = mennyit mozdul el az ujj/egér után */
-const SZ_REND=["kep","fuzer","polc","lampa","noveny","szonyeg","fotel","asztal"],SZ_M={kep:0,fuzer:.4,polc:.7,lampa:1.2,noveny:1.3,szonyeg:1,fotel:2.4,asztal:3},SZ_V=1;let BOLT="ruha",LAMPA=null;
+const SZ_V=2;let BOLT="ruha",LAMPA=null;
 // napkelte és napnyugta (óra, tizedesen) a magyarországi napjárás szerint, helymeghatározás nélkül; a nyári időszámítást a készülék órájából tudjuk
 function napJaras(d=new Date()){const e=d.getFullYear(),N=(Date.UTC(e,d.getMonth(),d.getDate())-Date.UTC(e,0,0))/864e5,t=d.getTimezoneOffset(),nyari=t<Math.max(new Date(e,0,1).getTimezoneOffset(),new Date(e,6,1).getTimezoneOffset())?1:0,
   R=Math.PI/180,B=2*Math.PI*(N-81)/365,dek=-23.44*R*Math.cos(2*Math.PI*(N+10)/365),del=11.73+nyari-(9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B))/60,fel=Math.acos((Math.sin(-.833*R)-Math.sin(47.5*R)*Math.sin(dek))/(Math.cos(47.5*R)*Math.cos(dek)))/R/15;
@@ -1075,16 +1088,19 @@ const butor=id=>((A.szoba||{}).lista||[]).find(x=>x.id===id),sotetKint=()=>{cons
 function egbolt(nappal){const h=new Date().getMonth(),n=nappal?"nap":napszak(),ej=n==="ej",al=n==="al",tel=h===11||h<2,
   eg=ej?"linear-gradient(#131c38,#2c3a63 70%,#46507a)":al?"linear-gradient(#7f9cc4,#f0c3a0 62%,#f6dcb8)":"linear-gradient(#8fc3e6,#d4ebf4 75%,#eef5ee)",d1=ej?(tel?"#5d6a90":"#1f2f3f"):tel?"#e6edf3":"#9dbb95",d2=ej?(tel?"#74809f":"#182633"):tel?"#f6f9fb":"#7fa67c";
   return `<div class="szeg" style="background:${eg}"><i class="nap" style="background:${ej?"#f3ecd2":al?"#ffdca6":"#fff3c9"};box-shadow:0 0 18px 5px ${ej?"#f3ecd244":"#ffe9b088"}"></i><i class="domb" style="background:${d1}"></i><i class="domb" style="background:${d2}"></i>${tel?'<i class="ho"></i>':""}</div>`}
-function szobaKep(be,uj,nappal){be=be||(A.szoba||{}).be||{};const kep=(id,st,m)=>`<img src="/szoba/${id}.webp?${SZ_V}" alt="" ${id===uj?'class="uj"':""} style="${st};--m:${m}">`,este=!nappal&&sotetKint(),l=!nappal&&be.lampa&&lampaEg(),fz=be.fuzer&&este;
-  return egbolt(nappal)+kep(be.fal||"fal_alap","left:0;top:0;width:100%;height:100%",0)+SZ_REND.filter(h=>!(fz&&h==="fuzer")).map(h=>{const x=be[h]&&butor(be[h]);return x&&x.hol?kep(x.id,`left:${x.hol[0]}%;top:${x.hol[1]}%;width:${x.hol[2]}%;height:${x.hol[3]}%`,SZ_M[h]):""}).join("")
+// a képek a látottnál tágabb keretben vannak (.szw); a tárgy és az árnyéka külön réteg; térben a web/szoba3d.js mozgatja őket, a fényfüzért is
+function szobaKep(be,uj,nappal){be=be||(A.szoba||{}).be||{};const kep=(id,h,r,st="",k="")=>h?`<img src="/szoba/${id}.webp?${SZ_V}" alt="" data-r="${r||id}" class="${k}${id===uj?" uj":""}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%;${st}">`:"",este=!nappal&&sotetKint(),l=!nappal&&be.lampa&&lampaEg(),fz=be.fuzer&&este;
+  const x=h=>be[h]&&butor(be[h])||{},a=h=>kep("a_"+x(h).id,x(h).arny),t=h=>kep(x(h).id,x(h).hol),ALL=["polc","lampa","noveny","fotel","asztal"];
+  return egbolt(nappal)+`<div class="szw">`+kep(be.fal||"fal_alap",[0,0,100,100],"fal")+a("kep")+t("kep")+a("fuzer")+a("szonyeg")+t("szonyeg")+ALL.map(a).join("")+ALL.map(t).join("")+kep(x("fuzer").id,x("fuzer").hol,"",fz?"z-index:4;filter:drop-shadow(0 0 5px #ffca7acc)":"","fz")+"</div>"
    +(este?`<div class="este" style="background:linear-gradient(${l?"#a9a3b8,#c9b8ab":fz?"#a3a2bf,#a9a3b8":"#8b92b8,#9a9bb8"})"></div>`:"")
-   +(fz&&butor(be.fuzer).hol?(h=>kep(be.fuzer,`left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%;z-index:4;filter:drop-shadow(0 0 5px #ffca7acc)`,SZ_M.fuzer))(butor(be.fuzer).hol):"")
-   +(fz?'<div class="fenyk" style="left:-10%;top:-6%;width:120%;height:46%;background:radial-gradient(closest-side,#ffcf85aa,transparent)"></div>':"")
-   +(l?`<div class="fenyk" style="left:28%;top:12%;width:76%;height:76%;background:radial-gradient(closest-side,${este?"#ffd592":"#ffe2ac88"},transparent)"></div><div class="fenyk" style="left:55%;top:36%;width:22%;height:20%;mix-blend-mode:screen;background:radial-gradient(closest-side,${este?"#ffcf8899":"#ffdca044"},transparent)"></div>`:"")}
-function szobaRajz(uj){const d=$("#szr");if(!d)return;d.innerHTML=szobaKep(null,uj);szobaBe()}
+   +(fz?'<div class="fenyk ff" style="left:-10%;top:-6%;width:120%;height:46%;background:radial-gradient(closest-side,#ffcf85aa,transparent)"></div>':"")
+   +(l?`<div class="fenyk fl" style="left:28%;top:12%;width:76%;height:76%;background:radial-gradient(closest-side,${este?"#ffd592":"#ffe2ac88"},transparent)"></div><div class="fenyk fl" style="left:55%;top:36%;width:22%;height:20%;mix-blend-mode:screen;background:radial-gradient(closest-side,${este?"#ffcf8899":"#ffdca044"},transparent)"></div>`:"")}
+function szobaRajz(uj){const d=$("#szr");if(!d)return;d.innerHTML=szobaKep(null,uj);szobaBe();szobaTer(uj)}
+// térhatás: a szobába bele lehet nézni egérrel vagy húzással; ha nem indul, a sima kép marad
+const szobaTer=uj=>{if($("#szk"))import("/szoba3d.js?"+SZ_V).then(m=>m.terbe(uj||"")).catch(()=>{})};
 function szobaBe(){const s=$("#szk");if(!s)return;s.querySelectorAll(".lampagomb").forEach(x=>x.remove());const l=(A.szoba||{}).be||{},x=l.lampa&&butor(l.lampa);
   if(x&&x.hol){const g=document.createElement("button");g.className="lampagomb";g.setAttribute("aria-label",lampaEg()?"Lámpa lekapcsolása":"Lámpa felkapcsolása");g.style.cssText="left:58%;top:39%;width:14%;height:20%";g.onclick=e=>{e.stopPropagation();LAMPA=!lampaEg();sfx.pop&&sfx.pop();szobaRajz()};s.appendChild(g)}
-  if(s.dataset.kesz)return;s.dataset.kesz=1;const moz=e=>{const r=s.getBoundingClientRect();s.style.setProperty("--px",(-Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1))*2).toFixed(2))};s.addEventListener("pointermove",moz,{passive:true});s.addEventListener("pointerleave",()=>s.style.setProperty("--px",0),{passive:true})}
+}
 const boltHtml=()=>A.szoba&&A.kieg?`<div class="kapcs" role="group" aria-label="Mit nézel?">${[["ruha","Ruhatár"],["szoba","Szoba"]].map(([k,n])=>`<button aria-pressed="${BOLT===k}" onclick="BOLT='${k}';ruhatarRajz()">${n}</button>`).join("")}</div>`+(BOLT==="szoba"?butorHtml():ruhatarHtml()):ruhatarHtml();
 const bkep=x=>`<span class="bkep ${x.hely==="fal"?"fal":""}"><img loading="lazy" src="/szoba/b_${x.id}.webp?${SZ_V}" alt=""></span>`;
 function butorHtml(){const s=A.szoba,k=A.kieg,enyem=s.lista.filter(x=>x.van),bent=x=>s.be[x.hely]===x.id;
@@ -1100,7 +1116,7 @@ function butorVesz(id){const x=butor(id),k=A.kieg;if(!x||x.van)return;const van=
     A.szoba=r.szoba;A.kieg.kuk=r.kuk;d.remove();konfetti();sfx.csiling&&sfx.csiling();ruhatarRajz();szobaRajz(id);szobaLatszik();csiraA("oromtanc",2400);toast(`${x.nev.replace(/\u00ad/g,"")}: a tiéd!`);kozelTett("kieg",{esely:.99,var:2300})}}
 /* Lexi lapja: játék vele, öltöztetés, szoba, név, hang */
 function lapKabala(){if(szezonUj()){try{localStorage.szezon_lattam=szezonJel()}catch(e){}setTimeout(()=>{if(SCR==="fo")menuBe()},0)}const lapi=Be.kabala==="lapi",ch=(k,v,fel)=>`<button class="valaszt ${Be[k]===v?"be":""}" onclick="Be['${k}']=${v};mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be')">${fel}</button>`;
-  setTimeout(szobaBe,0);const T=[["👋","Integess","integet",2200,""],["💃","Táncolj","oromtanc",2400,"yay"],["😂","Nevess","kuncog",2200,"kuncog"],["💚","Szeretlek","szeret",2400,"puszi"]];
+  setTimeout(()=>{szobaBe();szobaTer()},0);const T=[["👋","Integess","integet",2200,""],["💃","Táncolj","oromtanc",2400,"yay"],["😂","Nevess","kuncog",2200,"kuncog"],["💚","Szeretlek","szeret",2400,"puszi"]];
   return fejlec(esc(KNEV())+" szobája")+`<div class="szoba"><div class="szk" id="szk"><div class="szr" id="szr">${szobaKep()}</div>${CSIRA("")}</div>${A.cimke?`<div class="trukk">${T.map(([e,n,a,ms,h])=>`<button onclick="csiraA('${a}',${ms});${h?`sfx['${h}']&&sfx['${h}']()`:""}"><span data-ne-ikon>${e}</span>${n}</button>`).join("")}</div>
     <button class="gomb" id="kopogmutat" style="margin-top:12px" onclick="setTimeout(()=>kopogtat(Kopog.kovetkezo()),250)">Gyere közelebb!</button><button class="gomb masodlagos" id="repedmutat" style="margin-top:8px" onclick="setTimeout(()=>kopogtat('repedes'),250)">💥 A ritka poén</button><button class="gomb masodlagos" id="viccmutat" style="margin-top:8px" onclick="setTimeout(()=>kopogtat('vicc'),250)">😂 Vicc</button><div class="halvany kozep" style="margin-top:8px">Ezek a próbagombok csak a teszt oldalon látszanak.</div>`:""}</div>
    <div class="kartya" id="ruhatar">${boltHtml()}</div>
