@@ -1,0 +1,74 @@
+{
+"_mi_ez": "Lexi felolvasott mondatai. A szerver induláskor mindet előre hangra gyártja, ezért nincs rájuk várakozás. Új vicc: egy újabb [kérdés, poén] sor.",
+"sorok": {
+  "szia": "Szia, én %NEV% vagyok! Mit tanuljunk ma?",
+  "udvoz": ["Jó újra látni! Tanuljunk valami jót!", "Megjöttél! Már nagyon vártalak!", "De jó, hogy itt vagy! Kezdhetjük?", "Szia! Hol is tartottunk?"],
+  "tokeletes": ["Hibátlan! Te vagy a legjobb!", "Egyetlen hiba sem volt! Le a kalappal!"],
+  "jo": ["Ügyes vagy, így tovább!", "Szép munka! Haladunk!"],
+  "hiba": ["Semmi baj, a hibákból tanulunk!", "Nem baj, legközelebb jobban megy!"],
+  "szint": "Szintet léptél, juhúúú!",
+  "kituzo": "Új kitűzőt kaptál, de menő!",
+  "minta": "Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt!"
+},
+"viccek": {
+  "barmi": [
+    ["Hogy hívják az álmos dínót?", "Horkoszaurusz!"],
+    ["Mi a dínó kedvenc tantárgya?", "A történelem. Abban ő is szerepel!"],
+    ["Mit csinál a dínó, ha nem érti a leckét?", "Visszalapoz pár millió évet!"],
+    ["Orvoshoz megy a könyv. Kérdezi a doktor: Mi a panasz?", "Fáj a gerincem, doktor úr, és mindenki csak lapozgat!"],
+    ["Miért tette a diák a jegyzeteit a hűtőbe?", "Hogy friss maradjon a tudása!"],
+    ["Kérdezi a tanár: Miért késtél el megint?", "Mert ki volt írva az úton: Vigyázat, iskola! Lassíts!"],
+    ["Két kacsa úszik a tavon. Megszólal az egyik: Háp!", "Mire a másik: Pont ezt akartam mondani!"],
+    ["Miért aggódik a naptár?", "Mert meg vannak számlálva a napjai!"],
+    ["Mit mond az egyik fal a másiknak?", "A sarkon találkozunk!"],
+    ["Pincér, van egy légy a levesemben!", "Nyugalom, uram, a pók már úton van a kenyérről!"],
+    ["Találkozik két gondolat. Kérdezi az egyik: Te is ebben a fejben laksz?", "Á, dehogy! Én csak átfutok rajta!"],
+    ["Miért visz a diák létrát az iskolába?", "Mert felsőbb osztályba akar lépni!"]],
+  "nyelv": [
+    ["A macska ugatni kezd az egérlyuk előtt. Az egér azt hiszi, elment a macska, kijön, és hamm!", "Hiába, sóhajt a macska, ma már muszáj legalább két nyelven beszélni!"],
+    ["Miért olyan izgalmas egy német mondat?", "Mert csak a legvégén derül ki, mi történt!"],
+    ["Kérdezi a tanár: Milyen idő az, hogy fázom?", "Hát hideg, tanár úr!"],
+    ["Miért nem fél az angoltanár a ragozástól?", "Mert angolul alig van mit ragozni!"],
+    ["Miért jó barát a szótár?", "Mert mindig van egy jó szava hozzád!"]],
+  "digit": [
+    ["Miért fázik a számítógép?", "Mert nyitva hagyták az ablakait!"],
+    ["Hány programozó kell egy villanykörte kicseréléséhez?", "Egy sem. Az hardverhiba!"],
+    ["Mit eszik a számítógép, ha megéhezik?", "Sütit! De előtte mindig megkérdezi, elfogadod-e."],
+    ["Azt mondják a programozónak: Hozz egy liter tejet, és ha van tojás, hozz tízet!", "Hazaér tíz liter tejjel, és azt mondja: Volt tojás!"],
+    ["Miért ment orvoshoz a számítógép?", "Mert elkapott egy vírust!"]],
+  "penz": [
+    ["Miért tette a takarékos ember a mélyhűtőbe a pénzét?", "Hogy legyen egy kis befagyasztott tőkéje!"],
+    ["Mi a közös a pénztárcámban és a hagymában?", "Ha kinyitom, mindkettőtől sírok!"],
+    ["Miért jó barát a malacpersely?", "Mert mindent lenyel, és sosem kérdez vissza!"]],
+  "munka": [
+    ["Állásinterjún kérdezik: Mi a legnagyobb hibája? Az őszinteség. De hiszen az nem hiba!", "Mire ő: Kit érdekel, maguk mit gondolnak?"],
+    ["Hogyan dolgozik a jógaoktató?", "Nyújtott műszakban!"],
+    ["Miért vitt párnát a kolléga az értekezletre?", "Mert azt mondták, aludjunk rá egyet!"]],
+  "elet": [
+    ["Elkezdtem futni! És mennyit futottál ma?", "A buszig. De azt is lekéstem!"],
+    ["Hogyan dolgozik a jógaoktató?", "Nyújtott műszakban!"],
+    ["Miért nem indul a csiga maratonon?", "Mert mire odaér a rajthoz, már eredményt hirdetnek!"]],
+  "matek": [
+    ["Mit mond a nulla a nyolcasnak?", "De jól áll az az öv!"],
+    ["Miért szomorú a matekkönyv?", "Mert tele van problémákkal!"],
+    ["Mit mond az egyik párhuzamos a másiknak?", "Kár, hogy sosem találkozunk!"],
+    ["Miért nem tud elaludni a matematikus?", "Mert a bárányok után az eredményt is ellenőrzi!"]],
+  "sakk": [
+    ["Miért nem jó sakkozóval vacsorázni kockás abroszon?", "Mert fél óra, mire odaadja a sót!"],
+    ["Miért fáradt a huszár?", "Mert egész nap csak ugrál!"]],
+  "tortenelem": [
+    ["Miért volt könnyű az ősembernek az iskolában?", "Mert még nem volt történelem, amit meg kellett volna tanulni!"],
+    ["Mi a dínó kedvenc tantárgya?", "A történelem. Abban ő is szerepel!"]],
+  "vilag": [
+    ["Miért nem éhes a Hold?", "Mert tele van!"],
+    ["Miért nem unatkozik a Föld?", "Mert mindig forog körülötte valami!"]],
+  "zene": [
+    ["Miért nem tudott hazamenni a hegedűs?", "Mert csak violinkulcs volt nála!"],
+    ["Miért türelmes a zongora?", "Mert hozzászokott, hogy mindig a billentyűit nyomkodják!"]],
+  "konyha": [
+    ["Miért hagyta el a tojás a konyhát?", "Mert azt hallotta, hogy fel akarják verni!"],
+    ["Miért van mindig jó kedve a palacsintának?", "Mert folyton feldobják!"]],
+  "rajz": [
+    ["Mit mond a ceruza a hegyezőnek?", "Veled csak forgolódom, és egyre rövidebb vagyok!"],
+    ["Miért jó barát a radír?", "Mert eltünteti a hibáidat, és sosem emlegeti fel!"]]
+}}

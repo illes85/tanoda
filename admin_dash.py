@@ -1,6 +1,7 @@
 """Tanoda admin dashboard: laptop-terhelés mérése (háttérszál) és az admin-oldal megjelenítése.
 Csak standard könyvtár; az adatokat a szerver.py gyűjti (admin_adatok), ez csak kirajzolja. Minden szöveg escape-elt."""
 import html
+import hangsor
 import json
 import modszer
 import os
@@ -320,6 +321,7 @@ def rendszer(D: dict, tok: str, ora: int) -> str:
         return [r[k] for r in mi if r.get(k) is not None]
     cpu, mem, tmp, l1 = ertek("cpu"), ertek("mem"), ertek("temp"), ertek("l1")
     csucs_t = max(mi, key=lambda r: r["cpu"])["t"]
+    h = hangsor.SOR.allapot()
     cs = "".join([
         csempe("CPU most", f'{u["cpu"]:.0f}%', f'átlag {sum(cpu) / len(cpu):.0f}% · csúcs {max(cpu):.0f}% ({datetime.fromtimestamp(csucs_t).strftime("%H:%M")})', "fig" if max(cpu) > 85 else ""),
         csempe("Terhelés (load)", f'{u["l1"]:.2f}', f'{mag} mag · csúcs {max(l1):.2f}', "fig" if max(l1) > mag else ""),
@@ -329,6 +331,8 @@ def rendszer(D: dict, tok: str, ora: int) -> str:
         csempe("Akku", f'{u["bat"]}%' if u.get("bat") is not None else "–", ("töltődik" if u.get("toltes") else "nem tölt") if u.get("bat") is not None else "nincs akku-adat"),
         csempe("AI-folyamatok", str(u["claude"]), f'egyszerre legfeljebb {max(r["claude"] for r in mi)}'),
         csempe("Tanoda memóriája", f'{u["rss"]} MB', "a szerver-folyamat"),
+        csempe("Hanggyártás sora", str(h["most"] + h["hamarosan"] + h["raer"]), f'most várnak rá: {h["most"]} · előre készül: {h["hamarosan"] + h["raer"]}', "fig" if h["most"] > 5 else ""),
+        csempe("Hang készítése", f'{h["atlag"]} mp', f'mondatonként · indulás óta {h["kesz"]} kész, {h["hibas"]} hibás, {h["lassu"]} nem készült el időben', "fig" if h["lassu"] else ""),
     ])
     d = lambda k, cim, egy, szin, fix=None: f'<div class="kart"><h2>{cim}</h2>{vonal(mi, k, egy, szin, fix, ora)}</div>'  # noqa: E731
     return (szuro + megj + f'<div class="racs">{cs}</div><div class="dupla">{d("cpu", "CPU-használat (%)", "%", "--s1", 100)}{d("l1", "Terhelés (1 perces load)", "", "--s2")}'

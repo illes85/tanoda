@@ -251,4 +251,11 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 ## Lexi viccei (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
 - Tétlenségnél csak megkérdezi: „Mondjak egy viccet?” („Halljuk!” / „Most nem”). Kérésre **hangosan** meséli, a poén előtt kis szünettel; utána kérhető még egy (egyszerre legfeljebb 3). Ha nemet mond, aznap nem kérdezi újra. Bármilyen máshová koppintásra elhallgat és elmegy.
 - **AI-t nem használ:** 47 előre megírt vicc (`VICCEK` a `web/index.html`-ben), a tanuló témáihoz illőt többnyire előreveszi (`VICC_TEMA`). Új vicc: egy sor.
-- **Hang:** a beállított Lexi-hang, ha nincs, a „Pajkos” (`imre~rexi_a`); Lapi: `berta~lelkes`. A laptop egyszer gyártja le, utána tárolóból szól; a kérdés alatt már készíti. Ha a hang 8 mp alatt nem jön, írva mondja el. Kikapcsolt hanghatásnál csak írva.
+- **Hang:** a beállított Lexi-hang, ha nincs, a „Pajkos” (`imre~rexi_a`); Lapi: `berta~lelkes`. A viccek és köszöntések szövege: `web/lexi_szoveg.json`; a szerver induláskor mindet előre legyártja (lásd lent), ezért nincs rájuk várakozás. Ha a hang 8 mp alatt nem jön, írva mondja el. Kikapcsolt hanghatásnál csak írva.
+
+## Hanggyártás sora: ne kelljen várni, sok tanulónál se (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
+- **`hangsor.py`**, három elsőbbség: MOST (valaki erre vár) → HAMAROSAN (a lecke következő mondatai, a következő lecke) → RAER (fix hangok). Két gyártó: az egyik csak a MOST-ra vár, a másik mindent visz, alacsonyabb gépidő-elsőbbséggel. Ugyanaz a mondat egyszer készül el, akárhányan kérik.
+- **Fix hangok előre:** 621 mondat (viccek és köszöntések minden Lexi-hangon, Lapi hangja, hangminták). Új vagy módosított szövegnél az indulás utáni gyártás csak a hiányzókat pótolja. A tárhely-takarítás (3 GB) ezeket nem törli, a többiből a rég nem hallgatottakat viszi előbb.
+- **Roham esetén:** egyszerre 24 kérés várhat hangra (`TANODA_HANG_VARO`), a többi rögtön a készülék saját hangján szól (a viccnél írva), így az oldal gyors marad.
+- **Mérés:** admin → gép állapota: „Hanggyártás sora”, „Hang készítése”; ha valaki 5 mp-nél többet vár, a naplóba kerül (`hang_varakozas`).
+- **Ha kevés lesz a laptop: a HP bevonása (Illés ötlete).** A sor erre készült: a HP egy kis programmal háttérmunkát (HAMAROSAN, RAER) kérne el, és a kész hangot küldené vissza. Akkor érdemes, ha a `hang_varakozas` rendszeres.

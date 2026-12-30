@@ -11,6 +11,7 @@ import base64
 import difflib
 import google_be
 import hangcsomag
+import hangsor
 import modszer
 import temak
 import vedelem
@@ -70,7 +71,6 @@ for m in (ADAT, FELH_MAPPA, TTS_MAPPA, MUNKA_MAPPA):
 IRAS_ZAR = threading.Lock()      # fájlírás
 JELZES_ZAR = threading.Lock()    # a jelzés-lista olvasás-módosítás-írása (az ir() közben az IRAS_ZAR-t veszi)
 CLAUDE_ZAR = threading.Lock()    # egyszerre egy Claude-hívás (4 GB RAM)
-TTS_ZAR = threading.Lock()
 WHISPER_ZAR = threading.Lock()
 WHISPER = ITT.parent / "whisper" / "build" / "bin" / "whisper-cli"
 WHISPER_MODELL = ITT.parent / "whisper" / "models" / f"ggml-{os.environ.get('WHISPER_MODELL', 'small-q5_1')}.bin"
@@ -648,9 +648,12 @@ def takaritas() -> None:
     fajlok = sorted(((f.stat().st_mtime, f.stat().st_size, f) for f in TTS_MAPPA.glob("*.m4a")), key=lambda x: x[0])
     ossz = sum(x[1] for x in fajlok)
     if ossz > HANG_TAR_MAX:
+        fix = {tts_terv(t, ny, v)[0] for ny, v, t in fix_hangok()}   # a mindenkinek közös, előre gyártott hangok maradnak
         for _t, meret, f in fajlok:
             if ossz <= HANG_TAR_MAX * 0.8:
                 break
+            if f in fix:
+                continue
             f.unlink(missing_ok=True)
             ossz -= meret
 
@@ -1962,11 +1965,38 @@ REXI_MINTA = "Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt
 HANG_MINTA = {"hu": "Szia! Így hangzom, amikor felolvasom a leckéidet.", "en": "Hello! This is how I sound when I read your lessons."}   # ugyanaz, mint a web/index.html MINTA
 
 
+LEXI_SZOVEG = WEB / "lexi_szoveg.json"                      # a kabala felolvasott mondatai (köszöntések, viccek): a felület és az előregyártás közös forrása
+VICC_HANGOK = ("imre~rexi_a", "berta~lelkes")               # Lexi vicchangja, ha „Néma” a beállítása, és Lapié (a web/index.html viccSrc-jével egyezik)
+
+
+def fix_hangok() -> list[tuple[str, str, str]]:
+    """(nyelv, hang, szöveg): minden, ami mindenkinek ugyanaz, ezért előre elkészíthető. Elöl, amit a legtöbben hallanak."""
+    try:
+        d = json.loads(LEXI_SZOVEG.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    sor = [t.replace("%NEV%", "Lexi") for x in d.get("sorok", {}).values() for t in ([x] if isinstance(x, str) else x)]
+    vicc = list(dict.fromkeys(t for l in d.get("viccek", {}).values() for v in l for t in v))
+    ki = [("hu", v, REXI_MINTA) for v in REXI_HANGOK] + [("hu", v, HANG_MINTA["hu"]) for v in HU_HANGOK] + [("en", v, HANG_MINTA["en"]) for v in EN_HANGOK]
+    ki += [("hu", v, t) for v in VICC_HANGOK for t in vicc] + [("hu", v, t) for v in REXI_HANGOK for t in sor]
+    ki += [("hu", v, t) for v in REXI_HANGOK if v not in VICC_HANGOK for t in vicc]
+    return list(dict.fromkeys(ki))
+
+
 def hangmintak() -> None:
-    """Induláskor, háttérben elkészíti a választható hangok mintáit, hogy a beállításokban koppintásra azonnal szóljanak."""
-    for ny, v, szoveg in [("hu", v, REXI_MINTA) for v in REXI_HANGOK] + [("hu", v, HANG_MINTA["hu"]) for v in HU_HANGOK] + [("en", v, HANG_MINTA["en"]) for v in EN_HANGOK]:
-        if isinstance(hiba := tts_fajl(szoveg, ny, v, hatter=True), str):
-            naplo("tts_hiba", hang=ny, valtozat=v, szoveg="(hangminta)", hiba=hiba[:300])
+    """Induláskor sorba állítja a hiányzó fix hangokat (hangminták, köszöntések, viccek), hogy később senkinek ne kelljen várnia rájuk."""
+    for ny, v, szoveg in fix_hangok():
+        f, keszit = tts_terv(szoveg, ny, v)
+        if not f.exists():
+            hangsor.SOR.betesz(f, _hiba_naploz(keszit, ny, v, szoveg), hangsor.RAER)
+
+
+def _hiba_naploz(keszit, ny: str, v: str, szoveg: str):  # noqa: ANN001, ANN202
+    def f(cel: Path) -> str:
+        if (hiba := keszit(cel) or ""):
+            naplo("tts_hiba", hang=ny, valtozat=v, szoveg=szoveg[:120], hiba=hiba[:300])
+        return hiba
+    return f
 
 
 HANG_ALAP = {"en": "heart", "hu": "anna~vidam"}   # amíg egy hangra kevés az értékelés, ez marad az alap
@@ -2049,16 +2079,13 @@ def hangkeszito_kesz() -> bool:
     return Path(hangkeszito.PIPER).exists()
 
 
-_TTS_SURGOS = 0   # hány, éppen tanulás közben kért hang vár a gyártásra: a háttér-előgyártás addig szünetel
-
-
-def tts_fajl(szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> Path | str:
-    """Felolvasott hangfájl (gyorsítótárból vagy újonnan). h: en = angol hang, hu = magyar (Anna, vidám). Hibánál szöveg."""
+def tts_terv(szoveg: str, h: str = "en", v: str = ""):  # noqa: ANN201
+    """(hangfájl helye, elkészítő függvény) – nem készít semmit. h: en = angol hang, hu = magyar. Nincs hangcsomag: (None, hiba)."""
     szoveg = szoveg.strip()[:300]
     if h not in ("en", "hu"):   # tanult idegen nyelv: a telepített legjobb hangcsomag
         modell = hangcsomag.modell_nev(h)
         if not modell:
-            return "nincs hangcsomag ehhez a nyelvhez"
+            return None, "nincs hangcsomag ehhez a nyelvhez"
         v = "m:" + modell
     else:
         import hangkeszito
@@ -2069,27 +2096,26 @@ def tts_fajl(szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> P
             v += "~" + hangulat
     szoveg = " ".join(re.sub(r"[#*_`>|~]+", " ", szoveg).split()) or szoveg   # a jelölőjeleket (kettőskereszt, csillag…) ne mondja ki
     f = TTS_MAPPA / (hashlib.sha1(f"{h}|{v}|{szoveg}".encode()).hexdigest()[:16] + ".m4a")
-    if not f.exists():
+
+    def keszit(cel: Path) -> str | None:
         import hangkeszito
-        global _TTS_SURGOS
-        if hatter:   # a háttér-előgyártás utat enged a most hallgatott lecke hangjának (legfeljebb 40 mp-ig vár)
-            vege = time.time() + 40
-            while _TTS_SURGOS > 0 and time.time() < vege:
-                time.sleep(0.3)
-        else:
-            _TTS_SURGOS += 1
-        try:
-            with TTS_ZAR:
-                if not f.exists():
-                    alap, _, hangulat = v.partition("~")
-                    hiba = hangkeszito.szintetizal(szoveg, alap, f, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
-                else:
-                    hiba = ""
-        finally:
-            if not hatter:
-                _TTS_SURGOS -= 1
-        if hiba:
-            return hiba
+        alap, _, hangulat = v.partition("~")
+        return hangkeszito.szintetizal(szoveg, alap, cel, "m4a", hangulat or ("" if h != "hu" or alap == "imre" else "vidam"))
+    return f, keszit
+
+
+def tts_fajl(szoveg: str, h: str = "en", v: str = "", elony: int = hangsor.MOST, var: float | None = None) -> Path | str:
+    """Felolvasott hangfájl a tárolóból, vagy a hanggyártás sorából (hangsor.py). Hibánál szöveg."""
+    f, keszit = tts_terv(szoveg, h, v)
+    if f is None:
+        return keszit
+    if not f.exists():
+        return hangsor.SOR.ker(f, keszit, elony, var) or f
+    try:
+        if time.time() - f.stat().st_mtime > 86400:   # használatban van: a tárhely-takarítás a rég nem hallgatottakat vigye előbb
+            os.utime(f)
+    except OSError:
+        pass
     return f
 
 
@@ -2122,7 +2148,7 @@ def elorenderel(cid: str, idx: int, lk: dict | None = None) -> None:
         if (hv := hangvaltozat(cid, idx)):
             hu, en = hv["hu"], hv["en"]
         for t, l in lecke_hangjai(c, lk or c["leckek"][str(idx)]):
-            tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "", hatter=True)
+            tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "", hangsor.HAMAROSAN)   # egyesével: így több tanuló leckéje felváltva halad
     except Exception:  # noqa: BLE001 – csak gyorsítás
         pass
 
@@ -3359,6 +3385,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld({"hiba": "Meghívókód szükséges", "kapu": True}, 401)
             if u.path == "/" or u.path == "/index.html":
                 lap = (WEB / "index.html").read_bytes()
+                lap = lap.replace(b'/*LEXI_SZOVEG*/{sorok:{szia:""},viccek:{}}', LEXI_SZOVEG.read_text(encoding="utf-8").replace("</", "<\\/").encode(), 1)
                 if CIMKE:
                     # a sáv a lap tetején van, görgetéssel elmegy, semmit nem takar; leckében (ott nem látszik) csak egy kis sarokjelzés marad
                     sav = ('<style>#tesztsav{display:flex;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;padding:8px 14px;font-weight:600;font-size:.92rem;line-height:1.3;background:#f5c04a;color:#2b1d00;'
@@ -3470,19 +3497,31 @@ class Kezelo(BaseHTTPRequestHandler):
                 q = parse_qs(u.query)
                 if self.kulso() and not vedelem.KORLAT.mehet("hang:" + slug, vedelem.HANG_10PERC, 600):
                     return self.kuld({"hiba": "Most túl sok felolvasást kértél. Várj pár percet."}, 429)
-                return self.tts(q.get("t", [""])[0], q.get("h", ["en"])[0], q.get("v", [""])[0], hatter=q.get("hatter", [""])[0] == "1")
+                return self.tts(q.get("t", [""])[0], q.get("h", ["en"])[0], q.get("v", [""])[0],
+                                "sorba" if q.get("hatter", [""])[0] == "1" else "elore" if self.headers.get("X-Elore") == "1" else "most")
         except Exception as e:  # noqa: BLE001
             return self.kuld({"hiba": str(e)[:300]}, 500)
         self.kuld({"hiba": "nincs ilyen oldal"}, 404)
 
-    def tts(self, szoveg: str, h: str = "en", v: str = "", hatter: bool = False) -> None:
+    def tts(self, szoveg: str, h: str = "en", v: str = "", mod: str = "most") -> None:
+        """mod: most = valaki épp erre vár; elore = a következő mondat (rövid ideig vár rá); sorba = csak készüljön el, választ rögtön kap."""
         szoveg = szoveg.strip()[:300]
         if not szoveg or (h != "hu" and h not in hangcsomag.NYELVEK):
             return self.kuld({"hiba": "üres"}, 400)
-        f = tts_fajl(szoveg, h, v, hatter=hatter)
+        if mod == "sorba":
+            f, keszit = tts_terv(szoveg, h, v)
+            if f is not None and not f.exists():
+                hangsor.SOR.betesz(f, _hiba_naploz(keszit, h, v, szoveg), hangsor.HAMAROSAN)
+            return self.kuld({"ok": True}, 202)
+        t = time.time()
+        f = tts_fajl(szoveg, h, v) if mod == "most" else tts_fajl(szoveg, h, v, hangsor.HAMAROSAN, 6)
+        if mod == "most" and (mp := time.time() - t) > 5:   # így látszik, mikor kell több gép a hanggyártáshoz
+            naplo("hang_varakozas", hang=h, valtozat=v, mp=round(mp, 1), sor=hangsor.SOR.allapot())
         if isinstance(f, str):
+            if mod == "elore":
+                return self.kuld({"ok": False}, 202)
             naplo("tts_hiba", hang=h, valtozat=v, szoveg=szoveg[:120], hiba=f[:300])   # így kiderül, melyik mondatot nem tudta felolvasni
-            return self.kuld({"hiba": f}, 500)
+            return self.kuld({"hiba": f}, 503)
         self.kuld(f.read_bytes(), tipus="audio/mp4", gyorsitotar=True)
 
     def do_POST(self):
