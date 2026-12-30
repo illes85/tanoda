@@ -193,3 +193,9 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - 0-val kezdődő PIN is menthető (eddig a beviteli mező levágta a nullát).
 - A kabala próbagombjai csak a teszt oldalon látszanak. A kiegészítők csak befejezett állomásért és csillagért járnak (a szerver ellenőrzi).
 - **Illéstől kell:** kapcsolattartó e-mail-cím a tájékoztatóba (`TANODA_KAPCSOLAT` a laptop beállításában, a tárolóba nem kerül). Fizetős indulás előtt jogász nézze át a szöveget.
+
+## Profilkép (2026-12-30, Illés kérése) – KÉSZ a teszt ágon
+- Én fül → a kerek képre koppintva: fénykép készítése kamerával vagy kép feltöltése, kivágás húzással és nagyítással, levétel. Kép nélkül marad a választott jel.
+- A szerverre csak a kész 320×320-as JPEG megy (`profilkep.jpg` a profil mappájában); a kísérő adatokat (helyszín, készülék) a szerver is kidobja (`jpeg_tisztit`). Csak az látja, akinél a profil azon az eszközön látszik, és az admin.
+- Az admin 👥 Tanulók fülén a „Kép levétele” gombbal le lehet venni egy nem odaillő képet.
+- Google-belépés: Illés 2026-12-30-án a teszt oldalon az igazi Google-fiókjával is összekötötte a profilját. A Google-gombos belépést még nem jelezte vissza.

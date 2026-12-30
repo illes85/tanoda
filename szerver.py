@@ -662,7 +662,7 @@ def felh_lista() -> list[dict]:
     for d in sorted(FELH_MAPPA.iterdir()) if FELH_MAPPA.exists() else []:
         m = felh_meta(d.name)
         if m and not m.get("torles"):   # a törlésre váró profil sehol nem látszik
-            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "pin": bool(m.get("pin_hash"))})
+            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "kep": m.get("kep", ""), "pin": bool(m.get("pin_hash"))})
     return out
 
 
@@ -691,6 +691,53 @@ def meta_ment(slug: str, meta: dict) -> None:
     d.mkdir(parents=True, exist_ok=True)
     with IRAS_ZAR:
         (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+KEP_MAX = 120_000   # a böngésző 320×320-as JPEG-et küld (kb. 20-50 kB)
+
+
+def jpeg_tisztit(b: bytes) -> bytes:
+    """Ellenőrzi, hogy valódi, kis négyzetes JPEG-e, és kidob minden kísérő adatot (helyszín, készülék, megjegyzés). Hibánál ValueError."""
+    hiba = ValueError("Ezt a képet nem tudom használni. Próbálj másikat.")
+    if not 300 < len(b) <= KEP_MAX or b[:3] != b"\xff\xd8\xff" or b[-2:] != b"\xff\xd9":
+        raise hiba
+    ki, i, meret = bytearray(b"\xff\xd8"), 2, None
+    while i + 4 <= len(b):
+        if b[i] != 0xFF:
+            raise hiba
+        jel, h = b[i + 1], int.from_bytes(b[i + 2:i + 4], "big")
+        if h < 2 or i + 2 + h > len(b) or jel in (0xFF, 0x00, 0xD8, 0xD9):
+            raise hiba
+        if jel in (0xC0, 0xC1, 0xC2):
+            if h < 8:
+                raise hiba
+            meret = (int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big"))
+        if not (0xE1 <= jel <= 0xEF or jel == 0xFE):
+            ki += b[i:i + 2 + h]
+        i += 2 + h
+        if jel == 0xDA:   # innen a képpontok jönnek
+            if not meret or meret[0] != meret[1] or not 64 <= meret[0] <= 640:
+                raise hiba
+            return bytes(ki + b[i:])
+    raise hiba
+
+
+def kep_ment(slug: str, b: bytes | None) -> str:
+    """Profilkép mentése (None = levétel). Vissza: a kép változat-jele (ettől frissül a böngészőben), kép nélkül üres."""
+    f = felh_dir(slug) / "profilkep.jpg"
+    if b is not None:
+        b = jpeg_tisztit(b)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_bytes(b)
+        tmp.replace(f)
+    m = felh_meta(slug)
+    if b is None:
+        m.pop("kep", None)
+        f.unlink(missing_ok=True)
+    else:
+        m["kep"] = secrets.token_hex(4)
+    meta_ment(slug, m)
+    return m.get("kep", "")
 
 
 def felh_letrehoz(nev: str, emoji: str, pin: str, kapu: str = "") -> str:
@@ -2668,7 +2715,7 @@ def allapot() -> dict:
             "jelzes_dontesek": [{"id": j["id"], "allapot": j["allapot"], "kerdes": j["kerdes"][:120], "felhasznalo": j["felhasznalo"], "megjegyzes": j.get("megjegyzes", "")} for j in jelzesek() if j["allapot"] != "uj" and not j.get("latta") and j.get("user", ADMIN_FELH) == aktualis()][:8],
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "ertesitesek": ertesitesek(aktualis()),
-            "felhasznalo": {"az": aktualis(), **{k: v for k, v in (felh_meta(aktualis()) or {}).items() if k in ("nev", "emoji")}, "pin": bool((felh_meta(aktualis()) or {}).get("pin_hash")), "vendeg": aktualis() != ADMIN_FELH,
+            "felhasznalo": {"az": aktualis(), **{k: v for k, v in (felh_meta(aktualis()) or {}).items() if k in ("nev", "emoji", "kep")}, "pin": bool((felh_meta(aktualis()) or {}).get("pin_hash")), "vendeg": aktualis() != ADMIN_FELH,
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
@@ -2917,12 +2964,12 @@ class Kezelo(BaseHTTPRequestHandler):
     def log_message(self, *a):  # némán
         pass
 
-    def kuld(self, adat, kod: int = 200, tipus: str = "application/json; charset=utf-8", gyorsitotar: bool = False) -> None:
+    def kuld(self, adat, kod: int = 200, tipus: str = "application/json; charset=utf-8", gyorsitotar: bool | str = False) -> None:
         torzs = adat if isinstance(adat, bytes) else json.dumps(adat, ensure_ascii=False).encode()
         self.send_response(kod)
         self.send_header("Content-Type", tipus)
         self.send_header("Content-Length", str(len(torzs)))
-        self.send_header("Cache-Control", "max-age=604800" if gyorsitotar else "no-store")
+        self.send_header("Cache-Control", ("private, max-age=604800" if gyorsitotar == "sajat" else "max-age=604800") if gyorsitotar else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         if tipus.startswith("text/html"):
             for k, v in vedelem.FEJLECEK:
@@ -3267,6 +3314,12 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"profilok": felh_lista(), "max": PROFIL_MAX, "uj": True, "google": self.google_adat()})
                 lat = self.lathato()
                 return self.kuld({"profilok": [f for f in felh_lista() if f["az"] in lat], "max": PROFIL_MAX, "uj": not kapu_profilok(azon), "sajat": True, "google": self.google_adat()})
+            if m := re.fullmatch(r"/api/kep/([a-z0-9-]{1,40})", u.path):   # profilkép: csak az látja, akinél a profil ezen az eszközön is látszik
+                az = m.group(1)
+                f = felh_dir(az) / "profilkep.jpg"
+                if not SLUG_RE.fullmatch(az) or not (felh_meta(az) or {}).get("kep") or (self.kapu_azon() is not None and az not in self.lathato()) or not f.is_file():
+                    return self.kuld({"hiba": "nincs ilyen kép"}, 404)
+                return self.kuld(f.read_bytes(), tipus="image/jpeg", gyorsitotar="sajat")
             slug = self.azonosit()
             if not slug:
                 return self.kuld({"hiba": "Belépés szükséges", "belepes": True}, 401)
@@ -3550,6 +3603,16 @@ class Kezelo(BaseHTTPRequestHandler):
                     meta["emoji"] = adat["emoji"]
                 meta_ment(aktualis(), meta)
                 return self.kuld({"ok": True})
+            if u.path == "/api/profilkep":   # {kep: "data:image/jpeg;base64,…"} vagy {torol: true}
+                if adat.get("torol"):
+                    return self.kuld({"ok": True, "kep": kep_ment(aktualis(), None)})
+                if not vedelem.KORLAT.mehet("kep:" + aktualis(), 20, 3600):
+                    return self.kuld({"hiba": "Most sokszor cseréltél képet. Próbáld egy óra múlva."}, 429)
+                try:
+                    b = base64.b64decode(str(adat.get("kep", "")).removeprefix("data:image/jpeg;base64,"), validate=True)
+                except ValueError:
+                    b = b""
+                return self.kuld({"ok": True, "kep": kep_ment(aktualis(), b)})
             if u.path == "/api/kiegeszito":   # ajándékválasztás egy kész állomásért
                 p = profil()
                 k = kieg_gyujtes(p, cel_lista())
@@ -3653,8 +3716,11 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": "tiltott"}, 403)
                 sl, mit = str(adat.get("user", "")), adat.get("mit")
                 m = felh_meta(sl)
-                if not m or mit not in ("pin_torol", "visszaallit"):
+                if not m or mit not in ("pin_torol", "visszaallit", "kep_torol"):
                     return self.kuld({"hiba": "Ismeretlen tanuló vagy művelet."}, 400)
+                if mit == "kep_torol":
+                    kep_ment(sl, None)
+                    return self.kuld({"ok": True})
                 if mit == "pin_torol":
                     pin_beallit(m, "")
                 else:
@@ -3965,7 +4031,7 @@ def admin_adatok(ora: int = 24) -> dict:
                 kesz += sum(1 for v in lk.values() if v.get("kesz"))
             gen_ossz += gen
             keret_p = (p.get("beallitasok") or {}).get("keret") or {}
-            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "pin": f["pin"], "pin_segit": m.get("pin_segit", ""), "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
+            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "kep": f["kep"], "pin": f["pin"], "pin_segit": m.get("pin_segit", ""), "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
                          "sorozat": p.get("sorozat", 0), "utolso_nap": p.get("utolso_nap") or "", "celok": len(celok), "leckek_kesz": kesz, "leckek_gen": gen,
                          "keret_ma": keret_p.get("db", 0) if keret_p.get("nap") == ma_s else 0, "napi_limit": m.get("napi") or felh_korlat()[1] if f["az"] != ADMIN_FELH else 0,
                          "usd": kk["user"].get(f["az"], 0.0),

@@ -24,7 +24,7 @@ EGYSZERRE = _ek("TANODA_EGYSZERRE", 64)           # ennyi kérést szolgál ki e
 
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; "
        "font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
-FEJLECEK = (("Content-Security-Policy", CSP), ("Referrer-Policy", "no-referrer"), ("Permissions-Policy", "camera=(), geolocation=(), payment=(), microphone=(self)"))
+FEJLECEK = (("Content-Security-Policy", CSP), ("Referrer-Policy", "no-referrer"), ("Permissions-Policy", "camera=(self), geolocation=(), payment=(), microphone=(self)"))
 
 
 class Korlat:

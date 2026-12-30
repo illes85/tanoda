@@ -257,7 +257,10 @@ def tanulok(D: dict, tok: str) -> str:
                     f'<div class="kicsi">saját: {kr.get("cel_db", 0)}/{kr.get("cel_max") or "∞"} · újra: {kr.get("ujra_db", 0)}/{kr.get("ujra_havi") or "∞"}</div>')
         pin_g = f' <button onclick="prof(\'{e(x["az"])}\',\'pin_torol\',\'Törlöd a PIN-jét? Ezután mindenhol újra be kell lépnie, és PIN nélkül is beléphet, amíg újat nem ad meg. Biztonságosabb, ha a 🔑 kódot küldöd el neki: azzal ő maga állíthat be új PIN-t.\')">PIN törlése</button>' if x.get("pin") else ""
         segit = f'<div class="kicsi">🆘 <b>Elfelejtette a PIN-jét</b> ({e(x["pin_segit"].replace("T", " "))}). Küldd el neki a 🔑 kódját: azzal új PIN-t állíthat be.</div>' if x.get("pin_segit") else ""
-        sorok.append(f'<tr><td>{e(x["emoji"])} <b>{e(x["nev"])}</b>{" <span class=cimke>VIP</span>" if x["vip"] else ""}<div class="kicsi">{e(x["az"])}</div><button onclick="uzen(\'{e(x["az"])}\')">🔔 Üzenek</button> <button onclick="kod(\'{e(x["az"])}\')">🔑 Kód</button>{pin_g}{segit}</td>'
+        kep = f'<img src="/api/kep/{e(x["az"])}?v={e(x["kep"])}" alt="" style="width:34px;height:34px;border-radius:50%;vertical-align:middle">' if x.get("kep") else e(x["emoji"])
+        if x.get("kep"):
+            pin_g += f' <button onclick="prof(\'{e(x["az"])}\',\'kep_torol\',\'Leveszed a profilképét?\')">Kép levétele</button>'
+        sorok.append(f'<tr><td>{kep} <b>{e(x["nev"])}</b>{" <span class=cimke>VIP</span>" if x["vip"] else ""}<div class="kicsi">{e(x["az"])}</div><button onclick="uzen(\'{e(x["az"])}\')">🔔 Üzenek</button> <button onclick="kod(\'{e(x["az"])}\')">🔑 Kód</button>{pin_g}{segit}</td>'
                      f'<td class="n">{x["szint"]}</td><td class="n">{x["xp"]}</td><td class="n">{x["sorozat"]}</td><td class="n">{x["celok"]}</td><td class="n">{x["leckek_kesz"]}/{x["leckek_gen"]}</td>'
                      f'<td>{cs_s}</td><td class="n">{keret_s}</td><td class="n">{usd(x["usd"])}</td><td>{e(x["utolso_nap"] or "–")}</td><td>{mini}</td></tr>')
     torl = "".join(f'<li>{e(x["nev"])} ({e(x["az"])}): még {x["nap"]} napig visszaállítható <button onclick="prof(\'{e(x["az"])}\',\'visszaallit\',\'Visszaállítod ezt a profilt?\')">Visszaállítom</button></li>' for x in D.get("torles") or [])
