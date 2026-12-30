@@ -225,6 +225,7 @@ button.link{background:none;border:0;padding:4px 0;color:var(--kek);font-weight:
 .kopogo.ki .reped,.kopogo.ki .szalag{opacity:0;transition:opacity .2s}
 .kopogo .para{position:absolute;width:250px;height:210px;margin:-105px 0 0 -125px;border-radius:50%;background:radial-gradient(closest-side,rgba(238,247,250,.9),rgba(228,241,247,.8) 55%,rgba(225,240,246,0));animation:parajon 1s ease-out both;z-index:2}@keyframes parajon{from{transform:scale(.2);opacity:0}}
 .kopogo .para path{fill:none;stroke:#3a6d80;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;}
+.kopogo .kb.kerdez{pointer-events:auto;padding:14px 16px}.kvalasz{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.kvalasz button{font:inherit;font-size:1rem;min-height:44px;padding:8px 18px;border-radius:14px;border:2px solid var(--zold);background:var(--zold);color:var(--gomb-sz);cursor:pointer}.kvalasz button.mas{background:transparent;color:inherit;border-color:var(--vonal,#c9c4b8)}
 .kopogo .kpacsi{position:absolute;width:124px;height:124px;margin:-62px;border-radius:50%;border:4px dashed #fff;outline:3px dashed var(--zold);background:rgba(255,255,255,.12);font-size:0;padding:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;animation:kpulz .8s ease-in-out infinite alternate;z-index:4}@keyframes kpulz{to{transform:scale(1.12)}}
 .szikra{position:fixed;z-index:60;pointer-events:none;font-size:1.3rem;animation:repul .8s ease-out forwards}
 .hangvezer{display:flex;gap:8px;margin-top:14px}
@@ -387,6 +388,8 @@ const sfx=(()=>{let ac=null;
     jo:()=>{ton(N(7),.12,{tip:"triangle"});ton(N(12),.2,{tip:"triangle",t:.09});ton(N(19),.28,{v:.05,t:.17})},
     rossz:()=>ton(230,.32,{tip:"sawtooth",v:.08,f2:130,lp:700}),
     par:()=>ton(520,.1,{f2:1040,v:.11}),flip:()=>ton(300,.12,{f2:720,tip:"triangle",v:.1}),
+    /* „ba-dam-tssz” a poén után */
+    dobta:()=>{kopp(420,.16,{d:.07});kopp(300,.18,{t:.17,d:.08});kopp(6200,.07,{t:.36,d:.16})},
     lapoz:()=>ton(380,.1,{f2:560,v:.06,tip:"triangle"}),
     kombo:n=>{for(let i=0;i<Math.min(4,n-1);i++)ton(N(12+i*2),.1,{tip:"square",v:.04,t:i*.06})},
     kezdes:()=>{ton(200,.35,{f2:900,v:.07});ton(N(12),.22,{tip:"triangle",t:.3})},
@@ -525,17 +528,19 @@ function buborek(t){const b=$("#bub");if(b){b.textContent=t;b.style.animation="n
    Bármilyen mozdulatra azonnal elmegy, a koppintást nem fogja el (kivéve a pacsi / csiki gombját). Egyszerre csak egy helyen látszik. */
 const Kopog={utolso:Date.now(),db:0,el:null,idok:[],vedve:0,
   VAR:[20000,60000,180000],   // tétlenség (ms) az első, második, harmadik megszólalásig; utána csend, amíg nem történik valami
-  mozdul(e){if(e&&e.target&&e.target.closest&&e.target.closest(".kpacsi")||Date.now()<this.vedve)return;this.utolso=Date.now();this.db=0;if(this.el)this.vege()},
+  mozdul(e){if(e&&e.target&&e.target.closest&&e.target.closest(".kpacsi,.kb.kerdez")||Date.now()<this.vedve)return;this.utolso=Date.now();this.db=0;if(this.el)this.vege()},
   nyugi(){return Be.kopog!==false&&!document.hidden&&!this.el&&!Felolv.beszel&&!Felolv.aud&&!matchMedia("(prefers-reduced-motion:reduce)").matches
     &&!!document.querySelector(".csira,#menu")&&!document.querySelector(".kopogo,.lap,.miniappablak,.rec,#vu,#hangjelzes")},
   szabad(){const a=document.activeElement;return this.nyugi()&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)},
   figyel(){const olvas=typeof L!=="undefined"&&L&&document.querySelector("#lj")&&L.i===0?40000:0;   // a lecke első, olvasós oldalán türelmesebb
     if(this.db<this.VAR.length&&Date.now()-this.utolso>this.VAR[this.db]+olvas&&this.szabad()){this.db++;kopogtat()}},
   /* zsákból húz: amíg mindegyik sorra nem került, nem ismétel (az oldal újratöltése után sem) */
-  kovetkezo(){let z=[];try{z=JSON.parse(localStorage.kabala_zsak||"[]")}catch(e){}const jo=n=>KOZELROL[n]&&(n!=="taska"||vanTaska());z=z.filter(jo);
+  kovetkezo(){let z=[];try{z=JSON.parse(localStorage.kabala_zsak||"[]")}catch(e){}const jo=n=>KOZELROL[n]&&(n!=="taska"||vanTaska())&&(n!=="vicc"||localStorage.kabala_vicc_nem!==new Date().toDateString());   // ha ma nem kért viccet, aznap nem kérdezi újra
+    z=z.filter(jo);
     if(!z.length){z=Object.keys(KOZELROL).filter(n=>n!==this.elozo&&jo(n));for(let i=z.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[z[i],z[j]]=[z[j],z[i]]}}
     const n=z.pop();this.elozo=n;try{localStorage.kabala_zsak=JSON.stringify(z)}catch(e){}return n},
-  vege(){const e=this.el;if(!e)return;this.el=null;this.jon=0;this.megbok=null;Vox.elhalkul();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
+  hallgat(){const a=this.hang;if(a){a.onplaying=a.onended=a.onerror=null;a.pause()}},
+  vege(){const e=this.el;if(!e)return;this.el=null;this.jon=0;this.megbok=null;Vox.elhalkul();this.hallgat();this.utolso=Date.now();this.idok.forEach(clearTimeout);this.idok=[];const k=e.querySelector(".csira");if(k.mozdulat)k.mozdulat.push(["gyors"]);e.classList.add("ki");setTimeout(()=>{e.remove();if(!this.el)document.body.classList.remove("kozelrol")},420)}};
 /* Koppintás a közeli kabalára: ha tényleg őt (vagy a buborékát) éri az ujj, a mögötte lévő gomb nem kapja meg; mellette minden működik tovább.
    A rajz átlátszó részei nem számítanak: a vászon képpontjait nézi, ujjnyi (12 px) ráhagyással */
 const kTalalat=(x,y)=>{const o=document.querySelector(".kopogo");if(!o)return false;const benne=(r,m=0)=>x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m;
@@ -544,7 +549,7 @@ const kTalalat=(x,y)=>{const o=document.querySelector(".kopogo");if(!o)return fa
   if(!benne(R,m))return false;
   try{const k=v.width/R.width,n=Math.ceil(m*k),q=v.getContext("2d").getImageData(Math.round((x-R.left)*k)-n,Math.round((y-R.top)*k)-n,2*n+1,2*n+1).data;for(let i=3;i<q.length;i+=16)if(q[i]>150)return true}catch(e){}return false};
 let _kFog=false;
-["pointerdown","mousedown","pointerup","mouseup","click","dblclick","contextmenu"].forEach(t=>window.addEventListener(t,e=>{if(!e.isTrusted||e.target.closest&&e.target.closest(".kpacsi")||t==="click"&&!e.detail)return;   // a billentyűzetről indított kattintás mindig átmegy
+["pointerdown","mousedown","pointerup","mouseup","click","dblclick","contextmenu"].forEach(t=>window.addEventListener(t,e=>{if(!e.isTrusted||e.target.closest&&e.target.closest(".kpacsi,.kb.kerdez")||t==="click"&&!e.detail)return;   // a billentyűzetről indított kattintás mindig átmegy
   if(t==="pointerdown")_kFog=kTalalat(e.clientX,e.clientY);if(!_kFog)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
   if(t==="pointerdown"&&Kopog.el&&Kopog.megbok)Kopog.megbok()},{capture:true}));
 /* A 3D-kabala jelzi, mikor ér a keze, lába valamihez: a hang, a rezgés és a kis hullám így pontosan a mozdulattal egyszerre szól */
@@ -572,10 +577,19 @@ function kSzinpad(hol="asztal",szeles){const d=document.createElement("div");d.c
     hang(n,o={}){const {t=0,...b}=o;s.at(t*1000,()=>Vox.mond(n,b))},
     m(n,o={}){const t=s.T;s.at(t,()=>s.most(n,o));s.T+=K.ido(n,o,faj,{x:s.x,z:s.z})*1000;if(o.x!=null&&/lep|kukkant|megjelen/.test(n))s.x=o.x;if(o.z!=null)s.z=o.z;if(/felmaszik|megjelen/.test(n))s.fent=true;if(/leugrik|lebuk|kukkant/.test(n))s.fent=false;return s},
     poz(a,nema){s.arc=a;cs.dataset.a=a;cs.dataset.n=String(performance.now());if(!nema&&ARC_HANG[a])Vox.mond(ARC_HANG[a],a==="ijed"?{kell:1}:{})},
-    szol(t,o={}){kb.classList.remove("van");kb.style.top=o.alul!=null?o.alul+"px":"auto";kb.style.bottom=o.alul!=null?"auto":h*((o.magas??(cs.dataset.fent==="1"?.87:.66))-.27)+"px";   // a feje fölé: állva magasabbra, az asztal mögül lejjebb
+    szol(t,o={}){kb.classList.remove("van","kerdez");kb.style.top=o.alul!=null?o.alul+"px":"auto";kb.style.bottom=o.alul!=null?"auto":h*((o.magas??(cs.dataset.fent==="1"?.87:.66))-.27)+"px";   // a feje fölé: állva magasabbra, az asztal mögül lejjebb
       kb.style.left=o.x!=null?Math.max(90,Math.min(W-90,o.x))+"px":"50%";kb.textContent=t;void kb.offsetWidth;kb.classList.add("van");if(!/^Zzz|^Haha|^Hihi|^Pszt|^JAJ/.test(t))Vox.motyog(t);
       if(s.arc==="les"||s.arc==="beszel"){s.poz("beszel");const n=s.arcN=(s.arcN||0)+1;s.at(Math.min(2600,500+t.length*42),()=>{if(s.arcN===n&&s.arc==="beszel")s.poz("les")})}},
-    csend(){kb.classList.remove("van")},
+    csend(){kb.classList.remove("van","kerdez")},
+    /* kérdés a buborékban, válaszgombokkal: gombok = [[felirat, mi történjen], …] */
+    kerdez(t,gombok){s.szol(t);const g=document.createElement("div");g.className="kvalasz";gombok.forEach(([n,f],i)=>{const b=document.createElement("button");b.textContent=n;b.tabIndex=-1;if(i)b.className="mas";
+        b.onclick=()=>{Kopog.vedve=Date.now()+250;Kopog.utolso=Date.now();Kopog.idok.forEach(clearTimeout);Kopog.idok=[];s.T=0;f()};g.appendChild(b)});kb.appendChild(g);kb.classList.add("kerdez")},
+    /* egy mondat hangosan, Lexi hangján; a szöveg a hanggal együtt jelenik meg, a végén jön a „kesz”. Ha a hang nem szólal meg, a szöveg akkor is ott van */
+    hangosan(t,kesz){const itt=()=>Kopog.el===d;let latszik=false,vegeVan=false,ora=0;
+      const mutat=()=>{if(latszik||!itt())return;latszik=true;clearTimeout(ora);s.szol(t);s.poz("beszel",1)},veg=()=>{if(vegeVan||!itt())return;vegeVan=true;clearTimeout(ora);kesz()},
+        nema=()=>{if(vegeVan||!itt())return;clearTimeout(ora);if(a){a.onplaying=a.onended=a.onerror=null;a.pause()}mutat();s.at(1300+t.length*62,veg)};
+      if(!Be.sfx)return nema();   // kikapcsolt hanghatásoknál csak írva
+      var a=Kopog.hang||(Kopog.hang=new Audio());a.pause();a.onplaying=mutat;a.onended=veg;a.onerror=nema;a.src=viccSrc(t);ora=setTimeout(nema,8000);Kopog.idok.push(ora);a.play().catch(e=>{if(e&&e.name!=="AbortError")nema()})},
     gomb(x,y,f){const b=document.createElement("button");b.className="kpacsi";b.tabIndex=-1;b.style.left=x+"px";b.style.top=y+"px";b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();Kopog.vedve=Date.now()+900;Kopog.idok.forEach(clearTimeout);Kopog.idok=[];s.T=0;b.remove();f()};d.appendChild(b);return b},
     /* bejön: fel=true esetén fel is mászik az asztalra és előrelép */
     elo(fel){s.m("kukkant");if(fel){s.m("felmaszik");s.ki(()=>cs.dataset.fent="1",-500);s.m("lep",{z:-.85})}},
@@ -588,9 +602,38 @@ function kSzinpad(hol="asztal",szeles){const d=document.createElement("div");d.c
     else{const x=s.mostO.x||0;s.most("leesik",{d:x>0?-1:1});b({magas:.62});s.at(620,s.csend);
       if(faj==="dino"){t=2700;s.at(1350,()=>{cs.dataset.fent="0";s.most("mancsint");s.szol(mondat("leesik2",["Jól vagyok! 😅","Semmi baj, puhára estem! 😅","Ezt még gyakorlom… 😅","Meg se láttad, ugye? 😳"]),{magas:.5})})}}
     s.at(t,()=>Kopog.vege())};
-  Kopog.megbok=()=>{const jon=Date.now()<Kopog.jon&&!matchMedia("(prefers-reduced-motion:reduce)").matches;Kopog.megbok=()=>Kopog.vege();Kopog.utolso=Date.now();rez(20);Kopog.idok.forEach(clearTimeout);Kopog.idok=[];d.querySelectorAll(".kpacsi").forEach(b=>b.remove());if(jon)return leesik();
+  Kopog.megbok=()=>{const jon=Date.now()<Kopog.jon&&!matchMedia("(prefers-reduced-motion:reduce)").matches;Kopog.megbok=()=>Kopog.vege();Kopog.hallgat();Kopog.utolso=Date.now();rez(20);Kopog.idok.forEach(clearTimeout);Kopog.idok=[];d.querySelectorAll(".kpacsi").forEach(b=>b.remove());if(jon)return leesik();
     s.poz("kuncog",1);Vox.mond("hihi");s.szol(mondat("bok",["Hihi, ez csikis! 😄","Hé, ez az orrom! 😄","Megtaláltál! 😄","Jól van, jól van, megyek! 😄","Hoppá, útban vagyok? 😅"]),hol==="oldal"?{alul:Math.max(8,kf.offsetTop-30),x:W-w*.55}:hol==="felul"?{alul:h*.68}:{});Kopog.idok.push(setTimeout(()=>Kopog.vege(),1700))};
   return s}
+/* Lexi viccei: előre megírva, így nem kell hozzá AI. [kérdés, poén]; a szöveget fel is olvassa, ezért nincs benne jel vagy rövidítés.
+   Ha a tanuló témájához van illő, többnyire abból húz, és egyik sem ismétlődik, amíg a többi sorra nem került. Új vicc: egy újabb sor. */
+const VICCEK={
+  barmi:[["Hogy hívják az álmos dínót?","Horkoszaurusz!"],["Mi a dínó kedvenc tantárgya?","A történelem. Abban ő is szerepel!"],["Mit csinál a dínó, ha nem érti a leckét?","Visszalapoz pár millió évet!"],
+    ["Orvoshoz megy a könyv. Kérdezi a doktor: Mi a panasz?","Fáj a gerincem, doktor úr, és mindenki csak lapozgat!"],["Miért tette a diák a jegyzeteit a hűtőbe?","Hogy friss maradjon a tudása!"],
+    ["Kérdezi a tanár: Miért késtél el megint?","Mert ki volt írva az úton: Vigyázat, iskola! Lassíts!"],["Két kacsa úszik a tavon. Megszólal az egyik: Háp!","Mire a másik: Pont ezt akartam mondani!"],
+    ["Miért aggódik a naptár?","Mert meg vannak számlálva a napjai!"],["Mit mond az egyik fal a másiknak?","A sarkon találkozunk!"],["Pincér, van egy légy a levesemben!","Nyugalom, uram, a pók már úton van a kenyérről!"],
+    ["Találkozik két gondolat. Kérdezi az egyik: Te is ebben a fejben laksz?","Á, dehogy! Én csak átfutok rajta!"],["Miért visz a diák létrát az iskolába?","Mert felsőbb osztályba akar lépni!"]],
+  nyelv:[["A macska ugatni kezd az egérlyuk előtt. Az egér azt hiszi, elment a macska, kijön, és hamm!","Hiába, sóhajt a macska, ma már muszáj legalább két nyelven beszélni!"],["Miért olyan izgalmas egy német mondat?","Mert csak a legvégén derül ki, mi történt!"],
+    ["Kérdezi a tanár: Milyen idő az, hogy fázom?","Hát hideg, tanár úr!"],["Miért nem fél az angoltanár a ragozástól?","Mert angolul alig van mit ragozni!"],["Miért jó barát a szótár?","Mert mindig van egy jó szava hozzád!"]],
+  digit:[["Miért fázik a számítógép?","Mert nyitva hagyták az ablakait!"],["Hány programozó kell egy villanykörte kicseréléséhez?","Egy sem. Az hardverhiba!"],["Mit eszik a számítógép, ha megéhezik?","Sütit! De előtte mindig megkérdezi, elfogadod-e."],
+    ["Azt mondják a programozónak: Hozz egy liter tejet, és ha van tojás, hozz tízet!","Hazaér tíz liter tejjel, és azt mondja: Volt tojás!"],["Miért ment orvoshoz a számítógép?","Mert elkapott egy vírust!"]],
+  penz:[["Miért tette a takarékos ember a mélyhűtőbe a pénzét?","Hogy legyen egy kis befagyasztott tőkéje!"],["Mi a közös a pénztárcámban és a hagymában?","Ha kinyitom, mindkettőtől sírok!"],["Miért jó barát a malacpersely?","Mert mindent lenyel, és sosem kérdez vissza!"]],
+  munka:[["Állásinterjún kérdezik: Mi a legnagyobb hibája? Az őszinteség. De hiszen az nem hiba!","Mire ő: Kit érdekel, maguk mit gondolnak?"],["Hogyan dolgozik a jógaoktató?","Nyújtott műszakban!"],["Miért vitt párnát a kolléga az értekezletre?","Mert azt mondták, aludjunk rá egyet!"]],
+  elet:[["Elkezdtem futni! És mennyit futottál ma?","A buszig. De azt is lekéstem!"],["Hogyan dolgozik a jógaoktató?","Nyújtott műszakban!"],["Miért nem indul a csiga maratonon?","Mert mire odaér a rajthoz, már eredményt hirdetnek!"]],
+  matek:[["Mit mond a nulla a nyolcasnak?","De jól áll az az öv!"],["Miért szomorú a matekkönyv?","Mert tele van problémákkal!"],["Mit mond az egyik párhuzamos a másiknak?","Kár, hogy sosem találkozunk!"],["Miért nem tud elaludni a matematikus?","Mert a bárányok után az eredményt is ellenőrzi!"]],
+  sakk:[["Miért nem jó sakkozóval vacsorázni kockás abroszon?","Mert fél óra, mire odaadja a sót!"],["Miért fáradt a huszár?","Mert egész nap csak ugrál!"]],
+  tortenelem:[["Miért volt könnyű az ősembernek az iskolában?","Mert még nem volt történelem, amit meg kellett volna tanulni!"],["Mi a dínó kedvenc tantárgya?","A történelem. Abban ő is szerepel!"]],
+  vilag:[["Miért nem éhes a Hold?","Mert tele van!"],["Miért nem unatkozik a Föld?","Mert mindig forog körülötte valami!"]],
+  zene:[["Miért nem tudott hazamenni a hegedűs?","Mert csak violinkulcs volt nála!"],["Miért türelmes a zongora?","Mert hozzászokott, hogy mindig a billentyűit nyomkodják!"]],
+  konyha:[["Miért hagyta el a tojás a konyhát?","Mert azt hallotta, hogy fel akarják verni!"],["Miért van mindig jó kedve a palacsintának?","Mert folyton feldobják!"]],
+  rajz:[["Mit mond a ceruza a hegyezőnek?","Veled csak forgolódom, és egyre rövidebb vagyok!"],["Miért jó barát a radír?","Mert eltünteti a hibáidat, és sosem emlegeti fel!"]]};
+const VICC_TEMA=[["nyelv",/angol|német|spanyol|olasz|francia|nyelv/i],["digit",/\bai\b|claude|chatgpt|program|python|excel|számítógép|adatelem|internet|informatik/i],["penz",/pénz|befektet|könyvel|vállalkoz|megtakar/i],["munka",/munka|vezet|projekt|állás|interjú|marketing|tárgyal|előad|kommunik/i],
+  ["elet",/stressz|önismeret|szokás|alvás|mozgás|táplál|egészség|érzelm|jóga|futás/i],["matek",/matek|matemat|szám(?!ítógép)|algebra|geometr|logik/i],["sakk",/sakk/i],["tortenelem",/történel/i],["vilag",/csillag|bolygó|világűr|fizik|földrajz/i],["zene",/zene|gitár|zongor|kotta|ének/i],["konyha",/főz|konyha|sütés|recept/i],["rajz",/rajz|fest|fotó/i]];
+function viccTemak(){const c=(A&&A.celok||[]),most=L&&c.find(x=>x.id===L.id),t=(most?[most]:c).map(x=>x.cim).join(" ");return VICC_TEMA.filter(([,m])=>m.test(t)).map(x=>x[0])}
+function viccHuz(){const t=viccTemak();let k=t.length&&Math.random()<.65?veletlen(t):"barmi";if(viccHuz.elozo===k&&VICCEK[k].length<4)k="barmi";viccHuz.elozo=k;return mondat("v_"+k,VICCEK[k])}
+/* a vicceket Lexi a saját (vagy az élénk „Pajkos”) hangján meséli, Lapi egy lelkes felolvasóhangon; a hang egyszer készül el, utána a tárolóból szól */
+const viccSrc=(t,elore)=>`/api/tts?${elore?"hatter=1&":""}h=hu&v=${encodeURIComponent(Be.kabala==="lapi"?"berta~lelkes":Be.rexiHang||"imre~rexi_a")}&t=${encodeURIComponent(t)}`;
+const viccElo=async v=>{if(Be.sfx)for(const t of v)await fetch(viccSrc(t,1)).catch(()=>{})};
 /* A tétlenségi jelenetek. Új viselkedés: egy újabb név itt. */
 const KOZELROL={
   kopog(s){s.elo(true);s.m("kopog",{utem:veletlen([[0,.3,.6],[0,.24,.7,.94],[0,.34]])});s.ki(()=>{s.poz("integet");s.szol(kLecke()?kSzia("Kopp-kopp, %! Itt vagy még? 😄",mondat("kop1",["Kopp-kopp! Itt vagy még? 😄","Nyugi, ráérünk! Én itt vagyok 💚","Gondolkodsz, vagy elbambultál? 😄","Ha elakadtál, nézzük meg együtt! 💡"])):kSzia("Kopp-kopp, %! Tanulunk egy kicsit? 😄",mondat("kop2",["Kopp-kopp! Van odakint valaki? 👀","Halló, halló! Hallasz engem? 👂","Kopp-kopp! Házhoz hoztam a tudást! 📦","Hahó! Ez az üveg elég vastag… 🤔"])))},-150);s.vege(3300)},
@@ -621,8 +664,13 @@ const KOZELROL={
   /* körülnéz, hogy nem hallja-e más, aztán odasúg egy titkot */
   titok(s){s.elo(true);s.m("sug");s.ki(()=>{Vox.mond("pszt",{kell:1});s.szol("Pszt… elárulok egy titkot 🤫")},-500);s.var(1700);s.ki(()=>s.szol(mondat("titok",["Ha magadat kérdezed ki, többet ér, mint újraolvasni! 🔁","Amit elalvás előtt átnézel, könnyebben megmarad! 🌙","Ha kézzel is leírod, jobban rögzül! ✍️","Két lecke között sétálj egyet: attól frissülsz! 🚶","Az agyad tanulás után, pihenés közben is dolgozik! 🧠","Aki hibázik és kijavítja, jobban megjegyzi! 💡","Napi pár perc többet ér, mint hétvégén egy óra! ⏱️","Ha valakinek elmagyarázod, te is jobban fogod tudni! 🗣️"])));s.var(3300);s.ki(()=>{s.poz("kacsint");sfx.csiling()});s.m("all");s.vege(1200)},
   /* leül az asztal szélére, lógázza a lábát, és viccet mesél */
-  vicc(s){const v=mondat("vicc",[["Hogy hívják az álmos dínót?","Horkoszaurusz! 🤣"],["Mit csinál a dínó, ha nem érti a leckét?","Visszalapoz pár millió évet! 🤣"],["Miért jó barát a radír?","Mert elnézi a hibáidat! 🤣"],["Mi a könyvmoly kedvenc étele?","A betűtészta! 🤣"],["Miért vitt a diák órát a tetőre?","Hogy lássa, hogyan repül az idő! 🤣"],["Miért visz a dínó létrát az iskolába?","Mert felső tagozatos akar lenni! 🤣"],["Mit mond a nulla a nyolcasnak?","De szép az öved! 🤣"],["Miért szomorú a matekkönyv?","Mert tele van problémákkal! 🤣"],["Mi a dínó kedvenc tantárgya?","A töri! Abban ő is szerepel! 🦕"]]);
-    s.elo(true);s.m("leul");s.ki(()=>s.szol(v[0]),-100);s.var(2500);s.ki(()=>{s.poz("gondol")});s.var(1000);s.ki(()=>{s.poz("kuncog",1);s.szol(v[1]);s.hang("haha",{t:.85})});s.m("vihog");s.vege(2600)},
+  vicc(s){let volt=0;const v0=viccHuz();viccElo(v0);
+    const mesel=v=>{volt++;s.poz("izgul",1);s.szol(volt>1?"Oké, még egy! 😄":mondat("vicc_be",["Na, figyelj… 😏","Ez a kedvencem! 😄","Szuper! Kapaszkodj meg! 😄"]));
+        s.hangosan(v[0],()=>{s.poz("kacsint",1);s.at(750,()=>s.hangosan(v[1],()=>{sfx.dobta();s.poz("kuncog",1);s.most("vihog");rez(20);
+          s.at(2300,()=>{if(volt>=3){s.szol("Mára ennyi fért a tarsolyomba! 😄");s.T=0;return s.vege(2300)}
+            const k=viccHuz();viccElo(k);s.poz("izgul",1);s.kerdez(mondat("vicc_meg",["Kérsz még egyet? 😄","Na, még egyet? 😄","Van ám még! Jöhet? 😏"]),[["Még egyet!",()=>mesel(k)],["Elég volt",()=>{s.poz("integet");s.szol("Rendben, akkor tanuljunk! 📚");s.vege(1900)}]]);s.T=0;s.vege(9000)})}))})};
+    s.elo(true);s.m("leul");s.ki(()=>{s.poz("izgul",1);s.kerdez(kSzia("%, mondjak egy viccet? 😄",mondat("vicc_k",["Mondjak egy viccet? 😄","Tudok egy jó viccet! Elmondjam? 😏","Egy kis szünet? Mondjak egy viccet? 😄"])),
+      [["Halljuk!",()=>mesel(v0)],["Most nem",()=>{try{localStorage.kabala_vicc_nem=new Date().toDateString()}catch(e){}s.poz("integet");s.szol("Rendben, majd máskor! 😊");s.vege(1900)}]])},-100);s.vege(10000)},
   /* megfordul, és eldicsekszik az iskolatáskájával */
   taska(s){s.elo(true);s.ki(()=>s.szol(mondat("tas",["Láttad már a táskámat? 🎒","Nézd, mi van a hátamon! 🎒"])));s.var(1300);s.ki(()=>{s.csend();sfx.csiling()},700);s.m("mutatja");s.ki(()=>{s.poz("buszke");s.szol(mondat("tas2",["Valódi bőrpánt! Na jó, majdnem. 😄","Ebben hordom a sok tudást! 📚","Van benne könyv, ceruza… meg egy kis nasi 🍪","Tele van! Mégis fér bele még tudás 😄"]))},-250);s.vege(3000)},
   /* örömében felugrik, és szíveket küld */
@@ -1019,7 +1067,7 @@ function kiegVesz(id){const x=kiegDarab(id),k=A.kieg;if(!x||x.van)return;const v
 function lapKabala(){if(szezonUj()){try{localStorage.szezon_lattam=szezonJel()}catch(e){}setTimeout(()=>{if(SCR==="fo")menuBe()},0)}const lapi=Be.kabala==="lapi",ch=(k,v,fel)=>`<button class="valaszt ${Be[k]===v?"be":""}" onclick="Be['${k}']=${v};mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be')">${fel}</button>`;
   const T=[["👋","Integess","integet",2200,""],["💃","Táncolj","oromtanc",2400,"yay"],["😂","Nevess","kuncog",2200,"kuncog"],["💚","Szeretlek","szeret",2400,"puszi"]];
   return fejlec(esc(KNEV())+" szobája")+`<div class="szoba">${CSIRA("")}${A.cimke?`<div class="trukk">${T.map(([e,n,a,ms,h])=>`<button onclick="csiraA('${a}',${ms});${h?`sfx['${h}']&&sfx['${h}']()`:""}"><span data-ne-ikon>${e}</span>${n}</button>`).join("")}</div>
-    <button class="gomb" id="kopogmutat" style="margin-top:12px" onclick="setTimeout(()=>kopogtat(Kopog.kovetkezo()),250)">Gyere közelebb!</button><button class="gomb masodlagos" id="repedmutat" style="margin-top:8px" onclick="setTimeout(()=>kopogtat('repedes'),250)">💥 A ritka poén</button><div class="halvany kozep" style="margin-top:8px">Ezek a próbagombok csak a teszt oldalon látszanak.</div>`:""}</div>
+    <button class="gomb" id="kopogmutat" style="margin-top:12px" onclick="setTimeout(()=>kopogtat(Kopog.kovetkezo()),250)">Gyere közelebb!</button><button class="gomb masodlagos" id="repedmutat" style="margin-top:8px" onclick="setTimeout(()=>kopogtat('repedes'),250)">💥 A ritka poén</button><button class="gomb masodlagos" id="viccmutat" style="margin-top:8px" onclick="setTimeout(()=>kopogtat('vicc'),250)">😂 Vicc</button><div class="halvany kozep" style="margin-top:8px">Ezek a próbagombok csak a teszt oldalon látszanak.</div>`:""}</div>
    <div class="kartya" id="ruhatar">${ruhatarHtml()}</div>
    <div class="kartya"><label style="margin-top:0">Ki legyen a társad?</label><div class="chipsor">${kch("dino",`🦖 ${esc(DNEV())}, a dínó`)}${kch("lapi","📚 Lapi, a könyv")}</div>
    ${lapi?"":`<label for="dinonev">A neve</label><div class="sor" style="gap:8px"><input id="dinonev" maxlength="16" value="${esc(DNEV())}" style="width:auto;flex:1;min-width:0" onkeydown="if(event.key==='Enter')dinoNevMent()"><button class="gomb masodlagos" style="padding:9px 14px;width:auto" onclick="dinoNevMent()">Átkeresztelem</button></div>
