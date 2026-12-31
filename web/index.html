@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sor{display:flex;align-items:center;gap:10px}
 .rug{flex:1}
 .halvany{color:var(--halvany);font-size:.9rem}
-.fejlec{position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);padding:8px 0 12px;z-index:5}
+.kukchip{border:0;padding:6px 10px;color:inherit;font:inherit;font-weight:700;cursor:pointer;gap:5px}.kukchip small{font-size:.72rem;color:var(--halvany)}@media(max-width:480px){.kukchip small,.fejlec .hosszu{display:none}}.fejlec{position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);padding:8px 0 12px;z-index:5}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--kartya2);border-radius:999px;padding:6px 12px;font-weight:700}
 .sav{height:12px;background:var(--kartya2);border-radius:99px;overflow:hidden}
 .sav>i{display:block;height:100%;background:linear-gradient(90deg,var(--zold),color-mix(in srgb,var(--zold) 70%,#fff));border-radius:99px;transition:width .5s}
@@ -1016,9 +1016,12 @@ const ertLatta=()=>api("/api/ertesites/latta",{});
 function ertesitesLap(){const d=document.createElement("div");d.className="lap";const l=A.ertesitesek||[],uj=ujErt().length;const zar=()=>{d.remove();if(uj)ertLatta().then(fo)};d.onclick=e=>{if(e.target===d)zar()};
   d.innerHTML=`<div><h3>🔔 Értesítések</h3>${l.length?l.map(x=>`<div class="kartya" style="${x.latta?"opacity:.7":""}"><div class="halvany">${esc(x.ido.slice(0,10))}</div>${esc(x.szoveg)}</div>`).join(""):`<p class="halvany">Még nincs értesítésed.</p>`}<button class="gomb">Bezárom</button></div>`;
   d.querySelector(".gomb").onclick=zar;document.body.appendChild(d)}
+/* a KUK-egyenleg minden fül tetején; koppintásra a ruhatárhoz visz. Aki még egy leckét sem végzett, annak nem mutatjuk (fokozatos bevezetés). */
+const kukChip=()=>A.kieg&&(A.kieg.kuk>0||UTM().leckek>0)?`<button class="chip kukchip" onclick="kukMegy()" title="Ennyi KUK-od van" aria-label="${A.kieg.kuk} KUK-od van. Megnyitom a ruhatárat.">${KUKI(17)}<span>${A.kieg.kuk}</span><small>KUK</small></button>`:"";
+function kukMegy(){BOLT="ruha";const itt=TAB==="kabala";itt?ruhatarRajz():menj("kabala");setTimeout(()=>{const d=$("#ruhatar");d&&d.scrollIntoView({block:"center",behavior:"smooth"})},itt?0:350)}
 function fejlec(cim){const a=A,u=ujErt().length;
   return `<div class="fejlec"><div class="sor" style="gap:6px"><h2 class="rug" style="font-size:1.3rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cim}</h2>
-   <span class="chip" style="padding:6px 10px" title="Sorozat: ennyi napja tanulsz egyfolytában"><span class="lang">🔥</span> ${a.sorozat}</span><span class="chip" style="padding:6px 10px" title="Szint">⭐ ${a.szint}</span>
+   <span class="chip" style="padding:6px 10px" title="Sorozat: ennyi napja tanulsz egyfolytában"><span class="lang">🔥</span> ${a.sorozat}</span><span class="chip" style="padding:6px 10px" title="Szint">⭐ ${a.szint}</span>${kukChip()}
    <button class="chip" style="border:0;padding:6px 10px${u?";background:var(--arany);color:#222":""}" aria-label="Értesítések${u?": "+u+" új":""}" onclick="ertesitesLap()">🔔${u?" "+u:""}</button></div></div>`}
 /* ---------- fő menü: öt hely, mindegyiknek egy dolga van ---------- */
 let TAB="ma";
@@ -1100,7 +1103,7 @@ function ruhatarHtml(){const k=A.kieg;if(!k)return"";const sz=szezonDarab(),enye
    ${enyem.length?`<b class="ruhacim">A tiéd</b><div class="ruhak">${enyem.map(x=>`<button class="ruha ${kiegBe(x)?"be":""}" aria-pressed="${kiegBe(x)}" onclick="kiegFel('${x.id}')">${kkep(x.i)}${esc(x.nev)}<small>${kiegBe(x)?"Leveszi":"Felveszi"}</small></button>`).join("")}</div>`:""}
    ${k.polc.length?`<b class="ruhacim">Megvehető KUK-ért</b><div class="ruhak" style="grid-template-columns:repeat(3,1fr)">${k.polc.map(kiegDarab).map(x=>`<button class="ruha ${PROBA===x.id?"be":""}" aria-pressed="${PROBA===x.id}" onclick="kiegProba('${x.id}')">${kkep(x.i)}${esc(x.nev)}<small>${db(x.ar)}</small>${k.kuk<x.ar?`<div class="idosav" aria-label="${k.kuk} a ${x.ar}-ből"><i style="width:${Math.round(k.kuk/x.ar*100)}%;background:#c98a45"></i></div>`:'<small style="color:var(--zold)">Megveheted!</small>'}</button>`).join("")}</div>${k.titok?`<div class="halvany" style="margin-top:8px">Koppints egyre, és ${esc(KNEV())} felpróbálja. Ha megveszel egyet, új kerül a helyére. Még ${k.titok} darab vár a raktárban.</div>`:""}`:`<div class="halvany" style="margin-top:12px">Mindent megszereztél, ami a boltban volt! 🏆</div>`}
    <details class="hogyan"><summary>Hogyan gyűjtök KUK-ot?</summary><ul style="margin:8px 0 0;padding-left:20px"><li>Az első leckéd: <b>${k.jar.elso}</b> ajándékba</li><li>Új lecke: <b>${k.jar.lecke}</b></li><li>Minden új csillag: <b>${k.jar.csillag}</b> (leckénként legfeljebb 3)</li><li>Befejezett állomás: <b>${k.jar.allomas}</b></li><li>Napi küldetés: <b>${k.jar.kuldetes}</b>, mind a három után még <b>${k.jar.bonusz}</b></li><li>Minden 7. nap a sorozatban: <b>${k.jar.het}</b></li></ul><p class="halvany" style="margin:8px 0 0">KUK-ot csak tanulással lehet szerezni, pénzért nem.</p></details>`}
-const ruhatarRajz=()=>{const d=$("#ruhatar");if(d){const ny=!!d.querySelector(".hogyan[open]");d.innerHTML=boltHtml();if(ny&&d.querySelector(".hogyan"))d.querySelector(".hogyan").open=true}return d};
+const ruhatarRajz=()=>{const kc=$(".kukchip");if(kc)kc.outerHTML=kukChip();const d=$("#ruhatar");if(d){const ny=!!d.querySelector(".hogyan[open]");d.innerHTML=boltHtml();if(ny&&d.querySelector(".hogyan"))d.querySelector(".hogyan").open=true}return d};
 function kiegFel(id,csakFel){const x=kiegDarab(id);if(!x)return;if(!hordhato(x))return kiegVesz(id);
   if(x.hely==="taska"&&Be.kabala==="lapi"){toast(`A táskát ${DNEV()} hordja. Válts rá, és felveheti!`);return}
   const kk=KIEG_KULCS[x.hely],le=kiegBe(x)&&!csakFel;probaVege();Be[kk]=le?(x.hely==="taska"?"nincs":""):x.id;rexiSzinBe();mentBe();const d=ruhatarRajz();
@@ -1148,9 +1151,9 @@ function szobaKep(be,uj,nappal){if(!be&&!bentVan())return szinter();be=be||(A.sz
    +(l?`<div class="fenyk fl" style="left:28%;top:12%;width:76%;height:76%;background:radial-gradient(closest-side,${este?"#ffd592":"#ffe2ac88"},transparent)"></div><div class="fenyk fl" style="left:55%;top:36%;width:22%;height:20%;mix-blend-mode:screen;background:radial-gradient(closest-side,${este?"#ffcf8899":"#ffdca044"},transparent)"></div>`:"")}
 /* aki már beköltözött, az is kimehet a régi, szabadtéri helyre, és bármikor hazajöhet; eszközönként megjegyezzük. Ha bútorhoz nyúl, magától bent van. */
 let KINT=false;try{KINT=localStorage.kabala_kint==="1"}catch(e){}
-const bentVan=()=>vanSzoba()&&!KINT,szobaCim=()=>esc(KNEV())+(!vanSzoba()?"":KINT?" a szabadban":" szobája");
+const bentVan=()=>vanSzoba()&&!KINT,szobaCim=()=>esc(KNEV())+(!vanSzoba()?"":`<span class="hosszu">${KINT?" a szabadban":" szobája"}</span>`);
 function kintGomb(s){const g=document.createElement("button");g.className="kintgomb";g.textContent=KINT?"🏠 Haza":"🌿 Ki a szabadba";g.onpointerdown=e=>e.stopPropagation();g.onclick=e=>{e.stopPropagation();kintBent(!KINT)};s.appendChild(g)}
-function kintBent(ki,csendben){if(KINT===ki)return;KINT=ki;try{localStorage.kabala_kint=ki?"1":"0"}catch(e){}const s=$("#szk"),c=s&&s.querySelector(".csira"),t=$("#szkcim");if(t)t.textContent=(d=>(d.innerHTML=szobaCim(),d.textContent))(document.createElement("div"));if(!s)return;
+function kintBent(ki,csendben){if(KINT===ki)return;KINT=ki;try{localStorage.kabala_kint=ki?"1":"0"}catch(e){}const s=$("#szk"),c=s&&s.querySelector(".csira"),t=$("#szkcim");if(t)t.innerHTML=szobaCim();if(!s)return;
   $("#szr").classList.remove("d3");s.querySelector(".huztipp")?.remove();if(c)delete c.dataset.nezet;if(csendben)return;szobaRajz();s.classList.remove("atvalt");void s.offsetWidth;s.classList.add("atvalt");sfx.hopp&&sfx.hopp();csiraA(ki?"orul":"integet",1800);if(!ki)szobaTipp()}
 function szobaRajz(uj){const d=$("#szr");if(!d)return;d.innerHTML=szobaKep(null,uj);szobaBe();szobaTer(uj)}
 // térhatás: a szobába bele lehet nézni egérrel vagy húzással; ha nem indul, a sima kép marad
