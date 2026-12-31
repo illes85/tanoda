@@ -53,7 +53,8 @@ TTS_KOZOS = TTS_MAPPA != ITT / ".tts"
 WEB = ITT / "web"
 MUNKA_MAPPA = Path("/tmp/tanoda_munka")  # a Claude innen fut, hogy ne töltse be a ~/agentek CLAUDE.md-jét
 PORT = int(os.environ.get("TANODA_PORT", "8090"))
-MODELL = os.environ.get("TANODA_MODELL", "claude-sonnet-5-5")
+MODELL = os.environ.get("TANODA_MODELL", "claude-sonnet-5-6")
+MODELL_TARTALEK = "claude-sonnet-5-5"   # ha a fő modell a gépen nem érhető el, ezzel készül el a munka
 MODELL_OLCSO = os.environ.get("TANODA_MODELL_OLCSO", "claude-haiku-5-5")
 FELH_MAPPA = ADAT / "felhasznalok"
 BIND = os.environ.get("TANODA_BIND", "0.0.0.0")   # a házi hálózaton is elérhető; a tailscale serve továbbra is a 127.0.0.1-re mutat
@@ -1499,12 +1500,21 @@ def _katalogus_felvesz(kid: str) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------- Claude
+def claude_fut(parancs, modell: str, **kw) -> tuple[subprocess.CompletedProcess, str]:
+    """A claude parancs futtatása; ha a fő modell nem érhető el, egyszer a tartalékkal is megpróbálja. Vissza: (eredmény, a használt modell)."""
+    p = subprocess.run(parancs(modell), cwd=MUNKA_MAPPA, capture_output=True, text=True, **kw)
+    if p.returncode != 0 and modell == MODELL != MODELL_TARTALEK and re.search(r"model.{0,80}(not exist|not found|may not|access|invalid|unknown|unavailable)|issue with the selected model|not_found_error", p.stdout + p.stderr, re.I | re.S):
+        naplo("modell_tartalek", hiba=(p.stderr or p.stdout)[-300:])
+        modell = MODELL_TARTALEK
+        p = subprocess.run(parancs(modell), cwd=MUNKA_MAPPA, capture_output=True, text=True, **kw)
+    return p, modell
+
+
 def claude_json(prompt: str, modell: str, effort: str = "low", eszkozok: str = "", timeout: int = 420) -> dict:
     """Claude-hívás (claude -p), a válaszból kiszedi a JSON-t. Hibánál RuntimeError."""
     with CLAUDE_ZAR:
-        p = subprocess.run(["claude", "-p", prompt, "--model", modell, "--effort", effort, "--tools", eszkozok,
-                            "--no-session-persistence", "--output-format", "json"],
-                           cwd=MUNKA_MAPPA, capture_output=True, timeout=timeout, text=True)
+        p, modell = claude_fut(lambda m: ["claude", "-p", prompt, "--model", m, "--effort", effort, "--tools", eszkozok,
+                                          "--no-session-persistence", "--output-format", "json"], modell, timeout=timeout)
     if p.returncode != 0:
         raise RuntimeError("A Claude hívása nem sikerült: " + (p.stderr or p.stdout)[-300:])
     try:
@@ -2440,8 +2450,7 @@ CSP_META = '<meta http-equiv="Content-Security-Policy" content="default-src \'no
 def claude_szoveg(prompt: str, modell: str, effort: str = "medium", timeout: int = 900) -> str:
     """Claude-hívás, nyers szöveges válasszal (nagy, nem JSON-tartalomhoz)."""
     with CLAUDE_ZAR:
-        p = subprocess.run(["claude", "-p", prompt, "--model", modell, "--effort", effort, "--tools", "", "--no-session-persistence", "--output-format", "json"],
-                           cwd=MUNKA_MAPPA, capture_output=True, timeout=timeout, text=True)
+        p, modell = claude_fut(lambda m: ["claude", "-p", prompt, "--model", m, "--effort", effort, "--tools", "", "--no-session-persistence", "--output-format", "json"], modell, timeout=timeout)
     if p.returncode != 0:
         raise RuntimeError("A Claude hívása nem sikerült: " + (p.stderr or p.stdout)[-300:])
     try:
