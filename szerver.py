@@ -2318,12 +2318,53 @@ def elorenderel(cid: str, idx: int, lk: dict | None = None) -> None:
         if (hv := hangvaltozat(cid, idx)):
             hu, en = hv["hu"], hv["en"]
         for t, l in lecke_hangjai(c, lk or c["leckek"][str(idx)]):
-            tts_fajl(t, l, en if l == "en" else hu if l == "hu" else "", hangsor.HAMAROSAN)   # egyesével: így több tanuló leckéje felváltva halad
+            v = en if l == "en" else hu if l == "hu" else ""
+            if _HANG_HIBAS.get((t, l, v), 0) >= 3:   # ami háromszor nem sikerült, azt az újraindulásig nem próbáljuk
+                continue
+            if isinstance(tts_fajl(t, l, v, hangsor.HAMAROSAN), str):   # egyesével: így több tanuló leckéje felváltva halad
+                _HANG_HIBAS[(t, l, v)] = _HANG_HIBAS.get((t, l, v), 0) + 1
     except Exception:  # noqa: BLE001 – csak gyorsítás
         pass
 
 
+_HANG_HIBAS: dict[tuple, int] = {}
 _ELORE_KESZ: set = set()
+POTLAS_MP, POTLAS_NAP = 600, 30   # ilyen sűrűn nézzük át a hangokat; ennyi napja nem tanulónál már nem
+POTLAS = threading.Event()        # azonnali átnézést kér (pl. ha valaki más felolvasó hangot választ)
+
+
+def hang_potlas() -> None:
+    """Mindenkinél, minden tanfolyamban a két soron következő, már megírt lecke hiányzó hangjait elkészíti. AI-hívás nincs benne.
+    Kell, mert a lecke hangja a megírásakor készül, de később megváltozhat a felolvasó hang vagy törlődhet a fájl – a tanuló erre ne várjon."""
+    elso = []
+    for x in felh_lista():
+        with felhasznalo(x["az"]):
+            nap = str(profil().get("utolso_nap") or felh_meta(x["az"]).get("letrehozva") or "")[:10]
+            if nap >= (ma() - timedelta(days=POTLAS_NAP)).isoformat():
+                elso.append((nap, x["az"]))
+    for hanyadik in (0, 1):   # előbb mindenki legközelebbi leckéje
+        for _nap, az in sorted(elso, reverse=True):
+            try:
+                with felhasznalo(az):
+                    for c in cel_lista():
+                        lk = c.get("leckek", {})
+                        sor = [i for i in range(len(leckek_lista(c))) if not lk.get(str(i), {}).get("kesz")][:2] if c.get("terv") else []
+                        if len(sor) > hanyadik and str(sor[hanyadik]) in lk:
+                            elorenderel(c["id"], sor[hanyadik])
+            except Exception as ex:  # noqa: BLE001 – egy hibás tanfolyam ne állítsa meg a többit
+                naplo("hang_potlas_hiba", hiba=str(ex)[:300])
+
+
+def hang_potlo_szal() -> None:
+    time.sleep(5)
+    while True:
+        POTLAS.clear()
+        try:
+            hang_potlas()
+        except Exception as ex:  # noqa: BLE001
+            naplo("hang_potlas_hiba", hiba=str(ex)[:300])
+        if POTLAS.wait(POTLAS_MP):
+            time.sleep(2)   # a most mentett beállítás biztosan a helyén legyen
 
 
 def osszes_lecke_keszit(cid: str) -> None:
@@ -4147,6 +4188,8 @@ class Kezelo(BaseHTTPRequestHandler):
                     p["beallitasok"]["rexiSzin"] = adat["rexiSzin"]
                 for k, ok in (("huHang", HU_HANGOK), ("enHang", EN_HANGOK)):
                     if adat.get(k) in ok:
+                        if p["beallitasok"].get(k) != adat[k]:
+                            POTLAS.set()   # a következő leckék az új hangon is készüljenek el előre
                         p["beallitasok"][k] = adat[k]
                 if isinstance(adat.get("dinoNev"), str) and (nev := " ".join(re.sub(r"[^\w -]|[\d_]", "", adat["dinoNev"]).split())[:16]):
                     p["beallitasok"]["dinoNev"] = nev   # a tanuló átkeresztelheti a dínót
@@ -4422,6 +4465,7 @@ class Kezelo(BaseHTTPRequestHandler):
                         return self.kuld({"hiba": "Minden lecke kész!"}, 400)
                     lk = c.get("leckek", {}).get(str(idx))
                     if lk:
+                        _szal_felh(elorenderel, aktualis(), cid, idx)   # ismételt vagy előrehozott leckénél is álljon sorba az összes hangja (ami megvan, az marad)
                         return self.kuld({"kesz": True, "lecke": idx, "tartalom": {**lk, "gyakorlatok": [abra_szur(g) for g in lk.get("gyakorlatok", [])]}, "cim": leckek_lista(c)[idx]["cim"],
                                           "esedekes": esedekes_kartyak(c) if not lk.get("kesz") else [], "nyelv": c["terv"].get("nyelv", ""),
                                           "szegmensek": beszed_szegmensek(lk.get("bevezeto", ""), c["terv"].get("nyelv", "")),
@@ -5142,6 +5186,7 @@ def main() -> None:
     valtozat()   # a frissítés utáni állapot rögzítése
     if hangkeszito_kesz():
         threading.Thread(target=hangmintak, daemon=True).start()
+        threading.Thread(target=hang_potlo_szal, daemon=True).start()
     threading.Thread(target=takarito_szal, daemon=True).start()
     volt = karbantartas.atvesz(PORT)   # frissítéskor addig a „Rövid karbantartás” oldal áll a porton: visszakérjük tőle
     for i in range(100):
