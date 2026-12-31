@@ -38,3 +38,7 @@ Illés ötlete: később támogatási / bevételsegítő rendszer – de csak ha
 - Neki `send_message`-dzsel írhatsz, hogy **csak olvasson** (naplók, adat, `visszajelzesek.py lista mind`) – Illésnek nem kell közvetítenie. Ami a laptopon változtat (újraindítás, beállítás, kód), azt csak Illés jóváhagyásával kérd, és írd bele az üzenetbe, hogy magától ne cselekedjen.
 - Adatmappák: éles `~/apps/tanoda-adat`, teszt `~/apps/tanoda-teszt-adat` (a szkriptekhez `TANODA_ADAT=…` kell, különben üres mappát olvasnak).
 
+## Admin az appból (2026-12-31, Illés kérése)
+- **Én → Admin** (`/tulaj`): minden admin-dolog egy helyen (jelentkezők, tanulók, csomagok, visszajelzések, jelzések, tananyagok, minőség, kabala, hangok, hibanapló, rendszer). Csak Illés profiljában, a hozzá kötött Google-fiók napi belépésével nyílik, az internet felől is. Új admin-funkció ide kerüljön (`admin_lap`, `admin_dash.FULEK`), ne az app többi részébe.
+- Az állandó admin-kulcs (`/admin?k=…`) továbbra is csak itthonról / Tailscale-en működik; az internet felől nyitott admin sosem kaphatja meg. Minden admin-művelet egy kapun megy át: `admin_jog()`.
+- Csomagok: **Ingyenes**, **Ingyenes VIP** (belül `alapito`, emblémával a profilképen), **PRO** (fizetős; a fizetés még nincs meg, addig az admin adja).

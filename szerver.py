@@ -711,12 +711,17 @@ def felh_meta(slug: str) -> dict | None:
         return None
 
 
+def vip_e(m: dict) -> bool:
+    """VIP-embléma a profilképen: az Ingyenes VIP csomaghoz jár (és akinek a meta.json-jában régről ott a jelölés)."""
+    return m.get("csomag") == "alapito" or bool(m.get("vip") and m.get("csomag") != "pro")
+
+
 def felh_lista() -> list[dict]:
     out = []
     for d in sorted(FELH_MAPPA.iterdir()) if FELH_MAPPA.exists() else []:
         m = felh_meta(d.name)
         if m and not m.get("torles"):   # a törlésre váró profil sehol nem látszik
-            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "kep": m.get("kep", ""), "pin": bool(m.get("pin_hash")), "g": bool(m.get("google"))})
+            out.append({"az": d.name, "nev": m["nev"], "emoji": m.get("emoji", "🧑"), "kep": m.get("kep", ""), "pin": bool(m.get("pin_hash")), "g": bool(m.get("google")), "vip": vip_e(m)})
     return out
 
 
@@ -858,10 +863,11 @@ def _ek(nev: str, alap: int) -> int:
         return alap
 
 
+# három csomag (Illés, 2026-12-31): Ingyenes, Ingyenes VIP (belül „alapito”, emblémával a profilképen), fizetős PRO (a fizetés még nincs meg, addig az admin adja)
 CSOMAGOK = {
     "ingyenes": {"nev": "Ingyenes", "cel_alap": _ek("TANODA_INGYEN_CEL", 3), "cel_havi": _ek("TANODA_INGYEN_CEL_HAVI", 1),
                  "lecke_per_cel": _ek("TANODA_INGYEN_LECKE", 10), "ujra_havi": _ek("TANODA_INGYEN_UJRA", 3), "havi_lecke": 0},
-    "alapito": {"nev": "Alapító tag", "cel_alap": _ek("TANODA_ALAPITO_CEL", 6), "cel_havi": _ek("TANODA_ALAPITO_CEL_HAVI", 2),
+    "alapito": {"nev": "Ingyenes VIP", "cel_alap": _ek("TANODA_ALAPITO_CEL", 6), "cel_havi": _ek("TANODA_ALAPITO_CEL_HAVI", 2),
                 "lecke_per_cel": _ek("TANODA_ALAPITO_LECKE", 20), "ujra_havi": _ek("TANODA_ALAPITO_UJRA", 6), "havi_lecke": 0},
     "pro": {"nev": "PRO", "cel_alap": 0, "cel_havi": 0, "lecke_per_cel": 0, "ujra_havi": _ek("TANODA_PRO_UJRA", 10),
             "havi_lecke": _ek("TANODA_PRO_HAVI_LECKE", 30)},   # 0 = nincs korlát
@@ -2973,10 +2979,10 @@ def allapot() -> dict:
             "vissza_valaszok": [{"id": x["id"], "allapot": x["allapot"], "szoveg": x["szoveg"][:100], "megjegyzes": x.get("megjegyzes", "")} for x in visszajelzesek() if x.get("user") == aktualis() and x["allapot"] in ("folyamatban", "kesz", "elvetve") and not x.get("latta")][:6],
             "ertesitesek": ertesitesek(aktualis()),
             "felhasznalo": {"az": aktualis(), **{k: v for k, v in (felh_meta(aktualis()) or {}).items() if k in ("nev", "emoji", "kep")}, "pin": bool((felh_meta(aktualis()) or {}).get("pin_hash")), "vendeg": aktualis() != ADMIN_FELH,
-                             "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
+                             "vip": vip_e(felh_meta(aktualis()) or {}), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "szoba": szoba_allapot(p), "utmutato": utmutato(p, k), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
+            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "admin": sum(admin_szamok().values()) if aktualis() == ADMIN_FELH else None, "szoba": szoba_allapot(p), "utmutato": utmutato(p, k), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -3388,15 +3394,24 @@ class Kezelo(BaseHTTPRequestHandler):
         self.kuld(b"", 303, "text/plain; charset=utf-8")
 
     def tulaj_jegy(self, slug: str, jel: str) -> None:
-        """A tulajdonos a saját Google-fiókjával lépett be: aláírt jegy a csak neki szóló oldalhoz (/tulaj)."""
+        """A tulajdonos a saját Google-fiókjával lépett be: egy napra szóló, aláírt jegy az adminhoz (/tulaj)."""
         if slug == ADMIN_FELH:
-            self.suti_ki("tanoda_gt", jegy_ir({"f": "tulaj", "jel": jel, "gen": nemzedek(slug)}, 43200), 43200 * 60)
+            self.suti_ki("tanoda_gt", jegy_ir({"f": "admin", "jel": jel, "gen": nemzedek(slug)}, 1440), 86400)
 
     def tulaj(self) -> bool:
         """A tulajdonos profiljában van, és ezen az eszközön a hozzá kötött Google-fiókkal igazolta magát (a PIN vagy a kód ehhez kevés)."""
-        g = jegy_olvas(self.suti("tanoda_gt"), "tulaj")
+        g = jegy_olvas(self.suti("tanoda_gt"), "admin")
         m = felh_meta(ADMIN_FELH) or {}
         return bool(g and m.get("google") and self.azonosit() == ADMIN_FELH and hmac.compare_digest(str(g["jel"]), str(m["google"])) and g["gen"] == nemzedek(ADMIN_FELH))
+
+    def tulaj_kulcs(self) -> str:
+        """Az appból nyitott admin műveleteinek kulcsa: csak ezzel a belépéssel együtt ér valamit. Az állandó admin-kulcs sosem kerül az internetre."""
+        return hmac.new(titok(), f"tulaj-kulcs|{self.suti('tanoda_gt')}".encode(), hashlib.sha256).hexdigest()
+
+    def admin_jog(self) -> bool:
+        """Admin-művelet: itthonról az állandó kulccsal, bárhonnan a tulajdonos napi Google-belépésével."""
+        k = self.headers.get("X-Admin", "").encode()
+        return (not self.kulso() and hmac.compare_digest(k, admin_token().encode())) or (self.tulaj() and hmac.compare_digest(k, self.tulaj_kulcs().encode()))
 
     def google_uj(self) -> dict | None:
         """A Google-lal igazolt, de még profilhoz nem kötött fiók ({jel, nev}) ezen az eszközön."""
@@ -3543,7 +3558,7 @@ class Kezelo(BaseHTTPRequestHandler):
         if u.path != "/healthz" and self.tul_sok():
             return None
         try:
-            if (u.path == "/admin" or u.path.startswith("/api/admin/")) and self.kulso():
+            if (u.path == "/admin" and self.kulso()) or u.path.startswith("/api/admin/"):
                 return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
             if u.path == "/google/kesz":
                 return self.google_kesz()
@@ -3612,29 +3627,12 @@ class Kezelo(BaseHTTPRequestHandler):
                 k = parse_qs(u.query).get("k", [""])[0]
                 if not hmac.compare_digest(k, admin_token()):
                     return self.kuld(b"tiltott", 403, "text/plain; charset=utf-8")
-                mind = parse_qs(u.query).get("mind", [""])[0] == "1"
-                of = parse_qs(u.query).get("oldal", ["attekintes"])[0]
-                if of == "anyagok":
-                    oldal = admin_anyag_oldal()
-                elif of == "jelentkezok":
-                    oldal = admin_jelentkezok_oldal(mind)
-                elif of == "vissza":
-                    oldal = admin_vissza_oldal(mind)
-                elif of == "kabala":
-                    oldal = admin_dash.keret("kabala", admin_token(), admin_dash.kabala(kabala_adatok()))
-                elif of == "jelzes":
-                    oldal = admin_oldal(mind)
-                else:
-                    try:
-                        ora = int(parse_qs(u.query).get("ora", ["24"])[0])
-                    except ValueError:
-                        ora = 24
-                    oldal = admin_dash.oldal(of, admin_adatok(max(1, min(ora, 168))), admin_token(), max(1, min(ora, 168)))
-                return self.kuld(oldal.encode(), tipus="text/html; charset=utf-8")
-            if u.path == "/tulaj":   # csak olvasható tulajdonosi oldal; az internet felől is megnyílik, de kizárólag a tulajdonos Google-belépésével
+                return self.kuld(admin_lap(parse_qs(u.query), admin_dash.Hely(admin_token(), admin_token(), CIMKE and "TESZT oldal", admin_szamok())).encode(), tipus="text/html; charset=utf-8")
+            if u.path == "/tulaj":   # az admin az appból; az internet felől is megnyílik, de kizárólag a tulajdonos profiljában, a hozzá kötött Google-fiók napi belépésével
                 if self.azonosit() != ADMIN_FELH:
                     return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
-                return self.kuld(admin_dash.tulaj_oldal(kabala_adatok() if self.tulaj() else None, google_be.van(self.headers.get("Host", ""))).encode(), tipus="text/html; charset=utf-8")
+                lap = admin_lap(parse_qs(u.query), admin_dash.Hely(self.tulaj_kulcs(), "", CIMKE and "TESZT oldal", admin_szamok())) if self.tulaj() else admin_dash.belepo(google_be.van(self.headers.get("Host", "")))
+                return self.kuld(lap.encode(), tipus="text/html; charset=utf-8")
             if u.path == "/api/profilok":
                 azon = self.kapu_azon()
                 if azon is None:
@@ -3644,7 +3642,7 @@ class Kezelo(BaseHTTPRequestHandler):
             if m := re.fullmatch(r"/api/kep/([a-z0-9-]{1,40})", u.path):   # profilkép: csak az látja, akinél a profil ezen az eszközön is látszik
                 az = m.group(1)
                 f = felh_dir(az) / "profilkep.jpg"
-                if not SLUG_RE.fullmatch(az) or not (felh_meta(az) or {}).get("kep") or (self.kapu_azon() is not None and az not in self.lathato()) or not f.is_file():
+                if not SLUG_RE.fullmatch(az) or not (felh_meta(az) or {}).get("kep") or (self.kapu_azon() is not None and az not in self.lathato() and not self.tulaj()) or not f.is_file():
                     return self.kuld({"hiba": "nincs ilyen kép"}, 404)
                 return self.kuld(f.read_bytes(), tipus="image/jpeg", gyorsitotar="sajat")
             slug = self.azonosit()
@@ -3745,8 +3743,8 @@ class Kezelo(BaseHTTPRequestHandler):
             return self.kuld({"hiba": "nincs ilyen"}, 404)
         if self.tul_sok():
             return None
-        if u.path.startswith("/api/admin/") and self.kulso():
-            return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+        if u.path.startswith("/api/admin/") and not self.admin_jog():   # minden admin-művelet egyetlen közös kapuja
+            return self.kuld({"hiba": "nincs ilyen oldal"}, 404) if self.kulso() else self.kuld({"hiba": "tiltott"}, 403)
         if m := re.fullmatch(r"/api/google/(indul|uj|megse)", u.path):
             return self.google_api(m.group(1))
         if u.path == "/api/meghivo":
@@ -4122,23 +4120,17 @@ class Kezelo(BaseHTTPRequestHandler):
                 ir("ertesites_latta.json", [x["id"] for x in ertesitesek(aktualis())])
                 return self.kuld({"ok": True})
             if u.path == "/api/admin/ertesites":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 sl, sz = str(adat.get("user", "")), str(adat.get("szoveg", "")).strip()[:ERTESITES_MAX]
                 if not felh_meta(sl) or not sz:
                     return self.kuld({"hiba": "Ismeretlen tanuló vagy üres üzenet."}, 400)
                 ertesites_kuld(sl, sz)
                 return self.kuld({"ok": True})
             if u.path == "/api/admin/kod":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 try:
                     return self.kuld({"ok": True, "kod": profil_kod(str(adat.get("user", "")))})
                 except ValueError as ex:
                     return self.kuld({"hiba": str(ex)}, 400)
             if u.path == "/api/admin/profil":   # PIN törlése, törölt profil visszaállítása
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 sl, mit = str(adat.get("user", "")), adat.get("mit")
                 m = felh_meta(sl)
                 if not m or mit not in ("pin_torol", "visszaallit", "kep_torol"):
@@ -4153,24 +4145,19 @@ class Kezelo(BaseHTTPRequestHandler):
                 meta_ment(sl, m)
                 return self.kuld({"ok": True})
             if u.path == "/api/admin/csomag":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 sl, cs = str(adat.get("user", "")), str(adat.get("csomag", ""))
                 m = felh_meta(sl)
                 if not m or cs not in CSOMAGOK or sl == ADMIN_FELH:
                     return self.kuld({"hiba": "Ismeretlen tanuló vagy csomag."}, 400)
                 m["csomag"] = cs
+                m.pop("vip", None)   # a régi, kézzel írt jelölés helyett a csomag számít
                 meta_ment(sl, m)
                 naplo("csomag_valtas", tanulo=sl, csomag=cs)
                 return self.kuld({"ok": True})
             if u.path == "/api/admin/jelentkezes":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 j = jelentkezes_dontes(str(adat.get("id", "")), str(adat.get("dontes", "")))
                 return self.kuld({"ok": True, "allapot": j["allapot"], "kod": j["kod"]})
             if u.path == "/api/admin/anyag":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 mit = str(adat.get("mit", ""))
                 try:
                     if mit == "bevesz":
@@ -4194,13 +4181,9 @@ class Kezelo(BaseHTTPRequestHandler):
                     return self.kuld({"hiba": str(ex)}, 400)
                 return self.kuld({"hiba": "ismeretlen művelet"}, 400)
             if u.path == "/api/admin/visszajelzes":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 e = visszajelzes_allapot(str(adat.get("id", "")), str(adat.get("allapot", "")), str(adat.get("megjegyzes", "")))
                 return self.kuld({"ok": True, "allapot": e["allapot"]})
             if u.path == "/api/admin/dontes":
-                if not hmac.compare_digest(self.headers.get("X-Admin", ""), admin_token()):
-                    return self.kuld({"hiba": "tiltott"}, 403)
                 j = jelzes_dontes(str(adat.get("id", "")), str(adat.get("dontes", "")), str(adat.get("megjegyzes", "")))
                 return self.kuld({"ok": True, "allapot": j["allapot"]})
             if u.path == "/api/emlekezteto/proba":
@@ -4422,6 +4405,47 @@ def _jsonl(nev: str) -> list[dict]:
     return ki
 
 
+def naplo_utolso(db: int = 60) -> list[dict]:
+    """A hibanapló legutóbbi bejegyzései, a legfrissebb elöl."""
+    try:
+        sorok = (ADAT / "naplo.jsonl").read_text(encoding="utf-8").splitlines()[-db:]
+    except OSError:
+        return []
+    ki = []
+    for s in reversed(sorok):
+        try:
+            x = json.loads(s)
+            if isinstance(x, dict):
+                ki.append(x)
+        except ValueError:
+            continue
+    return ki
+
+
+def admin_szamok() -> dict:
+    """Fülenként hány dolog vár az adminra (a fülek és az app Admin gombjának számai)."""
+    return {"jelentkezok": sum(1 for x in jelentkezesek() if x["allapot"] == "uj"), "tanulok": sum(1 for f in felh_lista() if (felh_meta(f["az"]) or {}).get("pin_segit")),
+            "vissza": sum(1 for x in visszajelzesek() if x["allapot"] in ("uj", "folyamatban")), "jelzes": sum(1 for x in jelzesek() if x["allapot"] == "uj")}
+
+
+def admin_lap(q: dict, H: admin_dash.Hely) -> str:
+    """Az admin egy füle; ugyanaz itthonról (/admin) és az appból (/tulaj)."""
+    of, mind = q.get("oldal", ["attekintes"])[0], q.get("mind", [""])[0] == "1"
+    lapok = {"anyagok": lambda: admin_anyag_oldal(), "jelentkezok": lambda: admin_jelentkezok_oldal(mind, H), "vissza": lambda: admin_vissza_oldal(mind, H), "jelzes": lambda: admin_oldal(mind, H), "kabala": lambda: admin_dash.kabala(kabala_adatok()),
+             "hangok": lambda: admin_dash.hangok({"ert": (h := hang_ertekelesek()), "alap": hang_alap(h), "min": HANG_MIN_ERT}), "hibak": lambda: admin_dash.hibak(naplo_utolso())}
+    if of in lapok:
+        return admin_dash.keret(of, H, lapok[of]())
+    try:
+        ora = max(1, min(int(q.get("ora", ["24"])[0]), 168))
+    except ValueError:
+        ora = 24
+    D = admin_adatok(ora)
+    n = H.db
+    hatar = (datetime.now() - timedelta(hours=24)).isoformat(timespec="seconds")
+    D["teendo"] = {"jelentkezo": n["jelentkezok"], "pin": n["tanulok"], "vissza": n["vissza"], "jelzes": n["jelzes"], "torles": len(D["torles"]), "hiba": sum(1 for x in naplo_utolso(400) if "hiba" in str(x.get("esemeny", "")) and str(x.get("ido", "")) >= hatar)}
+    return admin_dash.oldal(of, D, H, ora)
+
+
 def admin_adatok(ora: int = 24) -> dict:
     """Minden, amit az admin-dashboard megjelenít (csak olvas, AI-hívás nélkül)."""
     ma_s, het = ma().isoformat(), (ma() - timedelta(days=6)).isoformat()
@@ -4456,7 +4480,7 @@ def admin_adatok(ora: int = 24) -> dict:
                 kesz += sum(1 for v in lk.values() if v.get("kesz"))
             gen_ossz += gen
             keret_p = (p.get("beallitasok") or {}).get("keret") or {}
-            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "kep": f["kep"], "pin": f["pin"], "pin_segit": m.get("pin_segit", ""), "vip": bool(m.get("vip")), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
+            felh.append({"az": f["az"], "nev": f["nev"], "emoji": f["emoji"], "kep": f["kep"], "pin": f["pin"], "pin_segit": m.get("pin_segit", ""), "vip": vip_e(m), "keret": keret_allapot(f["az"]), "xp": p.get("xp", 0), "szint": szint_adat(p.get("xp", 0))["szint"],
                          "sorozat": p.get("sorozat", 0), "utolso_nap": p.get("utolso_nap") or "", "celok": len(celok), "leckek_kesz": kesz, "leckek_gen": gen,
                          "keret_ma": keret_p.get("db", 0) if keret_p.get("nap") == ma_s else 0, "napi_limit": m.get("napi") or felh_korlat()[1] if f["az"] != ADMIN_FELH else 0,
                          "usd": kk["user"].get(f["az"], 0.0),
@@ -4562,27 +4586,23 @@ def emlekezteto_figyelo() -> None:
         time.sleep(30)
 
 
-def admin_oldal(mind: bool) -> str:
+def admin_oldal(mind: bool, H: admin_dash.Hely) -> str:
     """Egyszerű admin-nézet a jelzésekről (token kell hozzá): egyenként elbírálható. Minden szöveg escape-elt."""
     e = htmlmod.escape
     lista = [j for j in reversed(jelzesek()) if mind or j["allapot"] == "uj"]
     kartyak = []
     for j in lista:
-        gomb = "" if j["allapot"] != "uj" else (f'<input id="m{j["id"]}" placeholder="megjegyzés (opcionális)"><div><button onclick="d(\'{j["id"]}\',\'elfogad\')">✅ Elfogad</button> '
-                                                f'<button onclick="d(\'{j["id"]}\',\'elutasit\')">❌ Elutasít</button></div>')
-        kartyak.append(f'''<div class="k {e(j["allapot"])}"><b>{e(j.get("user", ADMIN_FELH))}</b> · <b>{e(j["cel_cim"])}</b> · {e(j["lecke_cim"])} · <small>{e(j["ido"])} · {j.get("db", 1)}×</small> <span class="b">{e(j["allapot"])}</span>
+        gomb = "" if j["allapot"] != "uj" else (f'<input id="m{j["id"]}" placeholder="megjegyzés (nem kötelező)"><div><button class="g" onclick="d(\'{j["id"]}\',\'elfogad\')">✅ Elfogadom</button> '
+                                                f'<button class="r" onclick="d(\'{j["id"]}\',\'elutasit\')">❌ Elutasítom</button></div>')
+        kartyak.append(f'''<div class="k {e(j["allapot"])}"><b>{e(j.get("user", ADMIN_FELH))}</b> · <b>{e(j["cel_cim"])}</b> · {e(j["lecke_cim"])} · <small>{e(j["ido"].replace("T", " "))} · {j.get("db", 1)}×</small> <span class="b">{e({"uj": "új", "elutasitva": "elutasítva"}.get(j["allapot"], j["allapot"]))}</span>
 <p><b>Kérdés:</b> {e(j["kerdes"])}</p><p><b>Várt válasz:</b> {e(str(j["helyes"]))}</p><p><b>Elfogadott eddig:</b> {e(", ".join(j["elfogad"]) or "–")}</p>
 <p><b>A tanuló válasza:</b> <mark>{e(j["felhasznalo"])}</mark></p><p><small>Magyarázat: {e(j.get("magyarazat", ""))}</small></p>
 {('<p><small>Megjegyzés: ' + e(j["megjegyzes"]) + '</small></p>') if j.get("megjegyzes") else ""}{gomb}</div>''')
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – jelzések</title>
-<style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f6f4ee;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
-.k.elfogadva{{border-color:#26714f}}.k.elutasitva{{border-color:#e0443e}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}mark{{background:#fff3b0}}p{{margin:.35em 0}}
-button{{padding:8px 14px;border-radius:9px;border:0;background:#26714f;color:#fff;font-weight:700;margin:4px 6px 0 0}}button+button{{background:#e0443e}}input{{width:100%;padding:8px;margin-top:6px;box-sizing:border-box}}</style>
-<h2>🚩 Kuko – kivizsgálandó jelzések</h2><p><a href="?k={e(admin_token())}">📊 Dashboard</a> · <b>🚩 Jelzések</b> · <a href="?k={e(admin_token())}&oldal=vissza">💬 Visszajelzések ({sum(1 for x in visszajelzesek() if x["allapot"] == "uj")} új)</a> · <a href="?k={e(admin_token())}&oldal=jelzes">Csak az újak</a> · <a href="?k={e(admin_token())}&oldal=jelzes&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
-<script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/dontes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,dontes:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
+    return f'''<h2>Jelzett feladatok</h2><p class="kicsi">A tanuló szerint a válasza jó volt, a gép mégsem fogadta el. Ha elfogadod, legközelebb jó lesz.</p><div class="sz"><a class="{"" if mind else "be"}" href="{H.link("jelzes")}">Eldöntendő</a><a class="{"be" if mind else ""}" href="{H.link("jelzes", "&mind=1")}">Mind</a></div>{"".join(kartyak) or '<div class="k">Nincs eldöntendő jelzés. 🎉</div>'}
+<script>const d=(id,x)=>T("dontes",{{id,dontes:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})</script>'''
 
 
-def admin_vissza_oldal(mind: bool) -> str:
+def admin_vissza_oldal(mind: bool, H: admin_dash.Hely) -> str:
     """Az admin-nézet a tanulók visszajelzéseiről (token kell hozzá). Minden szöveg escape-elt."""
     e = htmlmod.escape
     lista = [x for x in reversed(visszajelzesek()) if mind or x["allapot"] in ("uj", "folyamatban")]
@@ -4592,23 +4612,16 @@ def admin_vissza_oldal(mind: bool) -> str:
         gomb = (f'<input id="m{x["id"]}" placeholder="megjegyzés a tanulónak (ha üres, kedves alapszöveg megy)" value="{e(x.get("megjegyzes", ""))}"><div>'
                 f'<button class="f" onclick="d(\'{x["id"]}\',\'folyamatban\')">🛠 Folyamatban</button> <button class="g" onclick="d(\'{x["id"]}\',\'kesz\')">✅ Kész</button> '
                 f'<button class="r" onclick="d(\'{x["id"]}\',\'elvetve\')">❌ Elvetve</button></div>')
-        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(KATEGORIAK.get(x["kategoria"], x["kategoria"]))}</b> · <b>{e(x["user"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}</span>
+        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(KATEGORIAK.get(x["kategoria"], x["kategoria"]))}</b> · <b>{e(x["user"])}</b> · <small>{e(x["ido"].replace("T", " "))}</small> <span class="b">{e({"uj": "új", "kesz": "kész"}.get(x["allapot"], x["allapot"]))}</span>
 <p style="white-space:pre-wrap">{e(x["szoveg"])}</p><p><small>{kont}</small></p>{gomb}</div>''')
-    tok = e(admin_token())
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – visszajelzések</title>
-<style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f6f4ee;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
-.k.kesz{{border-color:#26714f}}.k.elvetve{{border-color:#999;opacity:.75}}.k.folyamatban{{border-color:#f5b400}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}p{{margin:.35em 0}}
-button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#26714f}}button.r{{background:#e0443e}}button.f{{background:#d99a00}}input{{width:100%;padding:8px;margin-top:6px;box-sizing:border-box}}</style>
-<h2>💬 Kuko – visszajelzések</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <b>💬 Visszajelzések</b> · <a href="?k={tok}&oldal=vissza">Aktív</a> · <a href="?k={tok}&oldal=vissza&mind=1">Mind</a> · {len(lista)} tétel</p>{"".join(kartyak) or "<p>Nincs tétel. 🎉</p>"}
-<script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/visszajelzes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,allapot:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
+    return f'''<h2>Visszajelzések</h2><div class="sz"><a class="{"" if mind else "be"}" href="{H.link("vissza")}">Nyitott</a><a class="{"be" if mind else ""}" href="{H.link("vissza", "&mind=1")}">Mind</a></div>{"".join(kartyak) or '<div class="k">Nincs nyitott visszajelzés. 🎉</div>'}
+<script>const d=(id,x)=>T("visszajelzes",{{id,allapot:x,megjegyzes:(document.getElementById("m"+id)||{{}}).value||""}})</script>'''
 
 
 def admin_anyag_oldal() -> str:
     """Admin: az összes tanuló összes tananyaga szűrhetően, statisztikával; innen kerül be (vagy ki) a közös katalógusba, és módosítható a leírása."""
     e = htmlmod.escape
-    tok = e(admin_token())
     D = anyag_attekintes()
-    nav = " · ".join(f'<b>{n}</b>' if k == "anyagok" else f'<a href="?k={tok}&oldal={k}">{n}</a>' for k, n in admin_dash.FULEK)
     kat_kid = {k["kid"] for k in D["katalogus"]}
     kat = []
     for k in D["katalogus"]:
@@ -4622,34 +4635,26 @@ def admin_anyag_oldal() -> str:
         pont = f'{x["pont"]}%' if x["pont"] is not None else "–"
         gomb = '<span class="cimke">✅ katalógusban</span>' if bent else f'<button class="g" onclick="bev(\'{e(x["user"])}\',\'{e(x["cid"])}\',this)">➕ Katalógusba</button>'
         sorok.append(f'''<tr data-sz="{e((x["user"] + " " + x["cim"] + " " + x["szint"]).lower())}" data-u="{e(x["user"])}" data-b="{1 if bent else 0}" data-k="{x["kesz"]}" data-p="{x["pont"] if x["pont"] is not None else -1}">
-<td>{e(x["emoji"])} <b>{e(x["cim"])}</b><div class="kicsi">{e(x["szint"])} · {e(x["datum"])}</div></td><td>{e(x["nev"])}</td><td class="n">{x["gen"]}/{x["ossz"]}</td><td class="n">{x["kesz"]}</td><td class="n">{pont}</td><td>{gomb}</td></tr>''')
+<td>{e(x["emoji"])} <b>{e(x["cim"])}</b><div class="kicsi">{e(x["szint"])} · {e(x["datum"])}</div></td><td data-c="Tanuló">{e(x["nev"])}</td><td class="n" data-c="Elkészült lecke">{x["gen"]}/{x["ossz"]}</td><td class="n" data-c="Kész">{x["kesz"]}</td><td class="n" data-c="Találati arány">{pont}</td><td>{gomb}</td></tr>''')
     tanulok = "".join(f'<option value="{e(f["az"])}">{e(f["nev"])}</option>' for f in felh_lista())
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – tananyagok</title>
-<style>body{{font:15px system-ui;max-width:980px;margin:0 auto;padding:12px;background:#f6f4ee;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
-table{{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}}td,th{{padding:7px 9px;border-bottom:1px solid #e1ece5;text-align:left;vertical-align:top}}.n{{text-align:right}}.kicsi{{font-size:12px;color:#5b7566}}
-.cimke{{background:#e6f1ea;border-radius:8px;padding:1px 8px;font-size:12px}}button{{padding:7px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;background:#888;cursor:pointer}}button.g{{background:#26714f}}button.r{{background:#e0443e}}
-input,textarea,select{{padding:7px;box-sizing:border-box;font:inherit}}textarea{{width:100%;margin:6px 0}}.ci{{width:calc(100% - 80px)}}nav a{{margin-right:4px}}.sz{{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}}</style>
-<h2>📚 Kuko – tananyagok</h2><p>{nav}</p>
+    return f'''<style>.ci{{width:calc(100% - 80px)!important}}.em{{width:66px!important}}.szk{{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}}</style>
 <h3>Közös katalógus ({len(D["katalogus"])} tétel)</h3><p class="kicsi">Ezt látják a vendégek. A cím, jel és leírás itt módosítható; a leckék tartalma nem. A kivett tétel nem törlődik véglegesen (a <code>.torolt</code> fájl visszanevezhető), a már felvett másolatokat nem érinti.</p>{"".join(kat) or "<p>Még üres.</p>"}
 <h3>Minden tanuló tananyaga ({len(D["sorok"])})</h3>
-<div class="sz"><input id="q" placeholder="🔎 keresés (cím, tanuló, szint)" oninput="sz()" style="flex:1;min-width:200px"><select id="u" onchange="sz()"><option value="">minden tanuló</option>{tanulok}</select>
+<div class="szk"><input id="q" placeholder="🔎 keresés (cím, tanuló, szint)" oninput="sz()" style="flex:1;min-width:200px"><select id="u" onchange="sz()"><option value="">minden tanuló</option>{tanulok}</select>
 <select id="b" onchange="sz()"><option value="">mind</option><option value="0">még nincs a katalógusban</option><option value="1">katalógusban van</option></select>
 <select id="r" onchange="rend()"><option value="">alap sorrend</option><option value="k">legtöbb kész lecke elöl</option><option value="p">legjobb találati arány elöl</option></select></div>
-<table id="t"><tr><th>Tananyag</th><th>Tanuló</th><th class="n">Elkészült lecke</th><th class="n">Kész</th><th class="n">Találati arány</th><th></th></tr>{"".join(sorok)}</table>
+<table id="t" class="kty"><tr><th>Tananyag</th><th>Tanuló</th><th class="n">Elkészült lecke</th><th class="n">Kész</th><th class="n">Találati arány</th><th></th></tr>{"".join(sorok)}</table>
 <p class="kicsi">Találati arány: a befejezett leckék helyes válaszainak aránya. Jó jelölt: sok kész lecke, 60–90% közötti arány (az túl könnyű, ez túl nehéz). A katalógusba vételkor a leírást a rendszer általánosítva átírja (ez egy olcsó AI-hívás, tarthat egy percig).</p>
-<script>const K=new URLSearchParams(location.search).get("k");
-async function P(x){{const r=await fetch("/api/admin/anyag",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify(x)}});return r.json().catch(()=>({{hiba:"Hiba"}}))}}
-async function bev(user,cid,b){{const l=prompt("Rövid leírás a katalógusba (hagyd üresen, és az AI általánosítva megírja):","");if(l===null)return;b.disabled=true;b.textContent="⏳ Készül…";const r=await P({{mit:"bevesz",user,cid,leiras:l}});if(r.ok)location.reload();else{{alert(r.hiba||"Hiba");b.disabled=false;b.textContent="➕ Katalógusba"}}}}
-async function mod(kid,b){{const k=b.closest(".k");const r=await P({{mit:"modosit",kid,cim:k.querySelector(".ci").value,emoji:k.querySelector(".em").value,leiras:k.querySelector(".le").value}});if(r.ok){{b.textContent="✅ Mentve"}}else alert(r.hiba||"Hiba")}}
-async function kiv(kid){{if(!confirm("Kiveszed a katalógusból? (A már felvett másolatok megmaradnak.)"))return;const r=await P({{mit:"kivesz",kid}});if(r.ok)location.reload();else alert(r.hiba||"Hiba")}}
+<script>async function bev(user,cid,b){{const l=prompt("Rövid leírás a katalógusba (hagyd üresen, és az AI általánosítva megírja):","");if(l===null)return;b.disabled=true;b.textContent="⏳ Készül…";const r=await P("anyag",{{mit:"bevesz",user,cid,leiras:l}});if(r.ok)location.reload();else{{alert(r.hiba||"Hiba");b.disabled=false;b.textContent="➕ Katalógusba"}}}}
+async function mod(kid,b){{const k=b.closest(".k");const r=await P("anyag",{{mit:"modosit",kid,cim:k.querySelector(".ci").value,emoji:k.querySelector(".em").value,leiras:k.querySelector(".le").value}});if(r.ok){{b.textContent="✅ Mentve"}}else alert(r.hiba||"Hiba")}}
+async function kiv(kid){{if(!confirm("Kiveszed a katalógusból? (A már felvett másolatok megmaradnak.)"))return;T("anyag",{{mit:"kivesz",kid}})}}
 function sz(){{const q=document.getElementById("q").value.toLowerCase(),u=document.getElementById("u").value,b=document.getElementById("b").value;document.querySelectorAll("#t tr[data-sz]").forEach(t=>{{t.style.display=(!q||t.dataset.sz.includes(q))&&(!u||t.dataset.u===u)&&(!b||t.dataset.b===b)?"":"none"}})}}
 function rend(){{const m=document.getElementById("r").value;if(!m)return;const t=document.getElementById("t");[...t.querySelectorAll("tr[data-sz]")].sort((a,b)=>b.dataset[m]-a.dataset[m]).forEach(r=>t.appendChild(r))}}</script>'''
 
 
-def admin_jelentkezok_oldal(mind: bool) -> str:
+def admin_jelentkezok_oldal(mind: bool, H: admin_dash.Hely) -> str:
     """Az admin-nézet a jelentkezőkről: jóváhagyás után a személyes kódot Illés küldi el nekik. Minden szöveg escape-elt."""
     e = htmlmod.escape
-    tok = e(admin_token())
     lista = [x for x in reversed(jelentkezesek()) if mind or x["allapot"] in ("uj", "jovahagyva")]
     kartyak = []
     for x in lista:
@@ -4659,14 +4664,11 @@ def admin_jelentkezok_oldal(mind: bool) -> str:
             gomb = f'<p>Személyes kód (küldd el neki, a teszt és az éles oldalon is jó): <b style="font-size:1.3em;letter-spacing:2px">{e(x["kod"])}</b></p><button class="r" onclick="d(\'{x["id"]}\',\'visszavon\')">⛔ Visszavonom</button>'
         else:
             gomb = ""
-        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"])}</small> <span class="b">{e(x["allapot"])}{" · kód nélkül jött" if x.get("auto") else ""}</span>
+        kartyak.append(f'''<div class="k {e(x["allapot"])}"><b>{e(x["nev"])}</b> · <small>{e(x["ido"].replace("T", " "))}</small> <span class="b">{e({"uj": "vár", "jovahagyva": "tag", "elutasitva": "elutasítva", "visszavonva": "visszavonva"}.get(x["allapot"], x["allapot"]))}{" · kód nélkül jött" if x.get("auto") else ""}</span>
 <p>Elérhetőség: {e(x.get("elerhetoseg") or "—")}</p><p style="white-space:pre-wrap">{e(x.get("uzenet") or "")}</p>{gomb}</div>''')
-    return f'''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kuko – jelentkezők</title>
-<style>body{{font:15px system-ui;max-width:760px;margin:0 auto;padding:12px;background:#f6f4ee;color:#14281d}}.k{{background:#fff;border:1px solid #c5d9cc;border-radius:12px;padding:12px;margin:10px 0}}
-.k.jovahagyva{{border-color:#26714f}}.k.elutasitva,.k.visszavonva{{border-color:#999;opacity:.7}}.b{{float:right;background:#e6f1ea;border-radius:8px;padding:1px 8px}}p{{margin:.35em 0}}
-button{{padding:8px 12px;border-radius:9px;border:0;color:#fff;font-weight:700;margin:4px 6px 0 0;background:#888}}button.g{{background:#26714f}}button.r{{background:#e0443e}}</style>
-<h2>🙋 Kuko – jelentkezők</h2><p><a href="?k={tok}">📊 Dashboard</a> · <a href="?k={tok}&oldal=jelzes">🚩 Jelzések</a> · <a href="?k={tok}&oldal=vissza">💬 Visszajelzések</a> · <b>🙋 Jelentkezők</b> · <a href="?k={tok}&oldal=jelentkezok">Aktív</a> · <a href="?k={tok}&oldal=jelentkezok&mind=1">Mind</a> · {len(lista)} tétel</p><p>Kód nélküli belépés: ezen a héten még <b>{szabad_helyek()}</b> szabad hely (heti {HETI_SZABAD}).</p>{"".join(kartyak) or "<p>Nincs jelentkező.</p>"}
-<script>const K=new URLSearchParams(location.search).get("k");async function d(id,x){{const r=await fetch("/api/admin/jelentkezes",{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify({{id,dontes:x}})}});if(r.ok)location.reload();else alert("Hiba")}}</script>'''
+    kozos = f'<details><summary>Közös meghívókód megmutatása</summary><p>Aki ezt beírja, várakozás nélkül bejut: <b class="kod">{e(MEGHIVO)}</b></p></details>' if MEGHIVO else ""
+    return f'''<h2>Jelentkezők</h2><div class="k"><p>Kód nélkül ezen a héten még <b>{szabad_helyek()}</b> új tag jöhet be (heti {HETI_SZABAD}).</p>{kozos}</div><div class="sz"><a class="{"" if mind else "be"}" href="{H.link("jelentkezok")}">Várakozók és tagok</a><a class="{"be" if mind else ""}" href="{H.link("jelentkezok", "&mind=1")}">Mind</a></div>{"".join(kartyak) or '<div class="k">Most nincs jelentkező.</div>'}
+<script>const d=(id,x)=>(x!=="visszavon"||confirm("Visszavonod a kódját? Ezután nem tud vele belépni."))&&T("jelentkezes",{{id,dontes:x}})</script>'''
 
 
 def main() -> None:

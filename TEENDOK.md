@@ -75,7 +75,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 
 ## Csomagok és keretek (2026-12-23, Illés döntése) – BEÉPÍTVE (szerver.py: CSOMAGOK)
 - **Ingyenes:** 3 saját (AI-val tervezett) tanfolyam, +1 havonta a regisztrációtól; tanfolyamonként 10 lecke; lecke-újragyártás havonta 3. Katalógus-tanfolyam korlátlan.
-- **Alapító tag:** a kétszerese (6 tanfolyam, +2 havonta, 20 lecke, 6 újragyártás).
+- **Ingyenes VIP** (korábban „Alapító tag”, 2026-12-31 óta ezen a néven, VIP-emblémával a profilképen): a kétszerese (6 tanfolyam, +2 havonta, 20 lecke, 6 újragyártás).
 - **PRO:** tanfolyam- és leckeszám-határ nélkül, havi 30 saját AI-lecke, 10 újragyártás.
 - A napi/heti védőkorlátok (TANODA_VENDEG_NAPI, TANODA_VENDEG_HETI_LECKE) maradtak.
 - Csomagot az admin oldal Tanulók fülén lehet állítani; a számok környezeti változóval (TANODA_INGYEN_CEL stb.) módosíthatók.

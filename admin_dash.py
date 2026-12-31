@@ -198,16 +198,36 @@ nav a.be{background:var(--t);color:var(--bg);border-color:var(--t)}.sz{display:f
 .sv{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:8px;align-items:center;margin:5px 0}.sc{color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sk{height:10px;background:var(--v);border-radius:6px;overflow:hidden}.sk i{display:block;height:100%;border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--v);vertical-align:top}th{color:var(--t3);font-weight:600;font-size:.8rem}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .cimke{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--v);color:var(--t2);font-size:.8rem}.fig{color:var(--fig)}.rossz{color:var(--rossz)}.ok{color:var(--ok)}.kicsi{color:var(--t3);font-size:.84rem}
-details{margin:6px 0}summary{cursor:pointer;color:var(--t2);font-weight:600}pre{white-space:pre-wrap;margin:6px 0;font:inherit}
+details{margin:6px 0}summary{cursor:pointer;color:var(--t2);font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font:inherit}
+.fejl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fejl h1{flex:1;min-width:0}.vissza{padding:9px 14px;border-radius:10px;border:1px solid var(--v);background:var(--k);color:var(--t);text-decoration:none;font-weight:600}
+.teszt{display:inline-block;background:#f5c04a;color:#2b1d00;border-radius:8px;padding:2px 10px;font-weight:700;font-size:.84rem}nav a i{font-style:normal;background:var(--rossz);color:#fff;border-radius:99px;padding:0 7px;margin-left:5px;font-size:.8rem}
+.k{background:var(--k);border:1px solid var(--v);border-radius:14px;padding:14px;margin:0 0 12px}.k p{margin:.4em 0}.k.regi{opacity:.7}.b{float:right;margin-left:8px;background:var(--v);color:var(--t2);border-radius:8px;padding:1px 9px;font-size:.84rem}mark{background:#fff3b0;color:#2b1d00}
+button{min-height:40px;padding:8px 13px;border-radius:10px;border:1px solid var(--v);background:var(--k);color:var(--t);font:inherit;font-weight:600;cursor:pointer;margin:4px 4px 0 0}button.g{background:#1f6b49;border-color:#1f6b49;color:#fff}button.r{color:var(--rossz);border-color:var(--rossz)}
+input,textarea,select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--v);background:var(--bg);color:var(--t);max-width:100%}.k input,.k textarea{width:100%;margin-top:6px}.gorg{overflow-x:auto}
+.vip{display:inline-block;background:linear-gradient(135deg,#f3dc9a,#c9973f);color:#3a2a08;border-radius:99px;padding:1px 9px;font-size:.74rem;font-weight:800;letter-spacing:.06em}.teendo{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--v);color:var(--t);text-decoration:none}.teendo:first-of-type{border-top:0}.teendo b{flex:1}.teendo span{color:var(--s1);white-space:nowrap}.kod{font-size:1.3em;letter-spacing:2px}
+@media(max-width:760px){.w{padding:12px 12px 40px}nav{flex-wrap:nowrap;overflow-x:auto;margin:10px -12px 14px;padding:0 12px 6px}nav a{white-space:nowrap;padding:10px 14px}table.kty,table.kty tbody{display:block}table.kty tr{display:block;border:1px solid var(--v);border-radius:12px;padding:8px 12px;margin:0 0 10px}table.kty tr:first-child{display:none}
+table.kty td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}table.kty td[data-c]::before{content:attr(data-c);color:var(--t3);font-size:.86rem;text-align:left}table.kty td:not([data-c]){display:block;text-align:left}}
 """
 
-FULEK = [("attekintes", "📊 Áttekintés"), ("tanulok", "👥 Tanulók"), ("kabala", "🎒 Kabala"), ("minoseg", "🎯 Tartalom-minőség"), ("rendszer", "🖥️ Rendszer"), ("jelzes", "🚩 Jelzések"), ("vissza", "💬 Visszajelzések"), ("anyagok", "📚 Tananyagok"), ("jelentkezok", "🙋 Jelentkezők")]
+FULEK = [("attekintes", "📊 Áttekintés"), ("jelentkezok", "🙋 Jelentkezők"), ("tanulok", "👥 Tanulók"), ("vissza", "💬 Visszajelzések"), ("jelzes", "🚩 Jelzések"), ("anyagok", "📚 Tananyagok"),
+         ("minoseg", "🎯 Minőség"), ("kabala", "🎒 Kabala"), ("hangok", "🔊 Hangok"), ("hibak", "🧯 Hibanapló"), ("rendszer", "🖥️ Rendszer")]
 
 
-def keret(ful: str, tok: str, tartalom: str, frissit: bool = False) -> str:
-    nav = "".join(f'<a class="{"be" if k == ful else ""}" href="?k={e(tok)}&oldal={k}">{n}</a>' for k, n in FULEK)
-    return (f'<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">{"<meta http-equiv=refresh content=60>" if frissit else ""}'
-            f'<title>{e(APP_NEV)} – admin</title><style>{STILUS}</style><div class="w"><h1>🌿 {e(APP_NEV)} – admin</h1><div class="kicsi">Csak neked látszik · minden adat a laptopon marad</div><nav>{nav}</nav>{tartalom}</div>')
+class Hely:
+    """Honnan nézik az admint: itthonról a kulcsos címen (/admin?k=…), vagy az appból a tulajdonos Google-belépésével (/tulaj; ott a címben nincs kulcs)."""
+    def __init__(self, kulcs: str, tok: str = "", cimke: str = "", db: dict | None = None):
+        self.kulcs, self.tok, self.cimke, self.db = kulcs, tok, cimke, db or {}
+
+    def link(self, ful: str, tobbi: str = "") -> str:
+        return e(f"?{'k=' + self.tok + '&' if self.tok else ''}oldal={ful}{tobbi}")
+
+
+def keret(ful: str, H: Hely, tartalom: str, frissit: bool = False) -> str:
+    nav = "".join(f'<a class="{"be" if k == ful else ""}" href="{H.link(k)}">{n}{f"<i>{H.db[k]}</i>" if H.db.get(k) else ""}</a>' for k, n in FULEK)
+    return (f'<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex>{"<meta http-equiv=refresh content=60>" if frissit else ""}'
+            f'<title>{e(APP_NEV)} – admin</title><style>{STILUS}</style><script>const K={json.dumps(H.kulcs)};async function P(ut,x){{try{{const r=await fetch("/api/admin/"+ut,{{method:"POST",headers:{{"Content-Type":"application/json","X-Admin":K}},body:JSON.stringify(x)}});const j=await r.json();if(r.status===404&&!j.ok)j.hiba="Lejárt az admin-belépésed. Töltsd újra az oldalt.";return j}}catch(e){{return{{hiba:"Nem sikerült. Próbáld újra."}}}}}}'
+            f'async function T(ut,x){{const r=await P(ut,x);if(r.ok)location.reload();else alert(r.hiba||"Nem sikerült.")}}addEventListener("DOMContentLoaded",()=>{{const b=document.querySelector("nav .be");if(b)b.scrollIntoView({{block:"nearest",inline:"center"}})}})</script>'
+            f'<div class="w"><div class="fejl"><h1>🛠️ Admin</h1>{f"<span class=teszt>{e(H.cimke)} adatai</span>" if H.cimke else ""}<a class="vissza" href="/">← Kuko</a></div><div class="kicsi">Csak te látod.</div><nav>{nav}</nav>{tartalom}</div></html>')
 
 
 def kabala(D: dict) -> str:
@@ -225,23 +245,50 @@ def kabala(D: dict) -> str:
             f'<h2>Tanulónként</h2>{tan}<div class="kicsi">Vásárlási dátum csak a 2026. december 31. után vett daraboknál van.</div>')
 
 
-def tulaj_oldal(D: dict | None, google: bool) -> str:
-    """A tulajdonos csak olvasható oldala. D nélkül: a Google-belépést kéri."""
-    if D is None:
-        test = ('<div class="k"><p>Ez az oldal csak neked szól. Lépj be hozzá a Google-fiókoddal, amit a profilodhoz kötöttél.</p><button id="g" style="padding:10px 18px;font:inherit;font-weight:700">Belépés Google-fiókkal</button><p id="h" role="alert"></p></div>'
-                '<script>document.getElementById("g").onclick=async()=>{const r=await(await fetch("/api/google/indul",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hova:"tulaj"})})).json();if(r.url)location=r.url;else document.getElementById("h").textContent=r.hiba||"Most nem sikerült."}</script>'
-                if google else '<div class="k">Ezen a címen nincs Google-belépés. Itthonról az admin oldal „Kabala” fülén ugyanezt látod.</div>')
-    else:
-        test = kabala(D)
-    return (f'<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>{e(APP_NEV)} – kabalák</title><style>{STILUS}</style><div class="w"><h1>🎒 Kabalák</h1>'
-            f'<div class="kicsi">Csak te látod · <a href="/">Vissza a Kukóba</a></div>{test}</div></html>')
+def belepo(google: bool) -> str:
+    """Az admin belépőlapja az appból: a tulajdonos profiljában, a hozzá kötött Google-fiókkal nyílik."""
+    test = ('<div class="k"><p>Az admin naponta egyszer kéri a Google-fiókodat, mert innen mások profilja is kezelhető.</p><button id="g" class="g">Belépés Google-fiókkal</button><p id="h" role="alert"></p></div>'
+            '<script>document.getElementById("g").onclick=async()=>{const h=document.getElementById("h");try{const r=await(await fetch("/api/google/indul",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hova:"tulaj"})})).json();if(r.url)location=r.url;else h.textContent=r.hiba||"Most nem sikerült."}catch(e){h.textContent="Most nem sikerült. Próbáld újra."}}</script>'
+            if google else '<div class="k">Ezen a címen nincs Google-belépés. Nyisd meg az admint a kuko.szilab.hu oldalon.</div>')
+    return (f'<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>{e(APP_NEV)} – admin</title><style>{STILUS}</style>'
+            f'<div class="w"><div class="fejl"><h1>🛠️ Admin</h1><a class="vissza" href="/">← Kuko</a></div>{test}</div></html>')
+
+
+def teendok(D: dict, H: Hely) -> str:
+    """Az áttekintés teteje: mi vár most az adminra."""
+    t = D["teendo"]
+    sor = "".join(f'<a class="teendo" href="{H.link(f)}"><b>{sz}</b><span>Megnézem →</span></a>' for db, f, sz in (
+        (t["jelentkezo"], "jelentkezok", f'🙋 {t["jelentkezo"]} jelentkező vár jóváhagyásra'), (t["pin"], "tanulok", f'🆘 {t["pin"]} tanuló elfelejtette a PIN-jét'),
+        (t["vissza"], "vissza", f'💬 {t["vissza"]} nyitott visszajelzés'), (t["jelzes"], "jelzes", f'🚩 {t["jelzes"]} jelzett feladat vár döntésre'),
+        (t["hiba"], "hibak", f'🧯 {t["hiba"]} hiba az elmúlt 24 órában'), (t["torles"], "tanulok", f'🗑 {t["torles"]} profil törlésre vár')) if db)
+    return f'<div class="kart"><h2>Teendők</h2>{sor or "<p class=kicsi>Most nincs semmi teendőd.</p>"}</div>'
+
+
+def hangok(D: dict) -> str:
+    """A leckék felolvasó hangjainak értékelései nyelvenként."""
+    ki = ""
+    for ny, cim in (("hu", "Magyar"), ("en", "Angol")):
+        sorok = "".join(f'<tr><td>{e(h)}{" <span class=cimke>most ez az alap</span>" if h == D["alap"].get(ny) else ""}</td><td class="n">{sum(v) / len(v):.1f}</td><td class="n">{len(v)}</td></tr>' for h, v in sorted(D["ert"][ny].items(), key=lambda x: -sum(x[1]) / len(x[1])))
+        ki += f'<div class="kart"><h2>{cim} felolvasás</h2><p class="kicsi">Alaphang most: <b>{e(str(D["alap"].get(ny)))}</b></p>' + (f'<table><tr><th>Hang</th><th class="n">Átlag (1–5)</th><th class="n">Értékelés</th></tr>{sorok}</table>' if sorok else '<div class="ures">Még nincs értékelés.</div>') + '</div>'
+    return ki + f'<p class="kicsi">Egy hangból akkor lehet alaphang, ha legalább {D["min"]} értékelése van, és azok átlaga a legjobb.</p>'
+
+
+def hibak(lista: list[dict]) -> str:
+    """A hibanapló (adat/naplo.jsonl) legutóbbi eseményei, a legfrissebb elöl."""
+    sorok = ""
+    for x in lista:
+        hol = str(x.get("utvonal") or x.get("munka") or x.get("hol") or "")
+        nyom = str(x.get("nyom") or "")
+        sorok += (f'<div class="k"><span class="b">{e(str(x.get("esemeny") or ""))}</span><b>{e(str(x.get("ido") or "").replace("T", " "))}</b> · {e(str(x.get("user") or "–"))}'
+                  f'<p style="overflow-wrap:anywhere">{e(hol)}{": " if hol and x.get("hiba") else ""}{e(str(x.get("hiba") or ""))[:600]}</p>{"<details><summary>Részletek a fejlesztőnek</summary><pre class=kicsi>" + e(nyom[-3000:]) + "</pre></details>" if nyom else ""}</div>')
+    return '<h2>Legutóbbi események</h2>' + (sorok or '<div class="k">Még nem történt hiba.</div>') + '<p class="kicsi">A legutóbbi 60 bejegyzés. Ha egy hiba ismétlődik, írd meg a fejlesztő Claude-nak az idejét.</p>'
 
 
 def usd(v: float) -> str:
     return f"${v:.2f}" if v >= 0.1 else f"${v:.3f}"
 
 
-def attekintes(D: dict, tok: str) -> str:
+def attekintes(D: dict, H: Hely) -> str:
     k, f = D["kolt"], D["felh"]
     ma = D["ma"]
     aktiv = sum(1 for x in f if x["utolso_nap"] == ma)
@@ -263,15 +310,15 @@ def attekintes(D: dict, tok: str) -> str:
     mun = "".join(sav(MUNKA_NEV.get(n, n), v, mmax, usd(v), "--s2") for n, v in sorted(k["munka"].items(), key=lambda x: -x[1])) or '<div class="ures">Még nincs adat.</div>'
     r = D["rendszer"]
     rend = (f'<p>CPU átlag (24 óra): <b>{r["cpu_atlag"]:.0f}%</b> · csúcs <b>{r["cpu_csucs"]:.0f}%</b> · memória csúcs <b>{r["mem_csucs"]:.0f}%</b> · hőmérséklet csúcs <b>{r["temp_csucs"]:.0f} °C</b> '
-            f'<a href="?k={e(tok)}&oldal=rendszer">részletek →</a></p>') if r["van"] else '<p class="kicsi">A rendszer-mérés most indult, percenként gyűlik az adat.</p>'
-    return (f'<div class="racs">{cs}</div><div class="dupla"><div class="kart"><h2>AI-költség naponta (14 nap)</h2>{napok}</div>'
+            f'<a href="{H.link('rendszer')}">részletek →</a></p>') if r["van"] else '<p class="kicsi">A rendszer-mérés most indult, percenként gyűlik az adat.</p>'
+    return teendok(D, H) + (f'<div class="racs">{cs}</div><div class="dupla"><div class="kart"><h2>AI-költség naponta (14 nap)</h2>{napok}</div>'
             f'<div class="kart"><h2>Költség tanulónként</h2>{por}<h3>Mire megy el</h3>{mun}</div></div><div class="kart"><h2>Laptop terhelése</h2>{rend}</div>')
 
 
 MUNKA_NEV = {"lecke": "Lecke-generálás", "lecke_lektor": "Lektor (ellenőrzés)", "terv": "Tanulási terv", "bovit": "Terv bővítése", "anyag": "Anyaggyűjtés", "miniapp": "Mini-alkalmazás", "egyeb": "Bontás nélküli (a címkézés előtti hívások)"}
 
 
-def tanulok(D: dict, tok: str) -> str:
+def tanulok(D: dict, H: Hely) -> str:
     sorok = []
     for x in sorted(D["felh"], key=lambda x: x["utolso_nap"], reverse=True):
         mini = "".join(f'<i style="display:inline-block;width:6px;margin-right:1px;background:var(--s3);height:{max(2, min(18, v // 10))}px;vertical-align:bottom;border-radius:2px" title="{n}: {v} XP"></i>' for n, v in x["napi7"])
@@ -280,7 +327,7 @@ def tanulok(D: dict, tok: str) -> str:
         if kr.get("korlatlan"):
             cs_s = "Admin"
         else:
-            opc = "".join(f'<option value="{k}"{" selected" if kr.get("csomag") == k else ""}>{n}</option>' for k, n in (("ingyenes", "Ingyenes"), ("alapito", "Alapító tag"), ("pro", "PRO")))
+            opc = "".join(f'<option value="{k}"{" selected" if kr.get("csomag") == k else ""}>{n}</option>' for k, n in (("ingyenes", "Ingyenes"), ("alapito", "Ingyenes VIP"), ("pro", "PRO (fizetős)")))
             cs_s = (f'<select onchange="csomag(\'{e(x["az"])}\',this.value)">{opc}</select>'
                     f'<div class="kicsi">saját: {kr.get("cel_db", 0)}/{kr.get("cel_max") or "∞"} · újra: {kr.get("ujra_db", 0)}/{kr.get("ujra_havi") or "∞"}</div>')
         pin_g = f' <button onclick="prof(\'{e(x["az"])}\',\'pin_torol\',\'Törlöd a PIN-jét? Ezután mindenhol újra be kell lépnie, és PIN nélkül is beléphet, amíg újat nem ad meg. Biztonságosabb, ha a 🔑 kódot küldöd el neki: azzal ő maga állíthat be új PIN-t.\')">PIN törlése</button>' if x.get("pin") else ""
@@ -288,19 +335,20 @@ def tanulok(D: dict, tok: str) -> str:
         kep = f'<img src="/api/kep/{e(x["az"])}?v={e(x["kep"])}" alt="" style="width:34px;height:34px;border-radius:50%;vertical-align:middle">' if x.get("kep") else e(x["emoji"])
         if x.get("kep"):
             pin_g += f' <button onclick="prof(\'{e(x["az"])}\',\'kep_torol\',\'Leveszed a profilképét?\')">Kép levétele</button>'
-        sorok.append(f'<tr><td>{kep} <b>{e(x["nev"])}</b>{" <span class=cimke>VIP</span>" if x["vip"] else ""}<div class="kicsi">{e(x["az"])}</div><button onclick="uzen(\'{e(x["az"])}\')">🔔 Üzenek</button> <button onclick="kod(\'{e(x["az"])}\')">🔑 Kód</button>{pin_g}{segit}</td>'
-                     f'<td class="n">{x["szint"]}</td><td class="n">{x["xp"]}</td><td class="n">{x["sorozat"]}</td><td class="n">{x["celok"]}</td><td class="n">{x["leckek_kesz"]}/{x["leckek_gen"]}</td>'
-                     f'<td>{cs_s}</td><td class="n">{keret_s}</td><td class="n">{usd(x["usd"])}</td><td>{e(x["utolso_nap"] or "–")}</td><td>{mini}</td></tr>')
+        sorok.append(f'<tr><td>{kep} <b>{e(x["nev"])}</b>{" <span class=vip>VIP</span>" if x["vip"] else ""}<div class="kicsi">{e(x["az"])}</div><button onclick="uzen(\'{e(x["az"])}\')">🔔 Üzenek</button> <button onclick="kod(\'{e(x["az"])}\')">🔑 Kód</button>{pin_g}{segit}</td>'
+                     f'<td class="n" data-c="Szint">{x["szint"]}</td><td class="n" data-c="XP">{x["xp"]}</td><td class="n" data-c="Sorozat">{x["sorozat"]}</td><td class="n" data-c="Tanfolyam">{x["celok"]}</td><td class="n" data-c="Kész/elkészített lecke">{x["leckek_kesz"]}/{x["leckek_gen"]}</td>'
+                     f'<td data-c="Csomag"><div>{cs_s}</div></td><td class="n" data-c="Mai AI-keret">{keret_s}</td><td class="n" data-c="AI-költség">{usd(x["usd"])}</td><td data-c="Utoljára">{e(x["utolso_nap"] or "–")}</td><td data-c="XP / 7 nap"><div>{mini}</div></td></tr>')
     torl = "".join(f'<li>{e(x["nev"])} ({e(x["az"])}): még {x["nap"]} napig visszaállítható <button onclick="prof(\'{e(x["az"])}\',\'visszaallit\',\'Visszaállítod ezt a profilt?\')">Visszaállítom</button></li>' for x in D.get("torles") or [])
     kozos, hatar = D.get("ai_napi") or ({}, 0)
     kozos_s = f'<p class="kicsi">Közös napi AI-keret (minden vendég együtt): {kozos.get("db", 0) if kozos.get("nap") == D["ma"] else 0}/{hatar or "∞"}</p>'
-    return ((f'<div class="kart"><h2>Törlésre váró profilok</h2><ul>{torl}</ul></div>' if torl else "") + '<div class="kart"><h2>Tanulók</h2>' + kozos_s + '<table><tr><th>Tanuló</th><th class="n">Szint</th><th class="n">XP</th><th class="n">Sorozat</th><th class="n">Tanfolyam</th><th class="n">Kész/elkészített lecke</th>'
+    return ((f'<div class="kart"><h2>Törlésre váró profilok</h2><ul>{torl}</ul></div>' if torl else "") + '<div class="kart"><h2>Tanulók</h2>' + kozos_s + '<table class="kty"><tr><th>Tanuló</th><th class="n">Szint</th><th class="n">XP</th><th class="n">Sorozat</th><th class="n">Tanfolyam</th><th class="n">Kész/elkészített lecke</th>'
             '<th>Csomag</th><th class="n">Mai AI-keret</th><th class="n">AI-költség</th><th>Utoljára</th><th>XP / 7 nap</th></tr>' + "".join(sorok) + '</table>'
-            '<script>async function prof(u,mit,k){if(!confirm(u+": "+k))return;const r=await fetch("/api/admin/profil",{method:"POST",headers:{"Content-Type":"application/json","X-Admin":new URLSearchParams(location.search).get("k")},body:JSON.stringify({user:u,mit})});const j=await r.json().catch(()=>({}));if(j.ok)location.reload();else alert(j.hiba||"Nem sikerült")}async function kod(u){const r=await fetch("/api/admin/kod",{method:"POST",headers:{"Content-Type":"application/json","X-Admin":new URLSearchParams(location.search).get("k")},body:JSON.stringify({user:u})});const j=await r.json().catch(()=>({}));if(j.ok)prompt("A(z) "+u+" profil személyes kódja. Ezzel lép be új eszközön a saját profiljába. Másold ki, és küldd el neki:",j.kod);else alert(j.hiba||"Nem sikerült")}async function uzen(u){const t=prompt("Értesítés neki: "+u);if(!t||!t.trim())return;const r=await fetch("/api/admin/ertesites",{method:"POST",headers:{"Content-Type":"application/json","X-Admin":new URLSearchParams(location.search).get("k")},body:JSON.stringify({user:u,szoveg:t})});const j=await r.json().catch(()=>({}));alert(j.ok?"Elküldve. A főoldalán fogja látni.":(j.hiba||"Nem sikerült"))}async function csomag(u,c){const r=await fetch("/api/admin/csomag",{method:"POST",headers:{"Content-Type":"application/json","X-Admin":new URLSearchParams(location.search).get("k")},body:JSON.stringify({user:u,csomag:c})});const j=await r.json().catch(()=>({}));alert(j.ok?"Csomag mentve.":(j.hiba||"Nem sikerült"));location.reload()}</script>'
+            '<script>const prof=(u,mit,k)=>confirm(u+": "+k)&&T("profil",{user:u,mit}),csomag=(u,c)=>T("csomag",{user:u,csomag:c});async function kod(u){const j=await P("kod",{user:u});if(j.ok)prompt("A(z) "+u+" profil személyes kódja. Ezzel lép be új eszközön a saját profiljába. Másold ki, és küldd el neki:",j.kod);else alert(j.hiba||"Nem sikerült")}'
+            'async function uzen(u){const t=prompt("Értesítés neki: "+u);if(!t||!t.trim())return;const j=await P("ertesites",{user:u,szoveg:t});alert(j.ok?"Elküldve. A főoldalán fogja látni.":(j.hiba||"Nem sikerült"))}</script>'
             f'<p class="kicsi">A mai keret a napi generálási korlát. A tanulónkénti költség csak a bontás kezdete ({e(D["kolt"]["cimkes_kezdet"][:16] or "még nincs")}) óta mért hívásokat tartalmazza, ezért kisebb lehet az összköltségnél.</p></div>')
 
 
-def minoseg(D: dict, tok: str) -> str:
+def minoseg(D: dict, H: Hely) -> str:
     m, g = D["minoseg"], D["gy"]
     cs = "".join([
         csempe("Ellenőrzött leckék", str(m["n"]), "a minoseg.jsonl alapján"),
@@ -320,23 +368,23 @@ def minoseg(D: dict, tok: str) -> str:
         f'<td class="n">{x["kulonbozo"]}</td><td class="n">{x["max_arany"]}%</td>'
         f'<td class="n {"rossz" if x["pont"] < 45 else ""}">{x["pont"]}</td></tr>' for x in vt) \
         or '<tr><td colspan=7 class="kicsi">Még nincs elkészült lecke.</td></tr>'
-    valt = ('<div class="kart"><h2>Gyakorlat-változatosság tanfolyamonként</h2><table><tr><th>Tanuló</th><th>Tanfolyam</th><th>Tudástípus</th><th>Típusok (db)</th>'
-            f'<th class="n">Fajta</th><th class="n">Legnagyobb</th><th class="n">Pont</th></tr>{vsor}</table>'
+    valt = ('<div class="kart"><h2>Gyakorlat-változatosság tanfolyamonként</h2><div class="gorg"><table><tr><th>Tanuló</th><th>Tanfolyam</th><th>Tudástípus</th><th>Típusok (db)</th>'
+            f'<th class="n">Fajta</th><th class="n">Legnagyobb</th><th class="n">Pont</th></tr>{vsor}</table></div>'
             '<p class="kicsi">A pont 0–100: minél magasabb, annál egyenletesebben kevert a típus. Alacsony (45 alatt) = egy-két típus uralja a tanfolyamot. '
             'Az új leckék tudástípus- és szintfüggő receptet kapnak (<code>modszer.py</code>), a régiek nem változnak.</p></div>')
     return (f'<div class="racs">{cs}</div>{valt}<div class="dupla"><div class="kart"><h2>Találati arány feladattípusonként</h2>{tip}'
             '<p class="kicsi">Ha egy típus nagyon alacsony: túl nehéz vagy hibásan készül.</p></div>'
             f'<div class="kart"><h2>Mit talált a lektor? (legutóbbi)</h2>{lek}</div></div>'
-            f'<div class="kart"><h2>Gyanús feladatok – sokan elrontják</h2><table><tr><th>Tanuló</th><th>Tanfolyam / lecke</th><th>Típus</th><th>Kérdés</th><th class="n">Jó</th><th class="n">Válasz</th></tr>{gy}</table>'
+            f'<div class="kart"><h2>Gyanús feladatok – sokan elrontják</h2><div class="gorg"><table><tr><th>Tanuló</th><th>Tanfolyam / lecke</th><th>Típus</th><th>Kérdés</th><th class="n">Jó</th><th class="n">Válasz</th></tr>{gy}</table></div>'
             '<p class="kicsi">Ezeket érdemes átnézni: lehet, hogy a feladat hibás. A hibás mintákból szabály lesz: <code>visszajelzesek.py tanulsag "…"</code>.</p></div>')
 
 
 TIPUS_NEV = {"teszt": "Teszt", "ird": "Írd le", "parosit": "Párosítás", "rendez": "Sorrend", "hallgat": "Hallgat", "mondd": "Mondd ki", "tabla": "Sakktábla", "igazhamis": "Igaz/hamis", "kitolt": "Kitöltős", "hibakereso": "Hibakereső", "javit": "Hibás megoldás", "szituacio": "Szituáció", "kakukk": "Kakukktojás", "naplo": "Napló"}
 
 
-def rendszer(D: dict, tok: str, ora: int) -> str:
+def rendszer(D: dict, H: Hely, ora: int) -> str:
     mi = D["minta"]
-    szuro = '<div class="sz">' + "".join(f'<a class="{"be" if o == ora else ""}" href="?k={e(tok)}&oldal=rendszer&ora={o}">{n}</a>' for o, n in ((1, "1 óra"), (6, "6 óra"), (24, "24 óra"), (168, "7 nap"))) + '</div>'
+    szuro = '<div class="sz">' + "".join(f'<a class="{"be" if o == ora else ""}" href="{H.link('rendszer', f'&ora={o}')}">{n}</a>' for o, n in ((1, "1 óra"), (6, "6 óra"), (24, "24 óra"), (168, "7 nap"))) + '</div>'
     if not mi:
         return szuro + '<div class="kart"><div class="ures">A mérés most indult – percenként gyűlik az adat, nézz vissza pár perc múlva.</div></div>'
     u = mi[-1]
@@ -368,11 +416,11 @@ def rendszer(D: dict, tok: str, ora: int) -> str:
             f'<p class="kicsi">Mérés percenként · {len(mi)} minta ebben az időszakban · az érték fölé állva a pontos idő és csúcs látszik. 7 napig őrzi.</p>')
 
 
-def oldal(ful: str, D: dict, tok: str, ora: int = 24) -> str:
+def oldal(ful: str, D: dict, H: Hely, ora: int = 24) -> str:
     if ful == "tanulok":
-        return keret(ful, tok, tanulok(D, tok))
+        return keret(ful, H, tanulok(D, H))
     if ful == "minoseg":
-        return keret(ful, tok, minoseg(D, tok))
+        return keret(ful, H, minoseg(D, H))
     if ful == "rendszer":
-        return keret(ful, tok, rendszer(D, tok, ora), frissit=True)
-    return keret("attekintes", tok, attekintes(D, tok))
+        return keret(ful, H, rendszer(D, H, ora), frissit=True)
+    return keret("attekintes", H, attekintes(D, H))
