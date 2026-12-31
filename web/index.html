@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sor{display:flex;align-items:center;gap:10px}
 .rug{flex:1}
 .halvany{color:var(--halvany);font-size:.9rem}
-.kukchip{border:0;padding:6px 10px;color:inherit;font:inherit;font-weight:700;cursor:pointer;gap:5px}.kukchip small{font-size:.72rem;color:var(--halvany)}@media(max-width:480px){.kukchip small,.fejlec .hosszu{display:none}}.fejlec{position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);padding:8px 0 12px;z-index:5}
+.hibak{text-align:left}.hibak summary{cursor:pointer}.hibak>div{border-top:1px solid var(--vonal);margin-top:10px;padding-top:10px;overflow-wrap:anywhere}.kukchip{border:0;padding:6px 10px;color:inherit;font:inherit;font-weight:700;cursor:pointer;gap:5px}.kukchip small{font-size:.72rem;color:var(--halvany)}@media(max-width:480px){.kukchip small,.fejlec .hosszu{display:none}}.fejlec{position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);padding:8px 0 12px;z-index:5}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--kartya2);border-radius:999px;padding:6px 12px;font-weight:700}
 .sav{height:12px;background:var(--kartya2);border-radius:99px;overflow:hidden}
 .sav>i{display:block;height:100%;background:linear-gradient(90deg,var(--zold),color-mix(in srgb,var(--zold) 70%,#fff));border-radius:99px;transition:width .5s}
@@ -808,7 +808,7 @@ function hangVar(a){hangJelzesKi();window._hv=setTimeout(()=>{if(document.getEle
   ["playing","error","ended"].forEach(e=>a.addEventListener(e,hangJelzesKi,{once:true}))}
 const ELORE={headers:{"X-Elore":"1"}};   // előre kért hang: a szerver előbb azt készíti el, amire valaki épp vár
 const Felolv={gen:0,aud:null,beszel:false,lassu:false,
-  seb(l){return l==="hu"?1:(this.lassu?.62:.88)},   // magyar: normál; tanult idegen nyelv: nyugodt tanulói tempó, a 🐢 gombbal még lassabb
+  seb(l){return l==="hu"?1:this.lassu?.6:typeof L!=="undefined"&&L&&L.kezdo?.78:.85},   // magyar: normál; tanult idegen nyelv: nyugodt tanulói tempó (kezdőnél lassabb), a 🐢 gombbal még lassabb
 
   hangok(){try{return speechSynthesis.getVoices()||[]}catch(e){return[]}},
   bhang(l){const v=this.hangok().filter(x=>x.lang.toLowerCase().replace("_","-").startsWith(l)),v0=v.find(x=>x.name===(l==="en"?Be.bEn:l==="hu"?Be.bHu:"~"));if(v0)return v0;return v.find(x=>/natural|online|neural/i.test(x.name))||v.find(x=>/google|premium|enhanced/i.test(x.name))||v[0]||null},
@@ -817,15 +817,18 @@ const Felolv={gen:0,aud:null,beszel:false,lassu:false,
   async mond(szegs,motor,lassu){this.stop();this.lassu=!!lassu;const g=this.gen,m=motor||this.motor();this.beszel=true;csiraA("beszel");
     for(let i=0;i<szegs.length&&g===this.gen;i++){const sz=szegs[i];
       if(m==="s"&&szegs[i+1])fetch(`/api/tts?h=${szegs[i+1].l}&v=${vhang(szegs[i+1].l,szegs[i+1].v)}&t=${encodeURIComponent(szegs[i+1].t)}`,ELORE).catch(()=>{});
-      const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false){const v=this.vege;this.stop();v&&v();toast("A böngésző nem engedte a hangot – koppints a 🔊 gombra.");return}}
+      const ok=await (m==="b"?this.b(sz,g):this.s(sz,g));if(ok===false&&g===this.gen){hangJelzesKi();this.beszel=false;csiraA("idle");toast("Koppints bárhová, és felolvasom 🔊");   // a böngésző csak koppintás után enged hangot: onnan folytatjuk, ahol tartottunk
+        await new Promise(r=>addEventListener("click",()=>setTimeout(r,60),{once:true,capture:true}));if(g!==this.gen)return;this.beszel=true;csiraA("beszel");i--}}
     if(g===this.gen){this.beszel=false;csiraA("idle");Felolv.vege&&Felolv.vege()}},
   s(sz,g){return new Promise(res=>{let kesz=false,fb=false;const vege=r=>{if(!kesz){kesz=true;res(r)}};
     const a=this.el||(this.el=new Audio());a.onended=a.onerror=null;a.src=`/api/tts?h=${sz.l}&v=${vhang(sz.l,sz.v)}&t=${encodeURIComponent(sz.t)}`;a.playbackRate=this.seb(sz.l);this.aud=a;hangVar(a);a.onended=()=>vege(true);   // ugyanaz az elem szól végig: a böngésző a lejátszási engedélyt megtartja
     const tartalek=()=>{if(fb)return;fb=true;if(g!==this.gen)return vege(true);this.b(sz,g).then(vege)};   // a szerver nem tudta legyártani a hangot → az eszköz saját hangja olvassa tovább
     a.onerror=tartalek;
     a.play().catch(e=>{if(e&&e.name==="NotAllowedError")return vege(false);tartalek()})})},
-  b(sz,g){return new Promise(res=>{const u=new SpeechSynthesisUtterance(sz.t),h=this.bhang(sz.l);u.lang=sz.l==="hu"?"hu-HU":(NYELV_BCP[sz.l]||sz.l);if(h)u.voice=h;u.rate=this.seb(sz.l);u.pitch=1.05;
-    u.onend=()=>res(true);u.onerror=()=>res(true);speechSynthesis.speak(u)})}};
+  // az eszköz hangja: hosszú szöveget mondatonként (a Chrome különben kb. 15 mp után elhallgat), és ha a böngésző nem jelzi a végét, akkor is továbbmegy
+  async b(sz,g){const r=[];for(const m of sz.t.match(/[^.!?…]+[.!?…]*\s*/g)||[sz.t]){if(r.length&&(r[r.length-1]+m).length<=160)r[r.length-1]+=m;else r.push(m)}for(const t of r){if(g!==this.gen)break;await this.b1({...sz,t},g)}return true},
+  b1(sz,g){return new Promise(ki=>{let or=0;const res=()=>{clearTimeout(or);ki(true)};or=setTimeout(()=>{if(g===this.gen)try{speechSynthesis.cancel()}catch(e){}res()},6000+sz.t.length*170);const u=new SpeechSynthesisUtterance(sz.t),h=this.bhang(sz.l);u.lang=sz.l==="hu"?"hu-HU":(NYELV_BCP[sz.l]||sz.l);if(h)u.voice=h;u.rate=this.seb(sz.l);u.pitch=1.05;
+    u.onend=u.onerror=res;speechSynthesis.speak(u)})}};
 try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 const ech=(v,fel)=>`<button class="valaszt ${Be.emlekezteto.be===v?"be":""}" onclick="Be.emlekezteto.be=${v};Be.emlekezteto.ido=document.getElementById('eido').value||Be.emlekezteto.ido;mentBe();this.parentNode.querySelectorAll('.valaszt').forEach(x=>x.classList.remove('be'));this.classList.add('be')">${fel}</button>`;
 async function emlProba(b){b.disabled=true;const r=await api("/api/emlekezteto/proba",{});b.disabled=false;toast(r.ok?"Elküldtem – nézd meg a telefonod!":"Nem sikerült: "+(r.hiba||"ismeretlen hiba"))}
@@ -1327,7 +1330,7 @@ async function cel(id,f){if(f)ful=f;if(SCR==="fo")hPush();SCR="cel";const r=awai
   const anyagHtml=c.anyagok&&c.anyagok.length?c.anyagok.map(a=>`<div class="kartya"><b><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.cim)}</a></b> <span class="chip" style="font-size:.75rem;padding:2px 8px">${esc(a.tipus)}</span><div class="halvany">${esc(a.miert)}${a.modul?" · "+esc(a.modul):""}</div></div>`).join("")+`<button class="gomb masodlagos" onclick="anyag('${id}')">🔄 Új gyűjtés</button>`:
     `<div class="kartya kozep"><p>Még nincs anyaggyűjtés. A Kuko a weben keres neked jó forrásokat (ingyenest, magyarul vagy angolul).</p><button class="gomb" onclick="anyag('${id}')">🔎 Anyagok gyűjtése</button></div>`;
   const inditText=s.allapot==="befejezve"?"🎓 Kurzus kész!":s.mai_kesz?"➕ Előre megyek: következő lecke":s.mai!==null?"▶ Mai lecke":"▶ Következő lecke előre";
-  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button><div class="rug"></div>${A.felhasznalo&&!A.felhasznalo.vendeg?`<button class="chip" style="border:1px dashed var(--arany);color:var(--szoveg)" title="Csak az admin látja: az összes hiányzó leckét legyártja (AI-keret)" onclick="osszesLecke('${id}')">🔧 Admin: összes lecke legyártása</button><button class="chip" style="border:1px dashed var(--arany);color:var(--szoveg)" title="Csak az admin látja: kész tanfolyam a katalógusba" onclick="katalogba('${id}')">🔧 Admin: 📚 Katalógusba</button>`:""}<button class="chip" style="border:0" onclick="torol('${id}')">🗑</button></div>
+  $("#app").innerHTML=`<div class="sor"><button class="chip" style="border:0" onclick="fo()">← Vissza</button><div class="rug"></div>${A.felhasznalo&&!A.felhasznalo.vendeg?`<button class="chip" style="border:1px dashed var(--arany);color:var(--szoveg)" title="Csak az admin látja: az összes hiányzó leckét legyártja (AI-keret)" onclick="osszesLecke('${id}')">🔧 Admin: összes lecke legyártása</button><button class="chip" style="border:1px dashed var(--arany);color:var(--szoveg)" title="Csak az admin látja: kész tanfolyam a katalógusba" onclick="katalogba('${id}')">🔧 Admin: 📚 Katalógusba</button>`:""}${s.allapot==="befejezve"?"":`<button class="chip" style="border:0" onclick="utemLap('${id}')">⚙️ Tempó</button>`}<button class="chip" style="border:0" onclick="torol('${id}')">🗑</button></div>
    <h2>${esc(c.emoji)} ${esc(c.cim)}</h2><div class="halvany">${esc(c.terv.osszefoglalo)}</div>${c.hang_info&&c.hang_info.allapot?`<div class="halvany" style="margin:6px 0">${c.hang_info.allapot==="kesz"?"🔊 Hangcsomag: <b>"+esc(c.hang_info.nev)+"</b>":c.hang_info.allapot==="keszul"?"⏳ Hangcsomag letöltése: "+esc(c.hang_info.nev||"…"):"🔇 Ehhez a nyelvhez nem találtam természetes hangcsomagot – az eszközöd saját hangját használom."}</div>`:""}
    <div class="sor" style="margin:12px 0"><div class="rug"><div class="sav"><i style="width:${Math.round(s.lecke_kesz/s.lecke_ossz*100)}%"></i></div></div><span class="halvany">${s.lecke_kesz}/${s.lecke_ossz}</span></div>
    ${s.allapot==="befejezve"?"":`<button class="gomb" onclick="inditLecke('${id}')">${inditText}</button>`}
@@ -1336,6 +1339,12 @@ async function cel(id,f){if(f)ful=f;if(SCR==="fo")hPush();SCR="cel";const r=awai
    ${s.allapot==="befejezve"?`<div class="kartya kozep"><div class="nagy" style="font-size:3rem;animation:none">🎓</div><h3>Kész a tanfolyam!</h3></div>`:""}
    ${(s.allapot==="befejezve"||s.lecke_ossz-s.lecke_kesz<=2)?bovitHtml(id,true):""}
    ${ful==="terv"?`<div class="halvany">${(c.terv.modszerek||[]).map(esc).join(" · ")}</div>`+tervHtml+((s.allapot!=="befejezve"&&s.lecke_ossz-s.lecke_kesz>2)?bovitHtml(id,false):""):ful==="naplo"?naploHtml(c):anyagHtml}`;if(ful==="terv")osvenyRajz(true);const D=document.documentElement.dataset;if(ful==="terv"&&c.allapot==="kesz"&&!s.lecke_kesz&&!s.folyamat&&!localStorage["ujkonyv_"+id])ujKonyv(id,c,s);else D.konyv=s.szin}
+/* a tanfolyam heti tempója utólag is állítható; a kész leckék megmaradnak, a hátralévők új napokra kerülnek */
+function utemLap(id){const c=CC.cel,f={perc:+c.perc||10,nap_hetente:+c.nap_hetente||3},d=document.createElement("div");d.className="lap";d.onclick=e=>{if(e.target===d)d.remove()};
+  const cs=(k,l,fel)=>`<div class="chipsor" role="group">${l.map(v=>`<button class="valaszt ${f[k]===v?"be":""}" aria-pressed="${f[k]===v}" data-k="${k}" data-v="${v}">${fel(v)}</button>`).join("")}</div>`;
+  d.innerHTML=`<div role="dialog" aria-label="Tempó"><h3>Milyen tempóban tanulnál?</h3><p class="halvany">A kész leckéid megmaradnak, a többit újra beosztom. Az új hossz a még el nem készült leckékre érvényes.</p><label>Hetente hány napon?</label>${cs("nap_hetente",[2,3,4,5,6,7],v=>v+" nap")}<label>Egy lecke hossza</label>${cs("perc",[...new Set([5,10,15,20,30,f.perc])].sort((a,b)=>a-b),v=>v+" perc")}<button class="gomb" id="utm" style="margin-top:14px">Mentés</button></div>`;
+  document.body.appendChild(d);d.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{f[b.dataset.k]=+b.dataset.v;d.querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>{x.classList.toggle("be",x===b);x.setAttribute("aria-pressed",x===b)})});
+  $("#utm").onclick=async()=>{const r=await api("/api/cel/"+id+"/utem",f);if(!r.ok)return toast(r.hiba||"Nem sikerült");d.remove();A=null;toast("Átállítottam a tempót ✅");cel(id)}}
 /* új tananyag: a kabala előkotorja a táskájából a tanfolyam könyvét (egyszer, az első megnyitáskor) */
 function ujKonyv(id,c,s){try{localStorage["ujkonyv_"+id]=1}catch(e){}const lapi=Be.kabala==="lapi",d=document.createElement("div");d.className="lap";d.onclick=e=>{if(e.target===d)d.remove()};
   d.innerHTML=`<div role="dialog" aria-label="Új tananyag"><div class="kozep">${CSIRA("nagy2")}<div class="buborek" id="ukb" style="display:inline-block;border-bottom-left-radius:16px">${lapi||!vanTaska()?"Új kaland, új fejezet!":"Várj csak, itt van valahol…"}</div><h3>${esc(c.emoji)} ${esc(c.cim)}</h3><div class="halvany">${s.lecke_ossz} lecke vár ránk ezen az ösvényen.</div></div><button class="gomb" style="margin-top:14px" onclick="this.closest('.lap').remove();inditLecke('${id}')">▶ Kezdjük!</button><button class="gomb masodlagos" style="margin-top:8px" onclick="this.closest('.lap').remove()">Előbb megnézem az ösvényt</button></div>`;document.body.appendChild(d);
@@ -1451,7 +1460,7 @@ function lejatszo0(id,r,hangulat){
   ((r._d==="f"&&r.folyamat?r.folyamat.esedekes:null)||r.esedekes||[]).forEach(k=>items.push({t:"felidez",id:k.id,elol:k.elol,hatul:k.hatul}));
   t.gyakorlatok.forEach((g,gi)=>items.push({t:g.tipus,gi,...g}));
   L={id,idx:r.lecke,items,i:0,helyes:0,osszes:0,kombo:0,max_kombo:0,bonusz:0,kr:{},nyelv:r.nyelv,hv:r.hangvaltozat||null,szegmensek:r.szegmensek||[],esedekes:(r._d==="f"&&r.folyamat?r.folyamat.esedekes:null)||r.esedekes||[]};
-  L.hangulat=hangulat;
+  L.hangulat=hangulat;L.hibak=[];L.kezdo=!!r.kezdo;
   if(r._d==="f"&&r.folyamat&&(r.folyamat.sorrend||[]).length){const m={};items.forEach(x=>m[itemKulcs(x)]=x);const uj=r.folyamat.sorrend.map(k=>m[k]).filter(Boolean);if(uj.length)L.items=uj;L.hangulat=r.folyamat.hangulat||hangulat}
   else hangulatIgazit(L);
   L.mini=t.miniapp||null;L.minif=t.minifeladat||"";if(L.mini&&L.mini.allapot==="keszul")miniappFigyel();
@@ -1495,8 +1504,8 @@ async function leckeUjra(){if(!confirm("Új változatot generálok ehhez a leck�
   Felolv.stop();$("#lj")?.remove();inditLecke(L.id,window._honnan)}
 function visszajelzesNyit(){const k={};try{const lj=document.querySelector("#lj");k.profil=(A&&A.felhasznalo&&A.felhasznalo.nev)||"";
     if(lj&&typeof L!=="undefined"&&L){const c=(A&&A.celok||[]).find(x=>x.id===L.id);k.tanfolyam=(c&&c.cim)||L.id;k.lecke=(L.items&&L.items[0]&&L.items[0].cim)||"";k.lecke_sorszam=L.idx+1;k.cid=L.id;k.lecke_idx=L.idx;k.nyelv=L.nyelv||"";k.pont=L.helyes+"/"+L.osszes;k.kombo=L.kombo;
-      if(L.hv)k.hang=L.hv.id;const it=L.items&&L.items[L.i];if(it){k.lepes=(L.i+1)+"/"+L.items.length+" · "+it.t;if(it.kerdes)k.kerdes=String(it.kerdes).slice(0,150)}}
-    k.kabala=Be.kabala;k.beall=`motor=${Be.motor};seb=${Be.seb};auto=${Be.auto?1:0};sfx=${Be.sfx?1:0};hu=${Be.huHang};en=${Be.enHang}`;k.tema=matchMedia("(prefers-color-scheme: dark)").matches?"sötét":"világos";k.kepernyo=innerWidth+"x"+innerHeight;k.https=isSecureContext?"igen":"nem";k.eszkoz=navigator.userAgent.slice(0,110)}catch(e){}
+      if(L.hv)k.hang=L.hv.id;const it=L.items&&L.items[L.i];if(it){k.lepes=(L.i+1)+"/"+L.items.length+" · "+it.t;if(it.gi!==undefined)k.gy=it.gi;if(it.kerdes)k.kerdes=String(it.kerdes).slice(0,150)}}
+    k.kabala=Be.kabala;k.beall=`motor=${Be.motor};idegen_tempo=${L&&L.kezdo?.78:.85};auto=${Be.auto?1:0};sfx=${Be.sfx?1:0};hu=${Be.huHang};en=${Be.enHang}`;k.tema=matchMedia("(prefers-color-scheme: dark)").matches?"sötét":"világos";k.kepernyo=innerWidth+"x"+innerHeight;k.https=isSecureContext?"igen":"nem";k.eszkoz=navigator.userAgent.slice(0,110)}catch(e){}
   window._vk="hiba";const d=document.createElement("div");d.className="lap";d.onclick=e=>{if(e.target===d)d.remove()};
   d.innerHTML=`<div><div class="sor" style="gap:8px"><h3 class="rug" style="margin:0">💬 Visszajelzés</h3><button class="chip" style="border:0" id="vzar">✕</button></div>
    <label>Miről van szó?</label><div class="chipsor">${[["hiba","🐞 Hiba"],["otlet","💡 Ötlet"],["ertheto","😕 Nem érthető"],["hang","🔊 Hang"],["tetszik","👍 Tetszik"]].map(([x,f],i)=>`<button class="valaszt ${i===0?"be":""}" onclick="window._vk='${x}';[...this.parentNode.children].forEach(y=>y.classList.toggle('be',y===this))">${f}</button>`).join("")}</div>
@@ -1524,7 +1533,11 @@ function lepes(){const it=L.items[L.i];setTimeout(()=>{hangElore(L.items[L.i+1])
   ({intro,felidez,teszt,ird,parosit,rendez,hallgat,mondd,tabla,igazhamis,kitolt,hibakereso,javit,szituacio,kakukk,naplo})[it.t](it);
   if(it.t==="intro"&&L.i===0){csiraA(L.hangulat==="faradt"?"nyujtozik":L.hangulat==="lendulet"?"edz":"integet",1900);const l=L;setTimeout(()=>{if(L===l&&L.i===0&&$("#lj")&&!Felolv.beszel)csiraA("olvas",9000)},2100)}else if(["ird","mondd","tabla","hibakereso","javit","szituacio"].includes(it.t)&&Math.random()<.6)kabala("nehez")}
 const tov=(felirat="Tovább")=>{$("#ll").innerHTML=`<button class="gomb" id="tb">${felirat}</button>`;$("#tb").onclick=()=>{adaptiv();L.i++;lepes()}};
-function pont(jo,el){L.osszes++;const _it=L.items[L.i];if(_it&&_it.gi!==undefined)(L.er=L.er||[]).push([_it.gi,_it.t,jo?1:0]);
+const helyesSzoveg=it=>{const v=x=>typeof x==="object"&&x?x.szoveg:x;switch(it.t){case"teszt":case"szituacio":return v(it.valaszok[it.helyes]);case"igazhamis":return it.helyes?"Igaz":"Hamis";case"kitolt":return it.mondat.replace("___",it.valasz);
+  case"hibakereso":return `${it.szavak[it.helyes]} → ${it.javitas}`;case"javit":return it.javitas;case"kakukk":return it.elemek[it.helyes];case"rendez":return it.helyes.join(" ");case"ird":return it.valasz;case"hallgat":case"mondd":return it.szoveg;case"parosit":return it.parok.map(p=>p.join(" ↔ ")).join(", ");case"felidez":return it.hatul;default:return""}};
+const hibaHtml=()=>{const h=(L.hibak||[]).map(it=>{let v="";try{v=helyesSzoveg(it)||""}catch(e){}return[it.kerdes||it.elol||it.helyzet||"",v,it.magyarazat||""]}).filter(x=>x[0]&&x[1]);
+  return h.length?`<details class="kartya hibak"><summary><b>Nézd át, ami nem ment (${h.length})</b></summary>${h.map(([k,v,m])=>`<div><div class="halvany">${esc(k)}</div><b>${esc(v)}</b>${m?`<div class="md">${md(m)}</div>`:""}</div>`).join("")}</details>`:""};
+function pont(jo,el){L.osszes++;const _it=L.items[L.i];if(!jo&&_it&&L.hibak&&!L.hibak.includes(_it))L.hibak.push(_it);if(_it&&_it.gi!==undefined)(L.er=L.er||[]).push([_it.gi,_it.t,jo?1:0]);
   if(jo){L.helyes++;L.kombo++;L.max_kombo=Math.max(L.max_kombo,L.kombo);
     if(L.kombo>=3){L.bonusz+=Math.min(6,(L.kombo-2)*2);const k=document.createElement("div");k.className="kombo";k.textContent="🔥 ×"+L.kombo;document.body.appendChild(k);setTimeout(()=>k.remove(),900);sfx.kombo(L.kombo)}
     L.rosszSor=0;joHang();rez(30);kabala(L.kombo>=8?"sorozat8":L.kombo>=5?"sorozat5":L.kombo>=3?"sorozat3":"helyes");szikraEl(el||$(".csira"),L.kombo>=3?14:8);buborek(L.kombo>=3?mondat("kombo",MONDATOK.kombo):mondat("jo",MONDATOK.jo))}
@@ -1724,7 +1737,7 @@ function rendez(it){const bank=it.elemek.map((s,i)=>({s,i})).sort(()=>Math.rando
       slot.classList.add("ures");const a=document.createElement("span");a.className="szo ujszo";a.textContent=x.s;sh.appendChild(a);x.a=a;valasz.push(x);frissit();
       a.onclick=()=>{if(zarolt)return;a.remove();slot.classList.remove("ures");valasz=valasz.filter(y=>y!==x);frissit()}}});
   eb.onclick=()=>{if(zarolt||eb.disabled)return;zarolt=true;const jo=norm(valasz.map(x=>x.s).join(" "))===norm(it.helyes.join(" "));pont(jo);visszajelzes(jo,it,jo?"":"A helyes sorrend: <b>"+esc(it.helyes.join(" "))+"</b>")}}
-function hangLejatszas(sz,lassu){Felolv.stop();csiraA("figyel",3500);const nk=(typeof L!=="undefined"&&L&&L.nyelv)||"en";Felolv.lassu=!!lassu;const a=new Audio("/api/tts?h="+nk+"&v="+vhang(nk)+"&t="+encodeURIComponent(sz));a.playbackRate=Felolv.seb(nk);Felolv.aud=a;hangVar(a);a.onerror=()=>{if(Felolv.aud!==a)return;Felolv.aud=null;Felolv.mond([{t:sz,l:nk}],"b")};a.play().catch(()=>toast("Nem sikerült lejátszani a hangot."))}
+function hangLejatszas(sz,lassu){Felolv.stop();csiraA("figyel",3500);const nk=(typeof L!=="undefined"&&L&&L.nyelv)||"en";Felolv.lassu=!!lassu;const a=new Audio("/api/tts?h="+nk+"&v="+vhang(nk)+"&t="+encodeURIComponent(sz));a.playbackRate=Felolv.seb(nk);Felolv.aud=a;hangVar(a);a.onerror=()=>{if(Felolv.aud!==a)return;Felolv.aud=null;Felolv.mond([{t:sz,l:nk}],"b")};a.play().catch(e=>{if(Felolv.aud!==a||(e&&e.name==="AbortError"))return;if(e&&e.name==="NotAllowedError"){hangJelzesKi();toast("Koppints a 🔊 gombra, és meghallgathatod.")}else a.onerror&&a.onerror()})}
 function hallgat(it){$("#lt").innerHTML=`<div class="kerdes">${esc(it.kerdes||"Írd le, amit hallasz")}</div><div class="sor" style="justify-content:center;gap:10px"><button class="hang" id="hb">🔊</button><button class="hang" id="hl" title="Lassan, tagoltan" style="font-size:1.5rem">🐢</button></div><input id="be" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type what you hear…">`;
   $("#ll").innerHTML=`<button class="gomb" id="eb">Ellenőrzés</button>`;$("#hb").onclick=()=>hangLejatszas(it.szoveg);$("#hl").onclick=()=>hangLejatszas(it.szoveg,true);if(Be.auto)setTimeout(()=>hangLejatszas(it.szoveg),250);
   const be=$("#be");billBe(be,[L.nyelv],it.szoveg);
@@ -1742,12 +1755,12 @@ function mondd(it){let rec=null,sz=[],ido=null,foglalt=false;
   $("#mikro").onclick=async()=>{if(foglalt)return;
     if(rec&&rec.state==="recording"){clearTimeout(ido);rec.stop();return}
     Felolv.stop();
-    if(!navigator.mediaDevices||!window.isSecureContext){mst("A mikrofon csak biztonságos (https) kapcsolaton működik – ezen a címen nem érhető el. Használd az Átugrom gombot.");return}
-    let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mst("Nem érem el a mikrofont – engedélyezd a böngészőben, vagy használd az Átugrom gombot.");return}
+    if(!navigator.mediaDevices||!window.isSecureContext){const e=$("#mst"),c=A&&A.nyilvanos;e.innerHTML=`Ezen a címen a böngésző nem engedi a mikrofont.${c?` Nyisd meg a Kukót a biztonságos címén, ott működni fog:<br><a class="gomb" style="display:inline-block;width:auto;margin-top:10px;padding:10px 16px;text-decoration:none" href="${esc(c)}">🔒 ${esc(c.replace(/^https:\/\/|\/$/g,""))}</a>`:" Használd az Átugrom gombot."}`;return}
+    let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mst(e&&e.name==="NotAllowedError"?"A böngésző nem kapott engedélyt a mikrofonhoz. Koppints a cím melletti ikonra, engedélyezd a mikrofont, és próbáld újra.":e&&e.name==="NotFoundError"?"Ezen az eszközön nem találok mikrofont. Használd az Átugrom gombot.":"Most nem érem el a mikrofont, talán egy másik program használja. Próbáld újra, vagy ugord át.");return}
     sz=[];rec=new MediaRecorder(ms);rec.ondataavailable=e=>e.data.size&&sz.push(e.data);
     rec.onstop=async()=>{ms.getTracks().forEach(t=>t.stop());$("#mikro").classList.remove("rec");$("#mikro").textContent="🎤";
       const blob=new Blob(sz,{type:rec.mimeType||"audio/webm"});if(blob.size<800){mst("Nagyon rövid volt – próbáld újra.");return}
-      foglalt=true;csiraA("gondol");buborek("Hallgatózom… ez 10–20 másodperc.");mst("⏳ Értékelem a kiejtésedet…");$("#mikro").style.opacity=.4;
+      foglalt=true;csiraA("gondol");buborek("Meghallgatom, amit mondtál…");mst("⏳ Értékelem a kiejtésedet…");$("#mikro").style.opacity=.4;
       const r=await fetch("/api/beszed?l="+encodeURIComponent((typeof L!=="undefined"&&L&&L.nyelv)||"en")+"&t="+encodeURIComponent(it.szoveg),{method:"POST",body:blob}).then(x=>x.json()).catch(()=>({hiba:"Hálózati hiba"}));
       foglalt=false;$("#mikro").style.opacity=1;csiraA("idle");mst("");
       if(r.hiba){mst(r.hiba+" Próbáld újra, vagy ugord át.");return}
@@ -1765,6 +1778,7 @@ async function vege(){Felolv.stop();const d=$("#lj");d.innerHTML=`<div class="te
    <div class="sor" style="justify-content:center;gap:14px"><span class="chip"><span class="lang">🔥</span> ${r.sorozat} napos sorozat</span><span class="chip">⭐ ${r.allapot.szint}. szint</span></div>
    <div class="kartya" id="nehz"><div class="halvany" style="margin-bottom:8px">Milyen volt a feladatsor?</div><div class="sor" style="gap:8px;justify-content:center"><button class="gomb masodlagos" style="padding:10px;font-size:.92rem" data-n="konnyu">Túl könnyű</button><button class="gomb masodlagos" style="padding:10px;font-size:.92rem" data-n="jo">Pont jó</button><button class="gomb masodlagos" style="padding:10px;font-size:.92rem" data-n="nehez">Túl nehéz</button></div></div>
    ${L.minif?`<div class="kartya minif" id="minif"><div class="halvany">🎯 Mai mini-feladat (1–3 perc, a valós életben)</div><b style="display:block;margin:6px 0 10px">${esc(L.minif)}</b><button class="gomb" style="padding:10px" id="minifb">💪 Vállalom!</button></div>`:""}
+   ${hibaHtml()}
    ${hangertHtml()}
    ${r.uj_szint?`<div class="kartya" style="border-color:var(--arany)"><h3>🎊 Szintet léptél: ${r.uj_szint}.</h3></div>`:""}
    ${(r.kuk||{}).nyert?`<div class="kartya" id="kukk"><div class="sor" style="justify-content:center;gap:10px"><b style="font-size:1.25rem">${KUKI(24)} +${r.kuk.nyert} KUK</b><span class="halvany">összesen ${r.kuk.van}</span></div><div class="halvany" style="margin-top:4px">${r.kuk.reszek.map(([n,x])=>`${esc(n)} +${x}`).join(" · ")}</div>${(r.allapot.utmutato||{}).leckek===1?`<div style="margin-top:8px">A KUK a Kuko játékpénze: tanulással gyűjtöd, és holmikat vehetsz belőle ${esc(KNEV())} számára.</div>`:""}${r.kuk.elerheto.map(id=>{const i=r.allapot.kieg.lista.findIndex(y=>y.id===id),x=r.allapot.kieg.lista[i];return `<button class="chip ujdarab" style="border:0;margin:10px auto 0;padding:4px 14px 4px 6px" onclick="kiegVesz('${id}')"><span class="kkep" style="--i:${i};width:46px"></span><span>Már megveheted: <b>${esc(x.nev)}</b></span></button>`}).join("")}</div>`:""}
