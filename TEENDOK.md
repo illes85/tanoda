@@ -288,6 +288,7 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Ki a szabadba (2026-12-31, Illés ötlete, ÉLES `e062de9`):** aki már beköltözött, a szoba sarkában lévő gombbal kimehet a régi szabadtéri helyre, és a „Haza” gombbal vissza (`kintBent`). Eszközönként megjegyzi; ha bútorhoz nyúl, magától bent van.
 - **Rendezett Lexi fül (2026-12-31, Illés kérése, teszten):** a fülön csak személyre szabás van (szoba, ruhatár, társ, bundaszín). A név, a hang, a „magától is odajöjjön?” és a megjelenítés szintje külön lapon: `beallitasok('kabala')`, a kép bal felső gombjáról vagy az Én fülről. A teszt próbagombjai lenyitható sorban vannak. Új beállítást ide, ne a fülre tegyünk.
 - **KUK a fejlécben (2026-12-31, Illés kérése, teszten):** minden fül tetején ott az egyenleg a láng és a csillag mellett (`kukChip`), koppintásra a ruhatárhoz visz. Az első lecke előtt nem látszik.
+- **Visszajelzések kiértékelése MI-vel (2026-12-31, Illés kérése, teszten):** Admin → Visszajelzések, gombnyomásra egy MI-hívás (`vissza_ertekel`, legfeljebb 25 új tétel): fontosság, lényeg, javaslat, válasz-ötlet, és összesített teendőlista, ami kimásolható a fejlesztőnek. Csak javasol, semmit nem módosít és nem küld el; a tanuló nevét nem kapja meg. Eredmény: `visszajelzes_ertekeles.json`.
 
 ## Ki mit vesz a kabalájának? (2026-12-31, Illés kérése) – ÉLES (`bdd3369`)
 - Admin oldal → **🎒 Kabala** fül (csak otthonról / Tailscale-en): mi népszerű, ki mit vett, mit használ most. Vásárlási dátum a 2026-12-31 utáni daraboknál (`vasarlasok` a profilban).
