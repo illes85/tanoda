@@ -64,6 +64,7 @@ P.figura = ujP("idle", { hL: [-0.9, 0.9, 0.5], hR: [0.9, 0.9, 0.5], szem: 1.1, m
 P.meghajol = ujP("idle", { hL: [-0.7, 0.3, 0.7], hR: [0.7, 0.3, 0.7], szem: 0.6, mosoly: 1, farok: 1 });
 P.uff = ujP("idle", { hL: [-0.5, -0.1, 0.86], hR: [0.6, 1.5, 0.88], szem: 0.4, mosoly: 0.2, nyit: 0.3, ssz: 0.2, fRx: 0.15, farok: 0.4 });
 P.hegyez = ujP("idle", { mosoly: 0.3, szem: 0.62, farok: 0.8 });
+P.kacag = ujP("idle", { mosoly: 1, szem: 0.1, nyit: 0.06, sy: 0.09, ssz: 0.02, farok: 2.4 });   // teli szájjal nevet; a száját a hang ütemére a színpad nyitja (st.nyit)
 P.kuncog = ujP("idle", { mosoly: 1, szem: 0.5, nyit: 0.25, farok: 1.8 });
 // „Bekopog a kijelzőn” (tétlenségkor, közelről): előbb kíváncsian bámul, aztán az öklével háromszor a képernyőre koppint
 P.bamul = ujP("idle", { szem: 1.18, sy: 0.07, mosoly: 0.35, fRx: 0.04, tRx: 0.1, farok: 0.8 });
@@ -413,10 +414,10 @@ export function dinoFrissit(D, p, ido, dt, mutato, rect, st) {   // st: a közel
   if (kereszt) { D.szem[0].pup.position.set(0.075, 0.0, 0.09); D.szem[1].pup.position.set(-0.075, 0.0, 0.09); }
   D.szivek.forEach((sp, i) => { sp.visible = !!szivek; if (szivek) { const u = (ossz * 0.55 + i / 3) % 1; sp.position.set((i - 1) * 0.55 + Math.sin(ossz * 2 + i) * 0.12, 2.5 + u * 1.3, 0.9); sp.scale.setScalar(0.3 + 0.12 * Math.sin(Math.PI * u)); sp.material.opacity = 1 - u * u; } });
   D.szemoldok.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.y = 0.86 + Q.sy + (a === "gondol" && s === -1 ? 0.08 : 0); b.rotation.z = Math.PI / 2 + (s === -1 ? 1 : -1) * Q.ssz; });
-  D.mosoly.scale.y = Q.mosoly; D.mosoly.position.y = Q.mosoly < 0 ? -0.12 : 0; D.mosoly.visible = Q.nyit < 0.2;
-  D.szaj.scale.y = Math.max(0.001, Q.nyit); D.szaj.visible = Q.nyit > 0.04;
+  D.mosoly.scale.y = Q.mosoly; D.mosoly.position.y = Q.mosoly < 0 ? -0.12 : 0; const nyit = Math.max(Q.nyit, st ? Math.min(1, st.nyit) : 0); D.mosoly.visible = nyit < 0.2;
+  D.szaj.scale.y = Math.max(0.001, nyit); D.szaj.visible = nyit > 0.04;
   if (D.szoUj) { const elol = Math.cos(D.g.rotation.y + D.fej.rotation.y) > -0.25; D.szoUj.forEach((o) => (o.visible = elol)); }   // hátulról ne lebegjen a szemöldöke
-  if (D.arc) D.arc({ mosoly: Q.mosoly, nyit: Q.nyit, szem: D.szem.map((x) => x.csoport.scale.y), szoY: D.szemoldok.map((b) => b.position.y - 0.86), szoForg: D.szemoldok.map((b, i) => (b.rotation.z - Math.PI / 2) * (i ? -1 : 1)) });
+  if (D.arc) D.arc({ vidam: a === "kacag" && Q.szem < 0.45, mosoly: Q.mosoly, nyit, szem: D.szem.map((x) => x.csoport.scale.y), szoY: D.szemoldok.map((b) => b.position.y - 0.86), szoForg: D.szemoldok.map((b, i) => (b.rotation.z - Math.PI / 2) * (i ? -1 : 1)) });
   // karok + könyv
   const hL = V(...Q.hL), hR = V(...Q.hR);
   if (konyvDobas > 0) { const w = Math.min(1, konyvDobas * 1.6), y = Q.bk[1] + 0.05 + konyvDobas * 0.32; hL.lerp(V(-0.62, y, 1.02), w); hR.lerp(V(0.62, y, 1.02), w); }   // ugrás közben két kézzel emeli a könyvet

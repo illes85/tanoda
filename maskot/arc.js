@@ -115,7 +115,9 @@ export function arcEpit(D, geo, anyag, SZ, regi) {
     const s = i ? 1 : -1, g = new THREE.Group(); sz.csoport.position.set(s * A.szemX, A.szemY, A.szemZ); sz.csoport.rotation.y = s * 0.13; sz.pup.scale.set(A.irisz, A.irisz, A.irisz * 0.85);
     g.position.copy(sz.csoport.position); g.rotation.copy(sz.csoport.rotation); g.scale.set(1.05, 1.13, 0.82); F.add(g);
     const fel = new THREE.Mesh(new THREE.SphereGeometry(0.352, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), bor), al = new THREE.Mesh(new THREE.SphereGeometry(0.348, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), bor);
-    const pilla = new THREE.Mesh(new THREE.TorusGeometry(0.353, 0.014, 8, 60), vonal); pilla.rotation.x = Math.PI / 2; fel.add(pilla); fel.rotation.order = "ZXY"; g.add(fel, al); return { fel, al };
+    const pilla = new THREE.Mesh(new THREE.TorusGeometry(0.353, 0.014, 8, 60), vonal); pilla.rotation.x = Math.PI / 2; fel.add(pilla); fel.rotation.order = "ZXY";
+    const ivel = cso(22, 8, vonal); ivel.userData.rajz((t) => { const u = 2 * t - 1, x = u * 0.235, y = 0.15 * (1 - u * u) - 0.06; return [x, y, Math.sqrt(0.376 * 0.376 - x * x - y * y)]; }, (t) => 0.01 + 0.03 * Math.pow(domb(t), 0.5)); ivel.visible = false;   // nevető szem: fölfelé ívelt, csukott szemvonal
+    g.add(fel, al, ivel); return { fel, al, pilla, ivel };
   });
   // a szemüveg kicsit kisebb és lejjebb ül, hogy a szemöldök kilátsszon fölötte
   for (const o of D.szemuveg.children) { const x = Math.abs(o.position.x); o.position.y += A.szemY - 0.3; o.position.z += 0.1; if (x > 0.3 && x < 0.6) { o.position.x = Math.sign(o.position.x) * A.szemX; o.scale.setScalar(0.95); } }
@@ -125,15 +127,15 @@ export function arcEpit(D, geo, anyag, SZ, regi) {
   const szoRajz = (i, dy, forg) => { const s = i ? 1 : -1; szo[i].userData.rajz((t) => { const u = 2 * t - 1, x = s * (A.szemX + u * A.szoH), y = A.szoY + dy + A.szoIv * (1 - u * u) - u * forg * 0.15 + (i ? A.szoFel : 0); return kiemel(x, y, 0.09); }, (t) => A.szoR * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.12 + t * 0.85)), 0.7))); };
 
   let szajK = "", szoK = ["", ""];   // csak akkor rajzolunk újra, ha tényleg változott
-  return ({ mosoly, nyit, szem, szoY, szoForg }) => {
+  return ({ mosoly, nyit, szem, szoY, szoForg, vidam }) => {
     const k = mosoly.toFixed(2) + "/" + nyit.toFixed(2); if (k !== szajK) { szajK = k; szajRajz(mosoly, nyit > 0.04 ? nyit : 0); }
     const nevet = nyit > 0.25 && mosoly > 0;
     hejak.forEach((h, i) => {
-      const q = Math.min(1.12, szem[i]), csukva = q < 0.3;
+      const q = vidam ? Math.min(szem[i], 0.29) : Math.min(1.12, szem[i]), csukva = q < 0.3; h.ivel.visible = !!vidam; h.pilla.visible = !vidam;
       const pp = D.szem[i].pup.position, ki = Math.min(1, 0.085 / (Math.hypot(pp.x, pp.y) || 1)); pp.x *= ki; pp.y *= ki; pp.z = 0.09 - (pp.x * pp.x + pp.y * pp.y) * 1.1;   // oldalra-felfelé nézve hátrébb gördül, hogy ne bújjon át a szemhéjon
       D.szem[i].csoport.scale.set(1, 1, 0.94);   // a pislogást a szemhéj csinálja, nem a szem lapul össze
-      h.fel.rotation.x = -Math.asin(csukva ? -0.3 + q * 0.4 : A.hej * Math.min(1.25, nevet ? 0.95 : q)); h.fel.rotation.z = (i ? -1 : 1) * Math.max(-0.1, szoForg[i]) * 0.75;
-      h.al.rotation.x = Math.PI - Math.asin(csukva ? -0.34 : -0.86 + (nevet ? 0.42 : 0) + (1 - Math.min(1, q)) * 0.12);
+      h.fel.rotation.x = -Math.asin(vidam ? -0.36 : csukva ? -0.3 + q * 0.4 : A.hej * Math.min(1.25, nevet ? 0.95 : q)); h.fel.rotation.z = (i ? -1 : 1) * Math.max(-0.1, szoForg[i]) * 0.75;
+      h.al.rotation.x = Math.PI - Math.asin(vidam ? -0.24 : csukva ? -0.34 : -0.86 + (nevet ? 0.42 : 0) + (1 - Math.min(1, q)) * 0.12);
       const sk = szoY[i].toFixed(3) + "/" + szoForg[i].toFixed(2); if (sk !== szoK[i]) { szoK[i] = sk; szoRajz(i, szoY[i] * 0.7, szoForg[i]); }
     });
   };

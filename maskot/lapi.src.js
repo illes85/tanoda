@@ -55,7 +55,8 @@ function epit() {
     const pu = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 18), tinta); pu.scale.set(1, 1.05, 0.5); pup.add(pu);
     const k = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k.position.set(0.05, 0.06, 0.07); pup.add(k);
     const k2 = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" })); k2.position.set(-0.05, -0.05, 0.065); pup.add(k2);
-    arc.add(cs); resz.szem.push({ csoport: cs, pup, fe });
+    const ivel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.034, 10, 30, Math.PI), tinta); ivel.position.set(s * 0.37, 0.12, 0.04); ivel.visible = false;   // nevető szem
+    arc.add(cs, ivel); resz.szem.push({ csoport: cs, pup, fe, ivel });
   }
   resz.szemoldok = [];
   for (const s of [-1, 1]) {
@@ -137,6 +138,7 @@ const CEL = {
   szomoru: { szem: 0.8, szemoldY: -0.03, szemoldSzog: 0.42, mosoly: -1, nyit: 0, kar: 0.1, ferde: 0, elore: 0.16, nezY: -0.07, nezX: 0 },
   beszel:  { szem: 1, szemoldY: 0.02, szemoldSzog: 0, mosoly: 1, nyit: 0, kar: 0.7, ferde: 0, elore: 0, nezY: 0, nezX: 0 },
   gondol:  { szem: 1, szemoldY: 0.05, szemoldSzog: 0.12, mosoly: 0.2, nyit: 0, kar: 0.35, ferde: 0.15, elore: 0, nezY: 0.09, nezX: 0.1 },
+  kacag:   { szem: 0.1, szemoldY: 0.08, szemoldSzog: -0.05, mosoly: 1, nyit: 0.06, kar: 0.5, ferde: 0, elore: 0, nezY: 0, nezX: 0 },   // nevet a saját viccén
   alszik:  { szem: 0.07, szemoldY: -0.03, szemoldSzog: 0, mosoly: 0.5, nyit: 0, kar: 0.2, ferde: 0.05, elore: 0.06, nezY: 0, nezX: 0 },
 };
 const sima = (a, b, k) => a + (b - a) * k;
@@ -192,12 +194,12 @@ function lapiKocka(p, ido, dt, st, rajz) {
   r.lab.forEach((q, i) => { q.position.set((i ? 1 : -1) * 0.42, 0, 0.08); q.rotation.x = 0; }); arnyek.position.y = 0.01; arnyek.visible = true;
   r.test.rotation.set(P.elore - p.nezSima.y * 0.12, 0.5 + p.nezSima.x * 0.3, P.ferde + Math.sin(ossz * 1.1) * 0.025);
   for (const sz of r.szem) {
-    sz.csoport.scale.y = Math.max(0.06, P.szem * pis);
+    sz.csoport.scale.y = Math.max(0.06, P.szem * pis); sz.ivel.visible = a === "kacag" && P.szem < 0.45; sz.csoport.visible = !sz.ivel.visible;
     sz.pup.position.set((P.nezX + p.nezSima.x * 0.5) * 0.14, (P.nezY + p.nezSima.y * 0.4) * 0.14, 0.08);
   }
   r.szemoldok.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.y = 0.58 + P.szemoldY + (a === "gondol" && s === -1 ? 0.07 : 0); b.rotation.z = Math.PI / 2 + (s === -1 ? 1 : -1) * P.szemoldSzog; });
-  r.mosoly.scale.y = P.mosoly; r.mosoly.position.y = P.mosoly < 0 ? -0.16 : -0.06; r.mosoly.visible = P.nyit < 0.2;
-  r.szaj.scale.y = Math.max(0.001, P.nyit); r.szaj.visible = P.nyit > 0.04;
+  r.mosoly.scale.y = P.mosoly; r.mosoly.position.y = P.mosoly < 0 ? -0.16 : -0.06; const nyit = Math.max(P.nyit, st ? Math.min(1, st.nyit) : 0); r.mosoly.visible = nyit < 0.2;
+  r.szaj.scale.set(1 + 0.25 * (st ? st.nyit : 0), Math.max(0.001, nyit * (1 + 0.3 * (st ? st.nyit : 0))), 1); r.szaj.visible = nyit > 0.04;
   r.kar.forEach((q) => { q.v.rotation.z = q.s * (P.kar + Math.sin(ossz * 1.6 + q.s) * 0.04); });
   r.lab.forEach((q, i) => { q.position.y = ugras > 0.05 ? 0.06 : 0; });
   r.kar.forEach((q) => { q.v.rotation.set(0, 0, q.v.rotation.z); q.v.scale.setScalar(1); });

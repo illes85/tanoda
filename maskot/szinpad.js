@@ -27,13 +27,23 @@ class Rugo {
   ugrik(x) { this.xp = this.y = x; this.v = 0; }
 }
 const RUGOK = { x: [3.2, 0.95, 1], y: [3.6, 0.72, 1], z: [3.2, 0.95, 1], yaw: [2.4, 0.75, 0.4], dol: [2.3, 0.5, 0.4], hajl: [2.6, 0.6, 0.4], dont: [2.4, 0.7, 0.5], gug: [4, 0.5, 1], fx: [2.4, 0.5, -0.5], fy: [2.6, 0.62, -0.4], fz: [1.9, 0.45, -0.3], nx: [6, 1, 0], ny: [6, 1, 0],
-  lL0: [6, 0.8, 1], lL1: [6, 0.8, 1], lL2: [6, 0.8, 1], lR0: [6, 0.8, 1], lR1: [6, 0.8, 1], lR2: [6, 0.8, 1], kL0: [9, 0.8, 1], kL1: [9, 0.8, 1], kL2: [9, 0.8, 1], kR0: [9, 0.8, 1], kR1: [9, 0.8, 1], kR2: [9, 0.8, 1], kLw: [6, 1, 1], kRw: [6, 1, 1], leng: [5, 1, 1] };
+  lL0: [6, 0.8, 1], lL1: [6, 0.8, 1], lL2: [6, 0.8, 1], lR0: [6, 0.8, 1], lR1: [6, 0.8, 1], lR2: [6, 0.8, 1], kL0: [9, 0.8, 1], kL1: [9, 0.8, 1], kL2: [9, 0.8, 1], kR0: [9, 0.8, 1], kR1: [9, 0.8, 1], kR2: [9, 0.8, 1], kLw: [6, 1, 1], kRw: [6, 1, 1], leng: [5, 1, 1], nyit: [11, 0.8, 1] };
 // y, z, x: hely; yaw: fordulás; dol: oldalra dőlés (talp körül); dont: előredőlés (talp körül); hajl: derékból hajlás; gug: guggolás; f*: fej; n*: pillantás
 // k*: a kéz helye a világban + súly (0: a gesztus szerinti kéz); l*: láb [emelés, előre, szög a csípőnél]
-const ALAP = () => ({ x: 0, y: 0, z: -0.95, yaw: 0, dol: 0, dont: 0, hajl: 0, gug: 0, fx: 0, fy: 0, fz: 0, nx: 0, ny: 0, kL: [0, 0, 0], kLw: 0, kR: [0, 0, 0], kRw: 0, lL: [0, 0, 0], lR: [0, 0, 0], leng: 0, okol: 0, tar: 0 });   // tar: integető, felénk fordított tenyér
+const ALAP = () => ({ x: 0, y: 0, z: -0.95, yaw: 0, dol: 0, dont: 0, hajl: 0, gug: 0, fx: 0, fy: 0, fz: 0, nx: 0, ny: 0, kL: [0, 0, 0], kLw: 0, kR: [0, 0, 0], kRw: 0, lL: [0, 0, 0], lR: [0, 0, 0], leng: 0, nyit: 0, okol: 0, tar: 0 });   // nyit: a szája (0: az arckifejezés szerint); tar: integető, felénk fordított tenyér
 const mas = (c) => ({ ...c, okol: 0, tar: 0, kL: [...c.kL], kR: [...c.kR], lL: [...c.lL], lR: [...c.lR] });
 const elNe = (s, x, g) => [x + s * g.kez, 0.14, HZ + 0.2];   // a mancs helye az asztal túlsó szélén
 const LEPES = 0.52;
+// Nevetés a saját viccén: o.ido a felvétel hossza, o.cs a „ha” ütések [mikor, mekkora]; a teste és a szája pontosan ezekre rázkódik (a hangok: web/nevetes/, maskot/nevetes_csomagol.py)
+const HA = (u, o, elo = 0.05, le = 0.2) => { let m = 0; for (const [t, e] of o.cs || []) { const d = u - (o.kes || 0) - t; if (d > -elo && d < le) m = Math.max(m, e * (d < 0 ? 1 + d / elo : (1 - d / le) ** 1.4)); } return m; };
+const nevet = (test) => ({ h: (o) => (o.kes || 0) + o.ido + 0.45, f(u, c, k, o, g, S) {
+  const v = S.h - 0.4, e = kf(u, [[0, 0], [0.22, 1, "lassu"], [v, 1], [S.h, 0]]), l = HA(u, o) * e, lapi = g.all < 1, d = (a, b) => (lapi ? b : a), y0 = c.y;
+  c.nyit = l * 0.95 + (u < v ? 0.12 * e : 0); c.gug = k.gug + 0.34 * l; c.y = y0 + 0.05 * l; const r = Math.sin(u * 9) * 0.1 * e; c.lL = [0, 0, -1.38 + r]; c.lR = [0, 0, -1.38 - r];
+  const kez = (n, x, y, z, w = 1) => { c[n] = [k.x + x, y0 + y, k.z + z]; c[n + "w"] = w * e; };   // a mancs helye a testhez képest
+  test({ u, c, k, o, g, e, l, v, d, kez });
+} });
+const HAS = (s) => (n, d, l, kez) => kez(n, s * d(0.36, 0.62), d(1.08, 0.95) - l * 0.06, d(1.12, 0.72));   // a hasát fogja
+const HASL = HAS(-1), HASR = HAS(1);
 
 // Minden mozdulat: h (hossz, mp; lehet függvény), f(u, c, k, o, g, S): u idő a mozdulat kezdete óta, c a kitöltendő célállapot (a mostaniból indul), k a kezdőállapot; e: hang-/érintésesemények [mp, név, kéz?]
 const M = {
@@ -113,7 +123,22 @@ const M = {
   // tenyerét az üvegre teszi (pacsi): kicsit hívogatóan mozgatja
   tenyer: { h: 0.8, f(u, c, k, o, g) { hajol(u, c, k, { m: 0.8, x: -0.35 }, g); const w = u > 0.8 ? Math.sin((u - 0.8) * 5) : 0; c.kR = kf(u, [[0, [k.x + g.kez, 1.2, 0.3]], [0.35, [k.x + 1.25, 2.4, 1]], [0.55, [k.x + 0.9, 2.1, UVEG]]]); c.kR[1] += w * 0.05; c.kR[2] -= Math.max(0, w) * 0.3; c.kRw = kf(u, [[0, k.kRw], [0.2, 1]]); c.fz = kf(u, [[0, k.fz], [0.6, 0.12]]) + w * 0.03; }, e: () => [[0.56, "uveg", "kR"]] },
   // csiklandozzák: ültében összehúzza magát, kapálózik a lábával, ide-oda dől
-  vihog: { h: 1.3, f(u, c, k) { const e = kf(u, [[0, 0], [0.12, 1], [0.9, 1], [1.3, 0]]); c.dol = Math.sin(u * 17) * 0.12 * e; c.fz = -Math.sin(u * 17 - 0.8) * 0.16 * e; c.gug = (0.35 + 0.25 * Math.sin(u * 23)) * e; c.fx = -0.22 * e; const l = Math.sin(u * 4.4) * 0.3 * (1 - e), r = Math.sin(u * 19) * 0.55 * e; c.lL = [0, 0, -1.38 + r * 0.6 + l * 0.6]; c.lR = [0, 0, -1.38 - r * 0.6 - l * 0.6]; } },
+  vihog: { h: 1.3, f(u, c, k, o) { const e = kf(u, [[0, 0], [0.12, 1], [0.9, 1], [1.3, 0]]); c.dol = Math.sin(u * 17) * 0.12 * e; c.fz = -Math.sin(u * 17 - 0.8) * 0.16 * e; c.gug = (0.35 + 0.25 * Math.sin(u * 23)) * e; c.fx = -0.22 * e; c.nyit = HA(u, o) * 0.6; const l = Math.sin(u * 4.4) * 0.3 * (1 - e), r = Math.sin(u * 19) * 0.55 * e; c.lL = [0, 0, -1.38 + r * 0.6 + l * 0.6]; c.lR = [0, 0, -1.38 - r * 0.6 - l * 0.6]; } },
+  // hátravetett fejjel, a hasát fogva hahotázik
+  hahota: nevet(({ u, c, k, e, l, d, kez }) => { c.hajl = k.hajl - 0.17 * e + 0.15 * l; c.fx = k.fx - 0.2 * e + 0.15 * l; c.fz = Math.sin(u * 2.4) * 0.12 * e; c.dol = Math.sin(u * 1.7) * 0.07 * e; HASL("kL", d, l, kez); HASR("kR", d, l, kez); }),
+  // előregörnyedve csapkodja a térdét
+  terdcsap: { ...nevet(({ u, c, k, o, e, l, v, d, kez }) => { const t = (u - 0.45) / 0.44, fel = t > 0 && u < v - 0.2 ? Math.max(0, Math.cos(t * 2 * Math.PI)) : 0; c.hajl = k.hajl + (0.3 + 0.08 * l) * e; c.fx = k.fx - 0.3 * e + 0.12 * l; c.dol = Math.sin(u * 2.1) * 0.08 * e; c.fz = -c.dol; HASL("kL", d, l, kez); kez("kR", d(0.5, 0.75), d(0.66, 0.6) + 0.85 * fel, d(1.15, 0.9)); }), e: (o) => Array.from({ length: Math.max(1, Math.floor((o.ido - 0.35) / 0.44)) }, (_, i) => [0.45 + (i + 0.5) * 0.44 - 0.09, "csap", "kR"]) },
+  // hanyatt dől, és a lábával kalimpál
+  hanyatt: nevet(({ u, c, k, e, l, v, d, kez }) => { const f = kf(u, [[0, 0], [0.16, -0.12], [0.62, 1, "lassu"], [v - 0.25, 1], [v + 0.35, 0]]), r = Math.sin(u * 14) * 0.5 * Math.max(0, f); c.dont = k.dont - d(0.95, 0.75) * f; c.dol = Math.sin(u * 2.7) * 0.13 * f; c.fx = k.fx + 0.42 * f + 0.14 * l; c.fz = Math.sin(u * 3.3) * 0.12 * e; c.y += 0.12 * Math.max(0, f); c.lL = [0, 0, -1.38 - 0.12 * f + r]; c.lR = [0, 0, -1.38 - 0.12 * f - r]; c.kLw = c.kRw = 0; c.leng = Math.sin(u * 12) * 0.7 * f; }),
+  // a szája elé kapja a mancsát, próbálja visszatartani, aztán kirobban belőle
+  visszafojt: nevet(({ u, c, k, o, e, l, d, kez }) => { const b = kf(u, [[o.kes - 0.1, 0], [o.kes + 0.12, 1, "lassu"]]), q = (1 - b) * e * Math.min(1, u * 1.4), re = Math.sin(u * 46) * 0.03 * q; c.gug = k.gug + 0.42 * q - 0.25 * b * (u < o.kes + 0.4 ? 1 : 0) + 0.34 * l; c.dol = re + Math.sin(u * 1.9) * 0.08 * b * e; c.hajl = k.hajl + 0.16 * q - 0.15 * b * e + 0.14 * l; c.fx = k.fx + 0.12 * q - 0.19 * b * e + 0.14 * l; c.nx = Math.sin(u * 5) * 0.8 * q; c.nyit *= b;
+    for (const [n, s] of [["kL", -1], ["kR", 1]]) { const sz = [k.x + s * d(0.2, 0.08) + re, c.y + d(1.93, 0.86), k.z + d(1.5, 0.95)], ki = [k.x + s * 1.5, c.y + 2.6, k.z + 0.7], has = [k.x + s * d(0.36, 0.62), c.y + d(1.08, 0.95), k.z + d(1.12, 0.72)]; c[n] = kf(u, [[0, sz], [o.kes - 0.06, sz], [o.kes + 0.16, ki, "lassu"], [o.kes + 0.5, ki], [o.kes + 0.85, has]]); c[n + "w"] = kf(u, [[0, 0], [0.18, 1]]) * e; } }),
+  // könnyesre neveti magát, a szemét törölgeti
+  konnyes: nevet(({ u, c, k, e, l, v, d, kez }) => { const t = kf(u, [[v * 0.42, 0], [v * 0.42 + 0.3, 1], [v - 0.1, 1], [v + 0.2, 0]]); c.hajl = k.hajl - 0.12 * e * (1 - t) + 0.1 * t + 0.12 * l; c.fx = k.fx - 0.17 * e * (1 - t) + 0.12 * t + 0.12 * l; c.fz = 0.16 * t + Math.sin(u * 2.2) * 0.07 * e; HASL("kL", d, l, kez); const a = [k.x + d(0.36, 0.62), c.y + d(1.08, 0.95), k.z + d(1.12, 0.72)], b = [k.x + d(0.5, 0.62) + Math.sin(u * 11) * 0.12, c.y + d(2.62, 1.75), k.z + d(1.5, 0.95)]; c.kR = kever(a, b, t); c.kRw = e; }),
+  // oldalra dől, és az ujja alatti peremet döngeti
+  dongeti: { ...nevet(({ u, c, k, e, l, v, d }) => { const t = (u - 0.4) / 0.38, fel = t > 0 && u < v - 0.2 ? Math.max(0, Math.cos(t * 2 * Math.PI)) : 0; c.dol = k.dol - (0.34 + 0.05 * l) * e; c.fz = 0.1 * e + Math.sin(u * 2.6) * 0.06 * e; c.hajl = k.hajl + 0.16 * e; c.fx = k.fx - 0.34 * e + 0.16 * l; c.kR = [k.x + d(1.75, 1.7), 0.14 + 0.75 * fel, k.z + 0.55]; c.kRw = e; c.kL = [k.x - d(0.2, 0.5), c.y + d(1.1, 0.95), k.z + d(1.15, 0.72)]; c.kLw = e; }), e: (o) => Array.from({ length: Math.max(1, Math.floor((o.ido - 0.3) / 0.38)) }, (_, i) => [0.4 + (i + 0.5) * 0.38 - 0.07, "mancs", "kR"]) },
+  // nevetés közben egyre jobban billeg az asztal szélén (utána jön a leesik)
+  billegve: nevet(({ u, c, k, e, l, v, d, kez }) => { const n = Math.min(1, u / v); c.dol = Math.sin(u * 5.2) * (0.06 + 0.26 * n) * e; c.fz = -c.dol * 0.7; c.hajl = k.hajl - 0.14 * e + 0.12 * l; c.fx = k.fx - 0.2 * e + 0.14 * l; HASL("kL", d, l, kez); HASR("kR", d, l, kez); }),
   // megzavarták: azonnal eltűnik
   gyors: { h: 0.3, f(u, c, k, o, g) { const fej = Math.abs(k.dol) > 2; c.y = fej ? kf(u, [[0, k.y], [0.28, k.y + 4.6, "gyors"]]) : kf(u, [[0, k.y], [0.28, -g.teteje, "gyors"]]); c.z = fej ? k.z : Math.min(k.z, kf(u, [[0, k.z], [0.12, HZ - 1.2]])); c.kLw = c.kRw = kf(u, [[0, 1], [0.1, 0]]) * Math.max(k.kLw, k.kRw); } },
   // bemászás közben rákoppintottak: kapálózik, elveszti az egyensúlyát, és lepottyan a képernyő pereméről

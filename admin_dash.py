@@ -201,13 +201,40 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 8px
 details{margin:6px 0}summary{cursor:pointer;color:var(--t2);font-weight:600}pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 """
 
-FULEK = [("attekintes", "📊 Áttekintés"), ("tanulok", "👥 Tanulók"), ("minoseg", "🎯 Tartalom-minőség"), ("rendszer", "🖥️ Rendszer"), ("jelzes", "🚩 Jelzések"), ("vissza", "💬 Visszajelzések"), ("anyagok", "📚 Tananyagok"), ("jelentkezok", "🙋 Jelentkezők")]
+FULEK = [("attekintes", "📊 Áttekintés"), ("tanulok", "👥 Tanulók"), ("kabala", "🎒 Kabala"), ("minoseg", "🎯 Tartalom-minőség"), ("rendszer", "🖥️ Rendszer"), ("jelzes", "🚩 Jelzések"), ("vissza", "💬 Visszajelzések"), ("anyagok", "📚 Tananyagok"), ("jelentkezok", "🙋 Jelentkezők")]
 
 
 def keret(ful: str, tok: str, tartalom: str, frissit: bool = False) -> str:
     nav = "".join(f'<a class="{"be" if k == ful else ""}" href="?k={e(tok)}&oldal={k}">{n}</a>' for k, n in FULEK)
     return (f'<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">{"<meta http-equiv=refresh content=60>" if frissit else ""}'
             f'<title>{e(APP_NEV)} – admin</title><style>{STILUS}</style><div class="w"><h1>🌿 {e(APP_NEV)} – admin</h1><div class="kicsi">Csak neked látszik · minden adat a laptopon marad</div><nav>{nav}</nav>{tartalom}</div>')
+
+
+def kabala(D: dict) -> str:
+    """Ki mit vett a kabalájának, és most mit használ belőle."""
+    cimkek = lambda l: " ".join(f'<span class="cimke">{e(x)}</span>' for x in l) or '<span class="kicsi">semmi</span>'
+    def van(x: dict) -> str:
+        sor = "".join(f'<tr><td>{e(n)}</td><td class="kicsi">{e(d) if d else "nincs dátum"}</td></tr>' for n, d in x["van"])
+        return f'<details><summary>{len(x["van"])} darab</summary><table>{sor}</table></details>' if x["van"] else '<span class="kicsi">még semmi</span>'
+    tan = "".join(f'<div class="k"><b>{e(x["emoji"])} {e(x["nev"])}</b> · {e(x["kabala"])} · <b>{x["kuk"]} KUK</b><div style="margin-top:6px"><span class="kicsi">Most rajta:</span> {cimkek(x["visel"])}</div>'
+                  f'<div style="margin-top:4px"><span class="kicsi">A szobában:</span> {cimkek(x["berakva"]) if x["szoba"] == "van" else "<span class=kicsi>a szoba " + e(x["szoba"]) + "</span>"}</div><div style="margin-top:6px"><span class="kicsi">Megvan neki:</span> {van(x)}</div></div>' for x in D["tanulok"])
+    dar = "".join(f'<tr><td>{e(x["nev"])}</td><td class="kicsi">{e(x["fajta"])}</td><td><b>{x["van"]}</b></td><td>{x["most"]}</td></tr>' for x in D["darabok"] if x["van"] or x["most"])
+    nulla = [x["nev"] for x in D["darabok"] if not x["van"] and not x["most"]]
+    return (f'<h2>Mi népszerű?</h2><div class="k">{"<table><tr><th>Darab</th><th>Fajta</th><th>Hányan vették meg</th><th>Hányan használják most</th></tr>" + dar + "</table>" if dar else "Még senki nem vett semmit."}'
+            f'<div class="kicsi" style="margin-top:8px">Az évszak ingyenes ajándéka csak a használatnál számít.</div>{"<details><summary>Még senkinél nincs (" + str(len(nulla)) + ")</summary><div class=kicsi>" + e(", ".join(nulla)) + "</div></details>" if nulla else ""}</div>'
+            f'<h2>Tanulónként</h2>{tan}<div class="kicsi">Vásárlási dátum csak a 2026. december 31. után vett daraboknál van.</div>')
+
+
+def tulaj_oldal(D: dict | None, google: bool) -> str:
+    """A tulajdonos csak olvasható oldala. D nélkül: a Google-belépést kéri."""
+    if D is None:
+        test = ('<div class="k"><p>Ez az oldal csak neked szól. Lépj be hozzá a Google-fiókoddal, amit a profilodhoz kötöttél.</p><button id="g" style="padding:10px 18px;font:inherit;font-weight:700">Belépés Google-fiókkal</button><p id="h" role="alert"></p></div>'
+                '<script>document.getElementById("g").onclick=async()=>{const r=await(await fetch("/api/google/indul",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hova:"tulaj"})})).json();if(r.url)location=r.url;else document.getElementById("h").textContent=r.hiba||"Most nem sikerült."}</script>'
+                if google else '<div class="k">Ezen a címen nincs Google-belépés. Itthonról az admin oldal „Kabala” fülén ugyanezt látod.</div>')
+    else:
+        test = kabala(D)
+    return (f'<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>{e(APP_NEV)} – kabalák</title><style>{STILUS}</style><div class="w"><h1>🎒 Kabalák</h1>'
+            f'<div class="kicsi">Csak te látod · <a href="/">Vissza a Kukóba</a></div>{test}</div></html>')
 
 
 def usd(v: float) -> str:

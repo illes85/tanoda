@@ -273,3 +273,18 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 
 ## Karbantartás-felirat az automatikus frissítésnél (2026-12-30, Illés kérése) – ÉLES (`65aed4c`)
 - `karbantartas.py` + `auto_frissit.sh` + a szerver indulása + az index.html `fetch` burkolója. Próbán: a kiesés 1,3 mp helyett kb. 0,06 mp, tanulás közbeni mentés nem veszett el, hibás változatnál a visszaállásig kint marad.
+
+## Lexi nevetései a vicc után (2026-12-31, Illés kérése) – KÉSZ a teszt ágon
+- 8-féle nevetés (`NEVETES` az index.html-ben): kuncogás, hahota, térdcsapkodás, hanyatt dőlés, visszafojtott, könnyes, döngetés, leesés; Lexi és Lapi is tudja, ugyanaz a hang nem jön kétszer egymás után.
+- A hangok valódi felvételek (`web/nevetes/`, „Reitanna”, freesound / FSD50K, **CC0 1.0**), vágás: `maskot/nevetes_csomagol.py`.
+
+## Fokozatos bevezetés és megvehető szoba (2026-12-31, Illés kérése) – KÉSZ a teszt ágon
+- **Indulás: 0 KUK.** A legelső kész lecke egyszer +30 KUK (`KUK_JAR["elso"]`). Egyszerre csak egy újdonság, külön napokon (`utmutato` a szerver.py-ban, kártya a Ma fülön, „Később” után legfeljebb háromszor): öltöztetés az első lecke után → saját szoba (3 lecke után, másik napon, ha van rá KUK) → berendezés (a beköltözés utáni napokon).
+- **Szoba nélkül** Lexi egyszerű, árnyalt háttér előtt áll. A megvehető kiegészítőt koppintásra felpróbálja, és csak utána kell dönteni. Az első darab a barna táska (60 KUK).
+- **A szoba 150 KUK** (`SZOBA_AR`). A Szoba fülön lakat és ár, a színpad alatt pár lecke után utalás a kiválasztott kabala nevével. Bútor csak a szoba megvétele után.
+- **Aki 2026-12-31 előtt már tanult, annak a szobája megmarad** (`szoba_megvan`). A teszt oldalon a „Szoba nélkül (előnézet)” gomb mutatja, mit lát egy új tanuló.
+
+## Ki mit vesz a kabalájának? (2026-12-31, Illés kérése) – KÉSZ a teszt ágon
+- Admin oldal → **🎒 Kabala** fül (csak otthonról / Tailscale-en): mi népszerű, ki mit vett, mit használ most. Vásárlási dátum a 2026-12-31 utáni daraboknál (`vasarlasok` a profilban).
+- Ugyanez bárhonnan, csak olvasásra: Én fül → „Ki mit vesz a kabalájának?” (`/tulaj`). Kizárólag Illés profiljában, a hozzá kötött Google-fiókkal igazolva nyílik meg; PIN vagy kód nem elég. A teljes admin oldal kívülről továbbra is zárva.
+- E-mail-címet nem tárolunk és nem kérünk a Google-től: a Google-fiók azonosítójának aláírt lenyomata dönt.

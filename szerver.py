@@ -1049,12 +1049,12 @@ KIEGESZITOK = [("bojtos", "Kötött sapka", "fej", 120), ("fedora", "Nemezkalap"
                ("napszemuveg", "Napszemüveg", "fej", 100), ("tiroli", "Tiroli kalap", "fej", 100), ("oszilevel", "Őszi koszorú", "fej", 100)]
 KIEG_AR = {x[0]: x[3] for x in KIEGESZITOK}
 # a boltban egyszerre ennyi látszik, ebben a sorrendben; vásárlás után jön a következő (hogy maradjon mire gyűjteni)
-POLC = ("bojtos", "varazslo", "pilota", "barna", "sal", "csokor", "kek", "szalma", "fulhallgato", "piros", "fedora", "csillagos", "sarga", "lila", "baber")   # az első hármat Illés választotta
+POLC = ("barna", "bojtos", "varazslo", "pilota", "sal", "csokor", "kek", "szalma", "fulhallgato", "piros", "fedora", "csillagos", "sarga", "lila", "baber")   # az első hármat Illés választotta
 POLC_DB = 3
 # az évszakok ajándéka: (azonosító, első nap, utolsó nap, meddig); az egész évet lefedi
 SZEZONOK = [("mikulas", (12, 1), (1, 6), "január 6-ig"), ("fulvedo", (1, 7), (2, 29), "február végéig"), ("viragkoszoru", (3, 1), (5, 31), "május végéig"),
             ("napszemuveg", (6, 1), (8, 31), "augusztus végéig"), ("tiroli", (9, 1), (10, 14), "október 14-ig"), ("oszilevel", (10, 15), (11, 30), "november végéig")]
-KUK_JAR = {"lecke": 10, "csillag": 2, "allomas": 30, "kuldetes": 2, "bonusz": 4, "het": 20}
+KUK_JAR = {"elso": 30, "lecke": 10, "csillag": 2, "allomas": 30, "kuldetes": 2, "bonusz": 4, "het": 20}
 
 
 def szezon(nap: date | None = None) -> dict:
@@ -1136,17 +1136,57 @@ except (OSError, ValueError):
     BUTOR_HOL = {}
 
 
+SZOBA_AR = 150   # maga a szoba is KUK-ért jár: ez az első nagyobb cél; amíg nincs meg, a kabala egyszerű, árnyalt háttér előtt áll
+
+
+def vasarlas_ir(p: dict, azon: str, ar: int) -> None:
+    """A KUK-os vásárlások naplója a profilban (az admin „Kabala” füle ebből látja, ki mikor mit vett)."""
+    p["vasarlasok"] = [*(p.get("vasarlasok") or []), [azon, ma().isoformat(), ar]][-300:]
+
+
+def szoba_megvan(p: dict) -> bool:
+    """Megvette, vagy a szoba-vásárlás bevezetése (2026-12-31) előtt is tanult már (tőle nem vesszük el), vagy van bútora."""
+    s = p.get("szoba") if isinstance(p.get("szoba"), dict) else {}
+    regi = bool((p.get("kieg") or {}).get("fizetve") or p.get("xp")) and not (p.get("utmutato") or {}).get("elso")
+    return bool(s.get("megvan") or s.get("van")) or regi
+
+
 def szoba_most(p: dict) -> dict:
     s = p.get("szoba") if isinstance(p.get("szoba"), dict) else {}
     van = [i for i, *_ in BUTOROK if i in (s.get("van") or [])]
     be = s.get("be") if isinstance(s.get("be"), dict) else {}
-    return {"van": van, "be": {h: i for i, _, h, _ in BUTOROK if i in van and be.get(h) == i}}
+    return {"van": van, "be": {h: i for i, _, h, _ in BUTOROK if i in van and be.get(h) == i}, "megvan": bool(s.get("megvan"))}
 
 
 def szoba_allapot(p: dict) -> dict:
     s = szoba_most(p)
     marad = [i for i in BUTOR_POLC if i not in s["van"]]
-    return {"lista": [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in s["van"], "hol": BUTOR_HOL.get(i), "arny": BUTOR_HOL.get("a_" + i)} for i, n, h, ar in BUTOROK], "be": s["be"], "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:])}
+    return {"lista": [{"id": i, "nev": n, "hely": h, "ar": ar, "van": i in s["van"], "hol": BUTOR_HOL.get(i), "arny": BUTOR_HOL.get("a_" + i)} for i, n, h, ar in BUTOROK], "be": s["be"], "polc": marad[:POLC_DB], "titok": len(marad[POLC_DB:]), "ar": SZOBA_AR}
+
+
+# Útmutató: az újdonságok egyenként, a megfelelő időben kerülnek a tanuló elé (naponta legfeljebb egy)
+UTM_SZOBA_LECKE, UTM_VART_LECKE, UTM_DB = 3, 10, 3   # ennyi kész lecke után vehető meg a szoba; ennyi után KUK nélkül is szólunk róla; „Később” után összesen ennyiszer jön elő
+
+
+def utmutato(p: dict, k: dict) -> dict:
+    """mi: a most bemutatandó újdonság vagy "": „oltozet” az első kész lecke után, „szoba” (saját szoba) egy későbbi napon, „butor” megint egy későbbin, mindig akkor, amikor már van rá KUK.
+    szoba: „zart” (még szó sincs róla), „elado” vagy „van”."""
+    u, ma_, kesz, s = p.get("utmutato") or {}, ma().isoformat(), len(k["fizetve"]), szoba_most(p)
+    be = p.get("beallitasok") or {}
+    volt = lambda n: u.get(n) or {}
+    fuggo = lambda n: not volt(n).get("kesz") and volt(n).get("db", 0) < UTM_DB and volt(n).get("nap", "") < ma_
+    allas = "van" if szoba_megvan(p) else "elado" if kesz >= UTM_SZOBA_LECKE and u.get("elso", "") < ma_ else "zart"
+    regebbi = lambda *n: all(volt(x).get("nap", "") < ma_ for x in n)   # naponta csak egy újdonság
+    van_ra = lambda ar: k["kuk"] >= ar or kesz >= UTM_VART_LECKE
+    oltozik = not k["van"] and not be.get("fejdisz")   # aki magától rátalált, annak nem magyarázzuk
+    mi = ""
+    if kesz and oltozik and fuggo("oltozet"):
+        mi = "oltozet"
+    elif allas == "elado" and regebbi("oltozet") and fuggo("szoba") and van_ra(SZOBA_AR):
+        mi = "szoba"
+    elif allas == "van" and kesz and not s["van"] and regebbi("oltozet", "szoba") and fuggo("butor") and van_ra(min(a for i, _, _, a in BUTOROK if i in BUTOR_POLC[:POLC_DB])):
+        mi = "butor"
+    return {"mi": mi, "szoba": allas, "leckek": kesz}
 
 
 def beallitas_latszik(b: dict, k: dict) -> dict:
@@ -1838,6 +1878,31 @@ EN_HANGOK = ("heart", "bella", "michael", "george", "lessac", "amy", "ryan", "al
 
 # ---------------------------------------------------------------------------------------------------- jelzések (kivizsgálásra)
 ADMIN_TOKEN_FAJL = ITT / ".admin_token"
+
+
+def kabala_adatok() -> dict:
+    """Ki mit vett a kabalájának, és most mit használ (csak olvasás; az admin „Kabala” füle és a tulajdonos /tulaj oldala mutatja)."""
+    fajta = {i: "ruha" for i, *_ in KIEGESZITOK} | {i: "bútor" for i, *_ in BUTOROK} | {"szoba": "szoba"}
+    nev = {i: n.replace("\u00ad", "") for i, n, *_ in (*KIEGESZITOK, *BUTOROK)} | {"szoba": "Saját szoba"}
+    ossz = {i: {"nev": nev[i], "fajta": fajta[i], "van": 0, "most": 0} for i in fajta}
+    tan = []
+    for f in felh_lista():
+        with felhasznalo(f["az"]):
+            p = profil()
+            k = kieg_most(p, cel_lista())
+        s, be = szoba_most(p), beallitas_latszik(p.get("beallitasok") or {}, k)
+        visel = [be[x] for x in ("fejdisz", "nyakdisz", "taska") if be.get(x) in nev]
+        berakva = [i for i in s["be"].values() if i in nev]
+        van = [i for i in (*(["szoba"] if s["megvan"] else []), *k["van"], *s["van"]) if i in nev]
+        for i in van:
+            ossz[i]["van"] += 1
+        for i in (*visel, *berakva, *(["szoba"] if s["megvan"] else [])):
+            ossz[i]["most"] += 1
+        mikor = {x[0]: x[1] for x in p.get("vasarlasok") or [] if isinstance(x, list) and len(x) == 3}
+        tan.append({"nev": f["nev"], "emoji": f["emoji"], "az": f["az"], "kabala": "Lapi" if be.get("kabala") == "lapi" else be.get("dinoNev") or "Lexi", "kuk": k["kuk"],
+                    "visel": [nev[i] for i in visel], "berakva": [nev[i] for i in berakva], "van": [[nev[i], mikor.get(i, "")] for i in van],
+                    "szoba": {"van": "van", "elado": "még nem vette meg", "zart": "még nem nyílt meg"}[utmutato(p, k)["szoba"]], "utolso": max(mikor.values(), default="")})
+    return {"tanulok": sorted(tan, key=lambda x: (x["utolso"], len(x["van"])), reverse=True), "darabok": sorted(ossz.values(), key=lambda x: (-x["van"], -x["most"], x["nev"]))}
 
 
 def admin_token() -> str:
@@ -2909,7 +2974,7 @@ def allapot() -> dict:
                              "vip": bool((felh_meta(aktualis()) or {}).get("vip")), "max_cel": felh_korlat()[0], "keret": keret_allapot()}, "lan": lan_url(),
             "kituzok": [{"id": k, "emoji": KITUZOK[k][0], "nev": KITUZOK[k][1], "leiras": KITUZOK[k][2]} for k in p["kituzok"] if k in KITUZOK],
             "osszes_kituzo": [{"id": k, "emoji": v[0], "nev": v[1], "leiras": v[2], "megvan": k in p["kituzok"]} for k, v in KITUZOK.items()],
-            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "szoba": szoba_allapot(p), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
+            "celok": [cel_osszegzes(c) for c in celok], "kieg": kieg_allapot(k), "szoba": szoba_allapot(p), "utmutato": utmutato(p, k), "katalogus": katalogus_lista(), "kuldetesek": kuldetesek_allapot(p)}
 
 
 # ---------------------------------------------------------------------------------------------------- eredmény
@@ -3139,6 +3204,9 @@ def lecke_kesz(cid: str, idx: int, adat: dict) -> dict:
     k = p["kieg"] = kieg_gyujtes({"kieg": gyujt}, [c])
     kulcs, reszek = kieg_kulcs(c), []
     if elso and f"{kulcs}:{idx}" not in k["fizetve"]:   # ugyanazért a leckéért csak egyszer jár (újra felvett tanfolyamnál sem)
+        if not k["fizetve"]:   # élete első leckéje: egyszeri ajándék, hogy hamar legyen mit venni (a játékos 0 KUK-kal indul)
+            reszek.append(["Az első leckéd ajándéka", KUK_JAR["elso"]])
+            p["utmutato"] = {**(p.get("utmutato") or {}), "elso": ma().isoformat()}
         k["fizetve"].append(f"{kulcs}:{idx}")
         reszek.append(["Lecke", KUK_JAR["lecke"]])
     if (n := k["csillagok"].get(kulcs, 0) - gyujt["csillagok"].get(kulcs, 0)) > 0:
@@ -3317,6 +3385,17 @@ class Kezelo(BaseHTTPRequestHandler):
         self._fej = getattr(self, "_fej", []) + [("Location", cel)]
         self.kuld(b"", 303, "text/plain; charset=utf-8")
 
+    def tulaj_jegy(self, slug: str, jel: str) -> None:
+        """A tulajdonos a saját Google-fiókjával lépett be: aláírt jegy a csak neki szóló oldalhoz (/tulaj)."""
+        if slug == ADMIN_FELH:
+            self.suti_ki("tanoda_gt", jegy_ir({"f": "tulaj", "jel": jel, "gen": nemzedek(slug)}, 43200), 43200 * 60)
+
+    def tulaj(self) -> bool:
+        """A tulajdonos profiljában van, és ezen az eszközön a hozzá kötött Google-fiókkal igazolta magát (a PIN vagy a kód ehhez kevés)."""
+        g = jegy_olvas(self.suti("tanoda_gt"), "tulaj")
+        m = felh_meta(ADMIN_FELH) or {}
+        return bool(g and m.get("google") and self.azonosit() == ADMIN_FELH and hmac.compare_digest(str(g["jel"]), str(m["google"])) and g["gen"] == nemzedek(ADMIN_FELH))
+
     def google_uj(self) -> dict | None:
         """A Google-lal igazolt, de még profilhoz nem kötött fiók ({jel, nev}) ezen az eszközön."""
         return jegy_olvas(self.suti("tanoda_gu"), "uj")
@@ -3340,7 +3419,7 @@ class Kezelo(BaseHTTPRequestHandler):
         except (ValueError, OSError) as ex:
             naplo("google_hiba", hiba=str(ex)[:200])
             return self.atiranyit("/?g=hiba")
-        self.suti_ki("tanoda_gk", jegy_ir({"f": "kesz", "jel": google_jel(g["sub"]), "nev": g["nev"], "slug": ker["slug"], "gen": ker["gen"]}, 2), 120)
+        self.suti_ki("tanoda_gk", jegy_ir({"f": "kesz", "jel": google_jel(g["sub"]), "nev": g["nev"], "slug": ker["slug"], "gen": ker["gen"], "tulaj": bool(ker.get("tulaj"))}, 2), 120)
         return self.atiranyit("/google/kesz")
 
     def google_kesz(self) -> None:
@@ -3358,6 +3437,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 google_kot(slug, jel, nev)
             except ValueError:
                 return self.atiranyit("/?g=foglalt")
+            self.tulaj_jegy(slug, jel)
             return self.atiranyit("/?g=kotve")
         slug = google_profil(jel)
         if slug:
@@ -3376,7 +3456,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 self.eszkoz_be([x for x in regi if x != slug] + [slug])
             self.suti_ki("tanoda_gu", "", 0)
             self.suti_be(slug)
-            return self.atiranyit("/")
+            self.tulaj_jegy(slug, jel)
+            return self.atiranyit("/tulaj" if g.get("tulaj") and slug == ADMIN_FELH else "/")
         self.suti_ki("tanoda_gu", jegy_ir({"f": "uj", "jel": jel, "nev": nev}, 60), 3600)
         j = google_jelentkezes(jel)
         if j and j.get("allapot") == "jovahagyva" and j.get("kod") and not kapu_profilok(j["id"]):   # azóta jóváhagyták
@@ -3407,7 +3488,7 @@ class Kezelo(BaseHTTPRequestHandler):
                 if not self.friss_pin(slug) and (hiba := self.pin_kell(slug, adat.get("pin"))):
                     return self.kuld({"hiba": hiba, "pin": True}, 403)
             s, n = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
-            self.suti_ki("tanoda_g", jegy_ir({"f": "ker", "s": s, "n": n, "slug": slug, "gen": nemzedek(slug) if slug else ""}, 10), 600, "None")
+            self.suti_ki("tanoda_g", jegy_ir({"f": "ker", "s": s, "n": n, "slug": slug, "gen": nemzedek(slug) if slug else "", "tulaj": adat.get("hova") == "tulaj"}, 10), 600, "None")
             return self.kuld({"ok": True, "url": google_be.belepo_url(cim, s, n)})
         g = self.google_uj()   # mit == "uj": új tanuló, még nincs kódja
         if not g:
@@ -3517,6 +3598,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="text/javascript; charset=utf-8")
             if u.path in ("/rexi_elenk.glb", "/rexi_smaragd.glb", "/rexi_oliva.glb", "/rexi_menta.glb"):   # Rexi bársonyos 3D-teste színenként (Blender-modell, maskot/rexi_blender.py)
                 return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="model/gltf-binary", gyorsitotar=True)
+            if (m := re.fullmatch(r"/nevetes/([a-z]{3,10}[0-9]?)\.mp3", u.path)) and (WEB / "nevetes" / f"{m[1]}.mp3").is_file():   # a kabala nevetései (CC0 felvételek)
+                return self.kuld((WEB / "nevetes" / f"{m[1]}.mp3").read_bytes(), tipus="audio/mpeg", gyorsitotar=True)
             if u.path == "/szoba/melyseg.json":   # a szobaképek mélységrácsa a térhatáshoz
                 return self.kuld((WEB / "szoba" / "melyseg.json").read_bytes(), tipus="application/json", gyorsitotar=True)
             if (m := re.fullmatch(r"/szoba/([a-z_]{3,30})\.webp", u.path)) and (WEB / "szoba" / f"{m[1]}.webp").is_file():   # a kabala szobájának képei
@@ -3535,6 +3618,8 @@ class Kezelo(BaseHTTPRequestHandler):
                     oldal = admin_jelentkezok_oldal(mind)
                 elif of == "vissza":
                     oldal = admin_vissza_oldal(mind)
+                elif of == "kabala":
+                    oldal = admin_dash.keret("kabala", admin_token(), admin_dash.kabala(kabala_adatok()))
                 elif of == "jelzes":
                     oldal = admin_oldal(mind)
                 else:
@@ -3544,6 +3629,10 @@ class Kezelo(BaseHTTPRequestHandler):
                         ora = 24
                     oldal = admin_dash.oldal(of, admin_adatok(max(1, min(ora, 168))), admin_token(), max(1, min(ora, 168)))
                 return self.kuld(oldal.encode(), tipus="text/html; charset=utf-8")
+            if u.path == "/tulaj":   # csak olvasható tulajdonosi oldal; az internet felől is megnyílik, de kizárólag a tulajdonos Google-belépésével
+                if self.azonosit() != ADMIN_FELH:
+                    return self.kuld({"hiba": "nincs ilyen oldal"}, 404)
+                return self.kuld(admin_dash.tulaj_oldal(kabala_adatok() if self.tulaj() else None, google_be.van(self.headers.get("Host", ""))).encode(), tipus="text/html; charset=utf-8")
             if u.path == "/api/profilok":
                 azon = self.kapu_azon()
                 if azon is None:
@@ -3893,6 +3982,15 @@ class Kezelo(BaseHTTPRequestHandler):
                 except ValueError:
                     b = b""
                 return self.kuld({"ok": True, "kep": kep_ment(aktualis(), b)})
+            if u.path == "/api/utmutato":   # a tanuló megnézte vagy későbbre tette a most ajánlott újdonságot
+                if adat.get("mi") not in ("oltozet", "szoba", "butor"):
+                    return self.kuld({"hiba": "Ismeretlen útmutató."}, 400)
+                p = profil()
+                t = p["utmutato"] = dict(p.get("utmutato") or {})
+                x = t.get(adat["mi"]) or {}
+                t[adat["mi"]] = {"db": x.get("db", 0) + 1, "nap": ma().isoformat(), "kesz": bool(x.get("kesz") or adat.get("megnezte"))}
+                ir("profil.json", p)
+                return self.kuld({"ok": True, "utmutato": utmutato(p, kieg_most(p, cel_lista()))})
             if u.path == "/api/kiegeszito":   # vásárlás KUK-ért: a polcról, vagy az évszak ajándékának végleges megtartása
                 p = profil()
                 k = kieg_most(p, cel_lista())
@@ -3905,11 +4003,28 @@ class Kezelo(BaseHTTPRequestHandler):
                 k["kuk"] -= x["ar"]
                 k["van"].append(x["id"])
                 p["kieg"] = k
+                vasarlas_ir(p, x["id"], x["ar"])
                 ir("profil.json", p)
                 return self.kuld({"ok": True, "kieg": kieg_allapot(k), "uj": x})
             if u.path == "/api/szoba":   # a kabala szobája: vásárlás KUK-ért (a polcról), berakás, kivétel
                 p = profil()
                 s = szoba_most(p)
+                if adat.get("mit") == "szoba":   # maga a szoba
+                    k = kieg_most(p, cel_lista())
+                    if utmutato(p, k)["szoba"] != "elado":
+                        return self.kuld({"hiba": "Ezt most nem lehet megvenni."}, 400)
+                    if k["kuk"] < SZOBA_AR:
+                        return self.kuld({"hiba": f"Ehhez még {SZOBA_AR - k['kuk']} KUK kell. Leckékkel gyűjtheted."}, 400)
+                    k["kuk"] -= SZOBA_AR
+                    s["megvan"] = True
+                    t = p["utmutato"] = dict(p.get("utmutato") or {})
+                    t["szoba"] = {"db": 1, "nap": ma().isoformat(), "kesz": True}   # a bútorokról majd egy későbbi napon szólunk
+                    p.update(kieg=k, szoba=s)
+                    vasarlas_ir(p, "szoba", SZOBA_AR)
+                    ir("profil.json", p)
+                    return self.kuld({"ok": True, "szoba": szoba_allapot(p), "kuk": k["kuk"], "utmutato": utmutato(p, k)})
+                if not szoba_megvan(p):
+                    return self.kuld({"hiba": "Előbb a szoba kell."}, 400)
                 x = next((dict(zip(("id", "nev", "hely", "ar"), b)) for b in BUTOROK if b[0] == adat.get("id")), None)
                 if not x or adat.get("mit") not in ("vesz", "be", "ki"):
                     return self.kuld({"hiba": "Ilyen darab nincs."}, 400)
@@ -3922,6 +4037,7 @@ class Kezelo(BaseHTTPRequestHandler):
                     k["kuk"] -= x["ar"]
                     p["kieg"] = k
                     s["van"].append(x["id"])
+                    vasarlas_ir(p, x["id"], x["ar"])
                 elif x["id"] not in s["van"]:
                     return self.kuld({"hiba": "Ez a darab még nincs meg."}, 400)
                 if adat["mit"] == "ki":
