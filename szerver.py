@@ -3732,6 +3732,8 @@ class Kezelo(BaseHTTPRequestHandler):
                 return self.kuld((WEB / "szoba" / "melyseg.json").read_bytes(), tipus="application/json", gyorsitotar=True)
             if (m := re.fullmatch(r"/szoba/([a-z_]{3,30})\.webp", u.path)) and (WEB / "szoba" / f"{m[1]}.webp").is_file():   # a kabala szobájának képei
                 return self.kuld((WEB / "szoba" / f"{m[1]}.webp").read_bytes(), tipus="image/webp", gyorsitotar=True)
+            if u.path in ("/erme.webp", "/erme_forgo.webp"):   # a KUK érme: álló ikon és a forgás kockái
+                return self.kuld((WEB / u.path[1:]).read_bytes(), tipus="image/webp", gyorsitotar=True)
             if u.path == "/kieg.webp":   # a kiegészítők képei egymás mellett (KIEGESZITOK sorrendjében)
                 return self.kuld((WEB / "kieg.webp").read_bytes(), tipus="image/webp", gyorsitotar=True)
             if u.path == "/admin":
