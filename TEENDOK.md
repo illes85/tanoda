@@ -285,7 +285,8 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - **Szoba nélkül** Lexi egyszerű, de barátságos háttér előtt áll (`szinter`: napkorong, levelek, csillagok, fénykör; világosban és sötétben más színekkel), és feljebb, mint a szobában. A megvehető kiegészítőt koppintásra felpróbálja, és csak utána kell dönteni. Az első darab a barna táska (60 KUK).
 - **A szoba 150 KUK** (`SZOBA_AR`). A Szoba fülön lakat és ár, a színpad alatt pár lecke után utalás a kiválasztott kabala nevével. Bútor csak a szoba megvétele után.
 - **Aki 2026-12-31 előtt már tanult, annak a szobája megmarad** (`szoba_megvan`). A teszt oldalon a „Szoba nélkül (előnézet)” gomb mutatja, mit lát egy új tanuló.
-- **Ki a szabadba (2026-12-31, Illés ötlete, teszten):** aki már beköltözött, a szoba sarkában lévő gombbal kimehet a régi szabadtéri helyre, és a „Haza” gombbal vissza (`kintBent`). Eszközönként megjegyzi; ha bútorhoz nyúl, magától bent van.
+- **Ki a szabadba (2026-12-31, Illés ötlete, ÉLES `e062de9`):** aki már beköltözött, a szoba sarkában lévő gombbal kimehet a régi szabadtéri helyre, és a „Haza” gombbal vissza (`kintBent`). Eszközönként megjegyzi; ha bútorhoz nyúl, magától bent van.
+- **Rendezett Lexi fül (2026-12-31, Illés kérése, teszten):** a fülön csak személyre szabás van (szoba, ruhatár, társ, bundaszín). A név, a hang, a „magától is odajöjjön?” és a megjelenítés szintje külön lapon: `beallitasok('kabala')`, a kép bal felső gombjáról vagy az Én fülről. A teszt próbagombjai lenyitható sorban vannak. Új beállítást ide, ne a fülre tegyünk.
 
 ## Ki mit vesz a kabalájának? (2026-12-31, Illés kérése) – ÉLES (`bdd3369`)
 - Admin oldal → **🎒 Kabala** fül (csak otthonról / Tailscale-en): mi népszerű, ki mit vett, mit használ most. Vásárlási dátum a 2026-12-31 utáni daraboknál (`vasarlasok` a profilban).
