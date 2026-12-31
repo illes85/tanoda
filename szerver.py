@@ -1195,6 +1195,8 @@ def beallitas_latszik(b: dict, k: dict) -> dict:
     b = {x: v for x, v in b.items() if x not in ("fejdisz", "nyakdisz", "taska") or not v or v == "nincs" or v in van}
     if "taska" not in b and "barna" in van:
         b["taska"] = "barna"   # a régi alapértelmezett táska, amit külön sosem mentett el
+    if b.get("rexiHang") and b["rexiHang"] not in REXI_HANGOK:
+        b["rexiHang"] = "imre~rexi_a"   # korábban választott, itt most nem elérhető hang: Pajkos
     return b
 
 
@@ -2078,7 +2080,7 @@ def hang_kiserlet_be() -> bool:
     return bool(CIMKE) or os.environ.get("TANODA_HANGKISERLET") == "1"
 
 
-REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imre~rexi_a")   # a dínókabala választható hangjai (hang~hangulat); a hangminta a felületen hallgatható meg
+REXI_HANGOK = ("imre~rexi_b", "anna~rexi_a", "berta~rexi_c", "imre~rexi_d", "imre~rexi_a") if CIMKE else ("imre~rexi_a",)   # a dínókabala választható hangjai (hang~hangulat); az élesen csak a Pajkos (Illés, 2026-12-31), a teszten mind
 REXI_MINTA = "Szia! Én vagyok a te kis dínó tanulótársad. Tanuljunk együtt!"   # ugyanaz, mint a web/index.html REXI_SOROK.minta sora
 
 
@@ -2096,7 +2098,7 @@ def fix_hangok() -> list[tuple[str, str, str]]:
     except (OSError, ValueError):
         d = {}
     sor = [t.replace("%NEV%", "Lexi") for x in d.get("sorok", {}).values() for t in ([x] if isinstance(x, str) else x)]
-    vicc = list(dict.fromkeys(t for l in d.get("viccek", {}).values() for v in l for t in v))
+    vicc = list(dict.fromkeys(t for l in d.get("viccek", {}).values() for v in l for t in v[:2]))   # a 3. elem a poén erőssége
     ki = [("hu", v, REXI_MINTA) for v in REXI_HANGOK] + [("hu", v, HANG_MINTA["hu"]) for v in HU_HANGOK] + [("en", v, HANG_MINTA["en"]) for v in EN_HANGOK]
     ki += [("hu", v, t) for v in VICC_HANGOK for t in vicc] + [("hu", v, t) for v in REXI_HANGOK for t in sor]
     ki += [("hu", v, t) for v in REXI_HANGOK if v not in VICC_HANGOK for t in vicc]
