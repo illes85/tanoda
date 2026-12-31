@@ -300,3 +300,8 @@ A terv „az app egyfelhasználós, nyitott" kiindulása azóta elavult: van tö
 - Admin oldal → **🎒 Kabala** fül (csak otthonról / Tailscale-en): mi népszerű, ki mit vett, mit használ most. Vásárlási dátum a 2026-12-31 utáni daraboknál (`vasarlasok` a profilban).
 - Ugyanez bárhonnan, csak olvasásra: Én fül → „Ki mit vesz a kabalájának?” (`/tulaj`). Kizárólag Illés profiljában, a hozzá kötött Google-fiókkal igazolva nyílik meg; PIN vagy kód nem elég. A teljes admin oldal kívülről továbbra is zárva.
 - E-mail-címet nem tárolunk és nem kérünk a Google-től: a Google-fiók azonosítójának aláírt lenyomata dönt.
+
+## KUK érme végleges rajza és hangkészítés-jelző (2026-12-31, Illés kérése) – KÉSZ a teszt ágon
+- Az érme: egyik oldalon ceruzás K, a másikon Lexi félprofilban (Illés választása: „2B”; a „3B”, a babérkoszorús K is tetszett neki). Források: `maskot/erme_mag.py` (domborművek), `erme_blender.py`, `erme_csomagol.py`. **Az érme rajzán egyeztetés nélkül ne változtass.**
+- Leckében keskeny sáv mutatja, hány hang van kész (`HangSav`, `/api/cel/<id>/hang/<lecke>`), és Lexi is szól, hogy még készül a hangja. A hiányzó hangok készítését a megnyitás is elindítja.
+- A telefon a hangot átküldheti máshová (autós kijelző, fülhallgató); erről az app nem tud.

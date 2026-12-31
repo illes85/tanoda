@@ -2328,6 +2328,39 @@ def elorenderel(cid: str, idx: int, lk: dict | None = None) -> None:
 
 
 _HANG_HIBAS: dict[tuple, int] = {}
+_HANG_POTOL: set = set()
+
+
+def hang_allapot(cid: str, idx: int) -> dict:
+    """A megnyitott lecke hangjaiból mennyi van kész. Ami hiányzik, annak a készítését a háttérben elindítja (leckénként egyszer)."""
+    c = cel_olvas(cid)
+    lk = (c or {}).get("leckek", {}).get(str(idx))
+    if not lk:
+        return {"kesz": 0, "ossz": 0}
+    hu, en = hang_valasztas()
+    if (hv := hangvaltozat(cid, idx)):
+        hu, en = hv["hu"], hv["en"]
+    kesz = ossz = 0
+    for t, l in lecke_hangjai(c, lk):
+        v = en if l == "en" else hu if l == "hu" else ""
+        f, _ = tts_terv(t, l, v)
+        if f is None or _HANG_HIBAS.get((t, l, v), 0) >= 3:   # ezt a gép nem tudja elkészíteni: az eszköz saját hangja olvassa
+            continue
+        ossz, kesz = ossz + 1, kesz + f.exists()
+    kulcs = (aktualis(), cid, idx)
+    if kesz < ossz and kulcs not in _HANG_POTOL:
+        _HANG_POTOL.add(kulcs)
+
+        def potol() -> None:
+            try:
+                with felhasznalo(kulcs[0]):
+                    elorenderel(cid, idx)
+            finally:
+                _HANG_POTOL.discard(kulcs)
+        threading.Thread(target=potol, daemon=True).start()
+    return {"kesz": kesz, "ossz": ossz}
+
+
 _ELORE_KESZ: set = set()
 POTLAS_MP, POTLAS_NAP = 600, 30   # ilyen sűrűn nézzük át a hangokat; ennyi napja nem tanulónál már nem
 POTLAS = threading.Event()        # azonnali átnézést kér (pl. ha valaki más felolvasó hangot választ)
@@ -3784,6 +3817,8 @@ class Kezelo(BaseHTTPRequestHandler):
                     f = miniapp_fajl(m.group(1), int(m.group(2)))
                     ki["html"] = f.read_text(encoding="utf-8") if f.exists() else ""
                 return self.kuld(ki)
+            if m := re.fullmatch(r"/api/cel/([a-z0-9]+)/hang/(\d+)", u.path):
+                return self.kuld(hang_allapot(m.group(1), int(m.group(2))))
             if m := re.fullmatch(r"/api/cel/([a-z0-9]+)", u.path):
                 c = cel_olvas(m.group(1))
                 if not c:

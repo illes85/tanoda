@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A KUK érme képei és hangjai a webhez.
-Képek: erme_blender.py kimenete → web/erme.webp (álló ikon) és web/erme_forgo.webp (24 kocka, 6×4, félfordulat).
+Képek: erme_blender.py kimenete → web/erme.webp (álló ikon) és web/erme_forgo.webp (48 kocka, 8×6, teljes fordulat).
 Hangok: valódi, szabadon használható (CC0) érmecsengések → web/nevetes/erme1–4.mp3 (egy-egy érme koccanása) és ermeki.mp3 (feldobás). Forrás: FSD50K (huggingface.co/datasets/Fhrozen/FSD50k, eredetileg freesound.org), feltöltők: Pogmog, Raventhornn.
 Futtatás: python erme_csomagol.py KEP_MAPPA WAV_MAPPA   (Pillow, numpy, ffmpeg kell)"""
 import subprocess
@@ -8,12 +8,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 K, W, WEB, R, M = Path(sys.argv[1]), Path(sys.argv[2]), Path(__file__).resolve().parent.parent / "web", 44100, 144
-Image.open(K / "ikon.png").resize((192, 192), Image.LANCZOS).save(WEB / "erme.webp", quality=90, method=6)
-lap = Image.new("RGBA", (6 * M, 4 * M))
-for i in range(24):
-    lap.paste(Image.open(K / f"f{i:02d}.png").resize((M, M), Image.LANCZOS), (i % 6 * M, i // 6 * M))
+ikon = Image.open(K / "ikon.png").resize((192, 192), Image.LANCZOS)   # kicsiben is olvasható legyen: világosabb, kontrasztosabb
+ImageEnhance.Contrast(ImageEnhance.Brightness(ikon).enhance(1.18)).enhance(1.15).save(WEB / "erme.webp", quality=90, method=6)
+lap = Image.new("RGBA", (8 * M, 6 * M))
+for i in range(48):
+    lap.paste(Image.open(K / f"f{i:02d}.png").resize((M, M), Image.LANCZOS), (i % 8 * M, i // 8 * M))
 lap.save(WEB / "erme_forgo.webp", quality=86, method=6)
 # név: (felvétel, mettől, meddig mp, magasság-szorzó, hangerő dB): lejjebb hangolva telt, csengő, nem sziszeg
 for nev, (sz, t0, t1, m, ero) in {"erme1": (393911, .03, .34, .56, -15), "erme2": (393910, .04, .34, .56, -15), "erme3": (393909, .04, .16, .56, -15), "erme4": (393908, .18, .5, .56, -15), "ermeki": (181189, .06, .85, .7, -17)}.items():

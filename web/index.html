@@ -100,6 +100,7 @@ a{color:var(--kek)}
 .kituzo{display:inline-grid;place-items:center;width:78px;margin:6px;text-align:center;font-size:.72rem}
 .kituzo b{font-size:1.55rem;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;color:#fff;background:linear-gradient(145deg,#d3a552,#9c6426);box-shadow:0 3px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.35)}.kituzo b .ik{color:#fff!important}.kituzo b .ik svg{fill:none!important;stroke-width:2.2}.kituzo.nincs{opacity:.55}.kituzo.nincs b{background:var(--kartya2);color:var(--halvany);box-shadow:none}.kituzo.nincs b .ik{color:var(--halvany)!important}
 #konfetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+#hangsav{display:flex;align-items:center;gap:10px;margin:0 16px 8px;color:var(--halvany);font-size:.85rem}#hangsav span{white-space:nowrap}#hangsav i{flex:1;max-width:180px;height:4px;border-radius:4px;background:var(--vonal);overflow:hidden}#hangsav b{display:block;height:100%;background:var(--zold);border-radius:4px;transition:width .6s}
 .hangjelzes{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--vonal,rgba(128,128,128,.35));color:var(--halvany,inherit);font-size:.85rem;padding:6px 14px;border-radius:14px;z-index:49;max-width:90%;text-align:center;pointer-events:none;opacity:.95}
 .karb{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:grid;gap:2px;width:max-content;max-width:calc(100% - 24px);padding:11px 18px;border-radius:14px;background:var(--kartya);border:1px solid var(--vonal);box-shadow:0 6px 24px rgba(0,0,0,.22);text-align:center}.karb span{color:var(--halvany);font-size:.92rem}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--kartya2);border:1px solid var(--zold);padding:10px 16px;border-radius:14px;z-index:50;max-width:90%}
@@ -182,8 +183,8 @@ body.menus #app{padding-bottom:110px}body.menus .toast{bottom:96px}
 /* ruhatár, ajándékok */
 .kkep{display:block;aspect-ratio:1;background:url(/kieg.webp?2) calc(var(--i)*100%/20) 0/2100% 100% no-repeat}.kuki{vertical-align:-.2em;flex:none;display:inline-block}.ermek{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 .kuksor{display:flex;align-items:center;justify-content:center;gap:16px}.kuknyert{font-size:1.7rem;font-weight:900;line-height:1.1;margin-bottom:8px;text-align:left;font-variant-numeric:tabular-nums}#kukossz b,.kukchip span{font-variant-numeric:tabular-nums}
-.ermenagy{width:92px;height:92px;border:0;padding:0;cursor:pointer;flex:none;background:url(/erme_forgo.webp?1) 0 0/600% 400% no-repeat;animation:ermex .5s steps(6) infinite,ermey 2s steps(4) infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.22));-webkit-tap-highlight-color:transparent}
-.ermenagy.pordul{animation:ermex .11s steps(6) 8,ermey .44s steps(4) 2,ermeugr .88s cubic-bezier(.3,.1,.4,1)}@keyframes ermex{to{background-position-x:120%}}@keyframes ermey{to{background-position-y:133.333%}}@keyframes ermeugr{40%{transform:translateY(-34px) scale(1.14)}78%{transform:none}88%{transform:translateY(-5px)}}.kukdb{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,#c98a45 16%,var(--kartya));white-space:nowrap}.szezon{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--zold) 9%,var(--kartya));border:1px solid color-mix(in srgb,var(--zold) 35%,var(--vonal))}.szezon .kkep{width:82px;flex:none}.ruha .kukar{display:inline-flex;align-items:center;gap:4px;justify-content:center;color:var(--szoveg)}.ruha .idosav{height:6px;margin:5px 8px 2px}.ruhacim{display:block;margin:16px 0 0;font-size:.95rem}.hogyan{margin-top:14px}.hogyan summary{cursor:pointer;color:var(--zold);font-weight:700}.hogyan li{margin:3px 0}
+.ermenagy{width:92px;height:92px;border:0;padding:0;cursor:pointer;flex:none;background:url(/erme_forgo.webp?2) 0 0/800% 600% no-repeat;animation:ermex .7s steps(8) infinite,ermey 4.2s steps(6) infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.22));-webkit-tap-highlight-color:transparent}
+.ermenagy.pordul{animation:ermex .08s steps(8) 12,ermey .48s steps(6) 2,ermeugr .96s cubic-bezier(.3,.1,.4,1)}@keyframes ermex{to{background-position-x:114.2857%}}@keyframes ermey{to{background-position-y:120%}}@keyframes ermeugr{40%{transform:translateY(-34px) scale(1.14)}78%{transform:none}88%{transform:translateY(-5px)}}.kukdb{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,#c98a45 16%,var(--kartya));white-space:nowrap}.szezon{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--zold) 9%,var(--kartya));border:1px solid color-mix(in srgb,var(--zold) 35%,var(--vonal))}.szezon .kkep{width:82px;flex:none}.ruha .kukar{display:inline-flex;align-items:center;gap:4px;justify-content:center;color:var(--szoveg)}.ruha .idosav{height:6px;margin:5px 8px 2px}.ruhacim{display:block;margin:16px 0 0;font-size:.95rem}.hogyan{margin-top:14px}.hogyan summary{cursor:pointer;color:var(--zold);font-weight:700}.hogyan li{margin:3px 0}
 .ruhak{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin-top:10px}.ruha{position:relative;background:var(--kartya2);border:2px solid var(--vonal);border-bottom-width:4px;border-radius:16px;padding:6px 4px 8px;font-size:.78rem;font-weight:700;line-height:1.2;color:var(--szoveg)}
 .ruha .kkep{width:76%;margin:0 auto 4px}.ruha small{display:block;font-weight:700;color:var(--halvany);margin-top:2px;font-size:.76rem}.ruha.be{border-color:var(--zold);background:color-mix(in srgb,var(--zold) 16%,var(--kartya))}.ruha.zart .kkep{filter:grayscale(1) brightness(.55);opacity:.32}@media(prefers-color-scheme:dark){.ruha.zart .kkep{filter:grayscale(1) brightness(1.5);opacity:.42}}.ruha:active{transform:translateY(2px)}
 .ujdarab{display:flex;align-items:center;gap:12px;text-align:left}.ujdarab .kkep{width:84px;flex:none}
@@ -841,8 +842,22 @@ const NYELV_BCP={en:"en-US",de:"de-DE",fr:"fr-FR",es:"es-ES",it:"it-IT",pt:"pt-P
 const vhang=(l,v)=>v||(typeof L!=="undefined"&&L&&L.hv&&L.hv[l])||(l==="en"?Be.enHang:l==="hu"?Be.huHang:"");
 // Ha a hang gyártása tanulás közben tart (kb. 1 mp-nél tovább), apró, nem zavaró jelzés mutatja: a hang még készül, mindjárt szól
 function hangJelzesKi(){clearTimeout(window._hv);document.getElementById("hangjelzes")?.remove()}
-function hangVar(a){hangJelzesKi();window._hv=setTimeout(()=>{if(document.getElementById("hangjelzes"))return;const d=document.createElement("div");d.id="hangjelzes";d.className="hangjelzes";d.setAttribute("role","status");d.textContent="🔊 A hang még készül, mindjárt szól…";document.body.appendChild(d)},1000);
-  ["playing","error","ended"].forEach(e=>a.addEventListener(e,hangJelzesKi,{once:true}))}
+/* Leckében: keskeny sáv Lexi alatt, amíg a lecke hangjai készülnek (hol tart); nem takar semmit, tanulni közben is lehet. A végén röviden jelzi, hogy kész. */
+const HangSav={ora:0,szolt:false,
+  async indit(){this.ki();if(typeof L==="undefined"||!L||Felolv.motor()==="b")return;const l=L;let volt=false;
+    const nez=async()=>{if(L!==l||!$("#lj"))return this.ki();const r=await fetch(`/api/cel/${l.id}/hang/${l.idx}`).then(x=>x.ok?x.json():null).catch(()=>null);if(L!==l||!$("#lj"))return;
+      if(r&&r.ossz&&r.kesz<r.ossz){volt=r.ossz;this.rajz(`🔊 Készül a hang: ${r.kesz} / ${r.ossz}`,r.kesz/r.ossz)}
+      else if(r){if(volt&&r.ossz===volt){this.rajz("🔊 Minden hang elkészült.",1);this.ora=setTimeout(()=>this.ki(),4000)}else this.ki();return}
+      this.ora=setTimeout(nez,document.hidden?15000:4000)};
+    nez()},
+  rajz(t,a){let d=$("#hangsav");if(!d){d=document.createElement("div");d.id="hangsav";d.innerHTML='<span></span><i><b></b></i>';$("#lj .csirasor").after(d)}
+    const s=d.firstChild;if(s.dataset.t!==t){s.dataset.t=t;s.textContent=t}d.querySelector("b").style.width=Math.round(a*100)+"%"},
+  ki(){clearTimeout(this.ora);$("#hangsav")?.remove()},
+  // a bevezetőnél Lexi is az igazat mondja: amíg a hangja nincs meg, olvasni hív
+  var(){if(!$("#lj")||typeof L==="undefined"||!L||L.i!==0||L.hangszolt)return false;L.hangszolt=this.szolt=true;buborek("Még készül a hangom. Addig olvasd nyugodtan!");return true},
+  szol(){if(this.szolt){this.szolt=false;if($("#lj")&&L&&L.i===0)buborek("Megvan a hangom, hallgasd csak!")}}};
+function hangVar(a){hangJelzesKi();window._hv=setTimeout(()=>{if(HangSav.var()||$("#hangsav")||document.getElementById("hangjelzes"))return;const d=document.createElement("div");d.id="hangjelzes";d.className="hangjelzes";d.setAttribute("role","status");d.textContent="🔊 A hang még készül, mindjárt szól…";document.body.appendChild(d)},1000);
+  ["playing","error","ended"].forEach(e=>a.addEventListener(e,()=>{hangJelzesKi();if(e==="playing")HangSav.szol()},{once:true}))}
 const ELORE={headers:{"X-Elore":"1"}};   // előre kért hang: a szerver előbb azt készíti el, amire valaki épp vár
 const Felolv={gen:0,aud:null,beszel:false,lassu:false,
   seb(l){return l==="hu"?1:this.lassu?.6:typeof L!=="undefined"&&L&&L.kezdo?.78:.85},   // magyar: normál; tanult idegen nyelv: nyugodt tanulói tempó (kezdőnél lassabb), a 🐢 gombbal még lassabb
@@ -1131,21 +1146,21 @@ function lapJatek(){const p=Math.min(100,Math.round(A.xp_szinten/A.xp_kell*100))
    <h3 style="margin-top:22px">🏅 Kitűzők <span class="halvany">${kz}/${A.osszes_kituzo.length}</span></h3><div>${A.osszes_kituzo.map(k=>`<span class="kituzo ${k.megvan?"":"nincs"}" title="${esc(k.leiras)}"><b>${k.emoji}</b>${esc(k.nev)}</span>`).join("")}</div>`}
 /* Ruhatár: ingyen csak az évszak ajándéka jár, a többi KUK-ért vehető meg. A boltban egyszerre 3 darab látszik (szerver.py: KIEGESZITOK, POLC, SZEZONOK).
    Koppintásra egy darab csak fel- vagy lekerül, sosem cserélődik másikra. */
-const KUKI=(n=18)=>`<img class="kuki" src="/erme.webp?1" width="${n}" height="${n}" alt="" draggable="false">`;
+const KUKI=(n=18)=>`<img class="kuki" src="/erme.webp?2" width="${n}" height="${n}" alt="" draggable="false">`;
 /* KUK-gyűjtés: az érmék kiugranak a forrásból, pörögve felénk szállnak, majd egyenként a számlálóba csobbannak, mind magasabb csengéssel.
-   Kockák: web/erme_forgo.webp (24 kocka, 6×4, félfordulat; maskot/erme_blender.py), hangok: web/nevetes/erme*.mp3 (maskot/erme_csomagol.py). */
+   Kockák: web/erme_forgo.webp (48 kocka, 8×6, teljes fordulat: ceruzás K / Lexi; maskot/erme_blender.py), hangok: web/nevetes/erme*.mp3 (maskot/erme_csomagol.py). */
 const Erme={kep:null,h:{},fut:0,
-  tolt(){if(!this.kep){this.kep=new Image();this.kep.src="/erme_forgo.webp?1"}const c=Be.sfx&&sfx._ctx();if(c)["erme1","erme2","erme3","erme4","ermeki"].forEach(n=>{if(this.h[n])return;this.h[n]=1;fetch(`/nevetes/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>c.decodeAudioData(b)).then(b=>{this.h[n]=b}).catch(()=>{delete this.h[n]})})},
+  tolt(){if(!this.kep){this.kep=new Image();this.kep.src="/erme_forgo.webp?2"}const c=Be.sfx&&sfx._ctx();if(c)["erme1","erme2","erme3","erme4","ermeki"].forEach(n=>{if(this.h[n])return;this.h[n]=1;fetch(`/nevetes/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>c.decodeAudioData(b)).then(b=>{this.h[n]=b}).catch(()=>{delete this.h[n]})})},
   szol(n,r=1,v=1){const c=Be.sfx&&sfx._ctx(),b=this.h[n];if(!c||document.hidden||!(b instanceof AudioBuffer))return;const q=c.createBufferSource(),g=c.createGain();q.buffer=b;q.playbackRate.value=r;g.gain.value=v;q.connect(g);g.connect(c.destination);q.start()},
   csing(i,db){const p=[0,2,4,7,9,12,14,16,19,21,24,26],k=p[Math.round(i/Math.max(1,db-1)*Math.min(11,db+3))];this.szol("erme"+(1+i%4),Math.pow(2,k/24),.62);sfx.erme(k)},
-  rajz(x,fok,X,Y,m){const M=this.kep.naturalWidth/6,k=((Math.floor(fok/7.5)%24)+24)%24;x.drawImage(this.kep,k%6*M,(k/6|0)*M,M,M,X-m/2,Y-m/2,m,m)},
+  rajz(x,fok,X,Y,m){const M=this.kep.naturalWidth/8,k=((Math.floor(fok/7.5)%48)+48)%48;x.drawImage(this.kep,k%8*M,(k/8|0)*M,M,M,X-m/2,Y-m/2,m,m)},
   /* honnan: elem vagy {x,y}; hova: az elem lekérője; tol→ig: a számláló; ir(n): kiírja a mostani értéket */
   async repul({honnan,hova,tol,ig,ir,vege}){const kesz=()=>{ir(ig);vege&&vege()};if(ig<=tol)return kesz();this.tolt();
     if(matchMedia("(prefers-reduced-motion:reduce)").matches){kesz();this.csing(3,6);return}
     ir(tol);try{await this.kep.decode()}catch(e){return kesz()}
     const kz=e=>{const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,w:r.width}},s0=honnan.x!==undefined&&!honnan.nodeType?honnan:kz(honnan),e0=hova();if(!e0)return kesz();
     const db=Math.min(12,ig-tol),d=Math.min(2,devicePixelRatio||1),v=document.createElement("canvas"),x=v.getContext("2d"),W=innerWidth,H=innerHeight;v.className="ermek";v.width=W*d;v.height=H*d;document.body.appendChild(v);this.fut++;
-    const E=[...Array(db)].map((_,i)=>{const sz=(i/(db-1||1)-.5)*1.7+(Math.random()-.5)*.25;return{k:i*32,vx:Math.sin(sz)*(150+Math.random()*90)*Math.min(1,W/420),vy:-(330+Math.random()*150),fel:560+i*46,ut:450,f:Math.random()*180,vf:(520+Math.random()*420)*(i%2?1:-1),z:1.05+Math.random()*.55,i}}),SZ=[],G=980;
+    const E=[...Array(db)].map((_,i)=>{const sz=(i/(db-1||1)-.5)*1.7+(Math.random()-.5)*.25;return{k:i*32,vx:Math.sin(sz)*(150+Math.random()*90)*Math.min(1,W/420),vy:-(330+Math.random()*150),fel:560+i*46,ut:450,f:Math.random()*360,vf:(520+Math.random()*420)*(i%2?1:-1),z:1.05+Math.random()*.55,i}}),SZ=[],G=980;
     let be=0,t0=0,el=0,cel=null;this.szol("ermeki",1,.5);rez(12);
     const lep=t=>{t0=t0||t;const T=t-t0,dt=Math.min(.04,(t-(el||t))/1000);el=t;const e=hova();if(!e||!e.isConnected&&!cel){v.remove();this.fut--;return kesz()}cel=kz(e);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
       const R=E.filter(p=>!p.be).map(p=>{const q=T-p.k;if(q<0)return null;const a=Math.min(q,p.fel)/1000;let X=s0.x+p.vx*a,Y=s0.y+p.vy*a+G*a*a/2,z=.45+(p.z-.45)*Math.min(1,a/.32);X=Math.max(26,Math.min(W-26,X));
@@ -1538,6 +1553,7 @@ function lejatszo0(id,r,hangulat){
   if(r._d==="f"&&r.folyamat){const f=r.folyamat;Object.assign(L,{i:Math.min(f.i,items.length-1),helyes:f.helyes,osszes:f.osszes,kombo:f.kombo,max_kombo:f.max_kombo,bonusz:f.bonusz,kr:f.kr||{}})}
   let d=$("#lj");if(!d){d=document.createElement("div");d.id="lj";document.body.appendChild(d)}
   d.innerHTML=`<div class="tet"><button class="x" onclick="kilep()" style="width:auto;padding:0 12px;font-size:.95rem;font-weight:800">← Kilépés</button><div class="sav"><i id="pr" style="width:0"></i></div><button class="x" id="vjb" title="Visszajelzés küldése" onclick="visszajelzesNyit()" style="font-size:1.25rem">💬</button><button class="x" id="anyagb" title="Vissza a lecke anyagához" onclick="anyagMutat()" style="visibility:hidden">📖</button><button class="x" id="sk" title="Beszéd (felolvasás) ki/be" onclick="beszedKapcs()">${Be.auto?"🗣️":"🤫"}</button><button class="x" id="hk" title="Hanghatások ki/be" onclick="effektKapcs()">${Be.sfx?"🔔":"🔕"}</button></div><div class="csirasor">${CSIRA()}<div class="buborek rug" id="bub">Szia! Kezdjük?</div></div><div class="test" id="lt"></div><div class="lab" id="ll"></div>`;
+  HangSav.indit();
   if(!PL){PL=true;hPush()}
   sfx.kezdes();lepes();if(!L.i)kozelTett("elott",{esely:.25,var:1700,hol:()=>L&&L.i===0&&!!$("#lj")})}
 function beszedKapcs(){Be.auto=!Be.auto;mentBe();const b=$("#sk");if(b)b.textContent=Be.auto?"🗣️":"🤫";
@@ -1928,7 +1944,7 @@ function ikonosit(gy){if(!gy||gy.nodeType!==1&&gy.nodeType!==3)return;if((gy.nod
   const gombban=n=>!!(n.parentNode&&n.parentNode.closest&&n.parentNode.closest("button,.chip,.ful"));
   const tartalom=n=>!!(n.parentNode&&n.parentNode.closest&&n.parentNode.closest("#lt")&&!gombban(n));   // az AI-szöveg (lecke-tartalom) marad, ahogy írták
   const csomok=[];if(gy.nodeType===3)csomok.push(gy);else{const w=document.createTreeWalker(gy,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())csomok.push(n)}
-  for(const n of csomok){const t=n.nodeValue;if(!t||t.length>400)continue;EMO_RE.lastIndex=0;if(!EMO_RE.test(t)||kihagy(n)||tartalom(n))continue;
+  for(const n of csomok){const t=n.nodeValue;if(!n.parentNode||!t||t.length>400)continue;EMO_RE.lastIndex=0;if(!EMO_RE.test(t)||kihagy(n)||tartalom(n))continue;
     const gb=gombban(n),frag=document.createDocumentFragment();let utolso=0;EMO_RE.lastIndex=0;let m;
     while(m=EMO_RE.exec(t)){const k=m[1];if(NYIL_CSAK_GOMBBAN.has(k)&&!gb)continue;frag.append(t.slice(utolso,m.index));const sp=document.createElement("span");sp.innerHTML=ikonSvg(EMO[k]);frag.append(sp.firstChild);utolso=m.index+m[0].length}
     if(utolso){frag.append(t.slice(utolso));n.parentNode.replaceChild(frag,n)}}}
